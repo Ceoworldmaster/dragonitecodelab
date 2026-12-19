@@ -135,9 +135,9 @@
 
   /* Preview Zoom (Screen ONLY — strictly 100% in @media print) */
   #v2Stage .poke-tablet-frame,
-  #plainPreview,
-  #solPreview .sd-prevpaper {
-    zoom: var(--pv-zoom, 1);
+  #v2Stage #plainPreview,
+  #v2Stage #solPreview .sd-prevpaper {
+    zoom: var(--pv-zoom, 1) !important;
     transform-origin: top center;
   }
   .v2-zoom-grp {
