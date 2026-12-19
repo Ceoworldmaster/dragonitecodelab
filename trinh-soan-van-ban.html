@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trình soạn văn bản Pokémon</title>
+<link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,400;0,500;0,700;1,400&family=Source+Serif+4:ital,wght@0,400;0,600;0,700;1,400&family=Tinos:ital,wght@0,400;0,700;1,400&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<style>
+:root{--ink:#1E293B;--amber:#F97316;--amber-deep:#EA580C;--amber-pale:#FFF1E6;--blue:#2563EB;--blue-pale:#EAF2FE;--line:#E7E5E4;--margin:25mm}
+*{box-sizing:border-box;font-family:'Fira Sans',system-ui,sans-serif}
+body{margin:0;color:var(--ink);background:linear-gradient(180deg,#E0F2FF 0%,#F4F5F7 40%,#E0FBE9 100%) fixed}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(90deg,var(--amber),#FB923C 55%,var(--blue));color:#fff;box-shadow:0 2px 8px #0003}
+.top{display:flex;align-items:center;gap:12px;padding:8px 16px;flex-wrap:wrap}
+.ball{width:34px;height:34px;border-radius:50%;border:3px solid #1E293B;background:linear-gradient(180deg,#EF4444 0 45%,#1E293B 45% 55%,#fff 55%);position:relative;flex:none}
+.ball:after{content:"";position:absolute;inset:50% auto auto 50%;width:11px;height:11px;margin:-5.5px;border-radius:50%;background:#fff;border:3px solid #1E293B}
+h1{font-size:18px;margin:0;font-weight:700}
+#docTitle{background:#fff2;border:1px solid #fff6;color:#fff;border-radius:8px;padding:5px 10px;font-size:14px;min-width:200px}
+#docTitle::placeholder{color:#fffb}
+.sp{flex:1}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:7px 16px;background:#fff;border-bottom:3px solid var(--amber)}
+.grp{display:flex;gap:3px;align-items:center;padding-right:8px;margin-right:2px;border-right:1px solid var(--line)}
+button,select,input[type=color]{border:1px solid var(--line);background:#fff;border-radius:8px;height:32px;min-width:32px;padding:0 8px;cursor:pointer;font-size:14px;color:var(--ink)}
+button:hover,select:hover{background:var(--amber-pale);border-color:var(--amber)}
+button.on{background:var(--amber);color:#fff;border-color:var(--amber-deep)}
+button.pri{background:var(--blue);color:#fff;border-color:#1D4ED8;font-weight:600}
+button.pri:hover{background:#1D4ED8}
+header button{background:#fff3;border-color:#fff6;color:#fff}
+header button:hover{background:#fff5}
+input[type=color]{padding:2px;width:36px}
+.wrap{display:flex;gap:16px;justify-content:center;padding:20px 12px 60px;align-items:flex-start}
+.page{position:relative;width:210mm;min-height:297mm;background:#fff;box-shadow:0 4px 24px #0003;border-radius:2px;overflow:hidden}
+#editor{position:relative;z-index:2;min-height:269mm;padding:var(--margin);outline:none;font-family:'Source Serif 4','Times New Roman',serif;font-size:14pt;line-height:1.5}
+#editor *{font-family:inherit}
+#editor code,#editor pre{font-family:'JetBrains Mono',monospace}
+#editor table{border-collapse:collapse;width:100%}
+#editor td,#editor th{border:1px solid #000;padding:4px 8px;min-width:40px}
+#editor img{max-width:100%}
+#editor h1{font-size:24pt;margin:.6em 0 .3em;color:#EA580C;border-bottom:3px solid #F97316;padding-bottom:2px}
+#editor h2{font-size:19pt;margin:.6em 0 .3em;color:#2563EB}
+#editor h3{font-size:16pt;margin:.5em 0 .2em}
+#editor h4{font-size:14pt;font-style:italic;margin:.5em 0 .2em}
+#editor .toc{border:2px solid var(--amber);border-radius:10px;padding:8px 14px;background:#FFFBF5;margin:8px 0}
+.hfband{position:relative;z-index:2;display:flex;gap:8px;font-size:10pt;color:#475569;padding:8mm var(--margin) 2mm;min-height:14mm;border-bottom:1px dashed var(--line)}
+.hfband.f{padding:2mm var(--margin) 6mm;align-items:flex-end;border:0;border-top:1px dashed var(--line)}
+.hfband span{flex:1}.hfband span:nth-child(2){text-align:center}.hfband span:nth-child(3){text-align:right}
+aside{max-height:calc(100vh - 150px);overflow:auto}
+#outline a{display:block;font-size:12px;padding:3px 0;cursor:pointer;color:#2563EB;border-bottom:1px dotted var(--line)}
+.lnk{background:linear-gradient(135deg,#FBBF24,#F97316)!important;color:#1E293B!important;font-weight:700;border-color:#EA580C!important}
+#editor blockquote{border-left:4px solid var(--amber);margin:8px 0;padding:2px 12px;background:var(--amber-pale)}
+.math{cursor:pointer;border-radius:4px}
+.math:hover{background:var(--blue-pale)}
+.math.err{color:#DC2626;font-family:'JetBrains Mono',monospace;font-size:.85em}
+.wm{position:absolute;inset:0;z-index:1;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden}
+.wm span{font-weight:800;font-size:90px;white-space:nowrap;color:#000;opacity:.15;transform:rotate(-35deg);font-family:'Fira Sans',sans-serif}
+.wm img{max-width:60%;max-height:60%;opacity:.15}
+aside{width:260px;background:#fff;border-radius:14px;border-top:5px solid var(--amber);box-shadow:0 4px 16px #0002;padding:14px;position:sticky;top:130px;flex:none}
+aside h3{margin:0 0 10px;font-size:15px;color:var(--amber-deep)}
+aside label{display:block;font-size:12px;font-weight:600;margin:10px 0 3px;color:#475569}
+aside input[type=text],aside input[type=number]{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px;font-size:13px}
+aside input[type=range]{width:100%;accent-color:var(--amber)}
+.stat{position:fixed;bottom:0;left:0;right:0;background:#1E293Bee;color:#fff;font-size:12px;padding:5px 16px;z-index:20;display:flex;gap:16px}
+dialog{border:none;border-radius:14px;padding:18px;width:min(520px,92vw);border-top:6px solid var(--blue);box-shadow:0 10px 40px #0005}
+dialog textarea{width:100%;height:90px;font-family:'JetBrains Mono',monospace;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:8px}
+#prev{min-height:50px;padding:10px;text-align:center;background:var(--blue-pale);border-radius:8px;margin:8px 0;overflow-x:auto}
+.row{display:flex;gap:8px;justify-content:flex-end;margin-top:8px}
+.hint{font-size:11px;color:#64748B;margin:6px 0 0}
+@media(max-width:1000px){.wrap{flex-direction:column;align-items:center}aside{position:static;width:210mm;max-width:100%}.page{max-width:100%}}
+@media print{
+ body{background:#fff}header,.bar,aside,.stat{display:none!important}
+ .wrap{padding:0;display:block}.page{box-shadow:none;width:auto;min-height:0;overflow:visible}
+ #editor{padding:0;min-height:0}.hfband{display:none}
+ .wm{position:fixed;inset:0}
+ .math:hover{background:none}
+}
+</style>
+<style id="pgStyle"></style>
+</head>
+<body>
+<header><div class="top">
+ <div class="ball"></div><h1>Poké Writer</h1>
+ <input id="docTitle" placeholder="⚡ Tên tài liệu...">
+ <div class="sp"></div>
+ <button class="lnk" onclick="openExam()" title="Mở trang soạn & in đề thi">🧪 Trang in đề</button>
+ <button onclick="newDoc()">🆕 Mới</button>
+ <button onclick="openFile()">📂 Mở</button>
+ <button onclick="saveHtml()">💾 Lưu .html</button>
+ <button onclick="exportDoc()">📄 Xuất Word</button>
+ <button onclick="print()">🖨️ In / PDF</button>
+</div></header>
+
+<div class="bar" id="bar">
+ <div class="grp">
+  <select id="font" title="Phông chữ" onchange="cmd('fontName',this.value)">
+   <option value="Source Serif 4">Source Serif 4</option><option value="Tinos">Times (Tinos)</option>
+   <option value="Fira Sans">Fira Sans</option><option value="JetBrains Mono">JetBrains Mono</option>
+  </select>
+  <select id="size" title="Cỡ chữ" onchange="setSize(this.value)">
+   <option>10</option><option>12</option><option selected>14</option><option>16</option><option>18</option><option>24</option><option>32</option><option>48</option>
+  </select>
+  <select title="Kiểu đoạn" onchange="cmd('formatBlock',this.value);this.selectedIndex=0">
+   <option value="p">Đoạn</option><option value="h1">Tiêu đề 1</option><option value="h2">Tiêu đề 2</option><option value="h3">Tiêu đề 3</option><option value="blockquote">Trích dẫn</option><option value="pre">Code</option>
+  </select>
+ </div>
+ <div class="grp">
+  <button onclick="cmd('formatBlock','p')" title="Đoạn thường">¶</button>
+  <button onclick="cmd('formatBlock','h1')" title="Tiêu đề 1"><b>H1</b></button>
+  <button onclick="cmd('formatBlock','h2')" title="Tiêu đề 2"><b>H2</b></button>
+  <button onclick="cmd('formatBlock','h3')" title="Tiêu đề 3"><b>H3</b></button>
+  <button onclick="cmd('formatBlock','h4')" title="Tiêu đề 4"><b>H4</b></button>
+  <button onclick="insTOC()" title="Chèn mục lục từ các tiêu đề">📑</button>
+ </div>
+ <div class="grp">
+  <button data-c="bold" onclick="cmd('bold')" title="In đậm (Ctrl+B)"><b>B</b></button>
+  <button data-c="italic" onclick="cmd('italic')" title="In nghiêng (Ctrl+I)"><i>I</i></button>
+  <button data-c="underline" onclick="cmd('underline')" title="Gạch chân (Ctrl+U)"><u>U</u></button>
+  <button data-c="strikeThrough" onclick="cmd('strikeThrough')" title="Gạch ngang"><s>S</s></button>
+  <button onclick="cmd('superscript')" title="Chỉ số trên">x²</button>
+  <button onclick="cmd('subscript')" title="Chỉ số dưới">x₂</button>
+ </div>
+ <div class="grp">
+  <input type="color" value="#000000" title="Màu chữ" oninput="cmd('foreColor',this.value)">
+  <input type="color" value="#FEF08A" title="Tô nền" oninput="cmd('hiliteColor',this.value)">
+ </div>
+ <div class="grp">
+  <button onclick="cmd('justifyLeft')" title="Trái">⯇</button>
+  <button onclick="cmd('justifyCenter')" title="Giữa">≡</button>
+  <button onclick="cmd('justifyRight')" title="Phải">⯈</button>
+  <button onclick="cmd('justifyFull')" title="Đều hai bên">☰</button>
+ </div>
+ <div class="grp">
+  <button onclick="cmd('insertUnorderedList')" title="Danh sách chấm">• ≡</button>
+  <button onclick="cmd('insertOrderedList')" title="Danh sách số">1.≡</button>
+  <button onclick="cmd('outdent')">⇤</button><button onclick="cmd('indent')">⇥</button>
+ </div>
+ <div class="grp">
+  <button class="pri" onclick="openMath()" title="Chèn công thức (Ctrl+Shift+M)">∑ LaTeX</button>
+  <button onclick="insTable()" title="Chèn bảng">▦ Bảng</button>
+  <button onclick="insImg()" title="Chèn ảnh">🖼️ Ảnh</button>
+  <button onclick="insLink()" title="Chèn liên kết">🔗</button>
+  <button onclick="cmd('insertHorizontalRule')">―</button>
+ </div>
+ <div class="grp" style="border:0">
+  <button onclick="cmd('undo')">↶</button><button onclick="cmd('redo')">↷</button>
+  <button onclick="cmd('removeFormat')" title="Xoá định dạng">🧹</button>
+ </div>
+</div>
+
+<div class="wrap">
+ <div class="page" id="page">
+  <div class="wm" id="wm"></div>
+  <div class="hfband h" id="hb"><span></span><span></span><span></span></div>
+  <div id="editor" contenteditable="true" spellcheck="false"><h1 style="text-align:center">Chào mừng đến Poké Writer ⚡</h1><p>Gõ công thức giữa hai dấu đô la để tự biên dịch, ví dụ $E = mc^2$ hoặc công thức khối: $$\int_0^1 x^2\,dx = \frac{1}{3}$$</p><p>Bôi đen chữ để <b>in đậm</b>, <i>in nghiêng</i>, <u>gạch chân</u>. Bấm vào công thức để sửa. Mở bảng bên phải để chèn <b>watermark</b>.</p></div>
+  <div class="hfband f" id="fb"><span></span><span></span><span></span></div>
+ </div>
+
+ <aside>
+  <h3>💧 Watermark</h3>
+  <label>Chữ watermark</label><input type="text" id="wmText" placeholder="VD: BẢN NHÁP">
+  <label>Độ mờ: <span id="wmOpV">15</span>%</label><input type="range" id="wmOp" min="3" max="60" value="15">
+  <label>Cỡ chữ: <span id="wmSzV">90</span>px</label><input type="range" id="wmSz" min="30" max="200" value="90">
+  <label>Góc xoay: <span id="wmRotV">-35</span>°</label><input type="range" id="wmRot" min="-90" max="90" value="-35">
+  <label>Màu</label><input type="color" id="wmCol" value="#000000">
+  <label>Logo (ảnh)</label><input type="file" id="wmFile" accept="image/*" style="font-size:12px">
+  <button style="margin-top:8px" onclick="clearWmImg()">Xoá logo</button>
+  <h3 style="margin-top:18px">🔥 Trang giấy</h3>
+  <label>Lề (mm)</label><input type="number" id="margin" value="25" min="5" max="50">
+  <h3 style="margin-top:18px">🌿 Đầu trang / Chân trang</h3>
+  <label>Đầu trang (trái · giữa · phải)</label>
+  <input type="text" id="hL" placeholder="Trái"><input type="text" id="hC" placeholder="Giữa" style="margin-top:4px"><input type="text" id="hR" placeholder="Phải" style="margin-top:4px">
+  <label>Chân trang (trái · giữa · phải)</label>
+  <input type="text" id="fL" placeholder="Trái"><input type="text" id="fC" placeholder="Giữa" style="margin-top:4px"><input type="text" id="fR" placeholder="Phải" style="margin-top:4px">
+  <button style="margin-top:8px" onclick="pageNum()">Chèn số trang</button>
+  <p class="hint">Dùng {trang} và {tong} cho số trang / tổng số trang. In bằng Chrome hoặc Edge (bản mới) để hiện số trang.</p>
+  <h3 style="margin-top:18px">📑 Cấu trúc (H1–H4)</h3>
+  <div id="outline"></div>
+  <h3 style="margin-top:18px">🔗 Liên kết</h3>
+  <label>Địa chỉ trang in đề</label><input type="text" id="examUrl" placeholder="index.html">
+  <button style="margin-top:8px" onclick="openExam()">Mở trang in đề</button>
+  <p class="hint">Mẹo: Ctrl+Shift+M chèn công thức · $...$ inline · $$...$$ khối.</p>
+ </aside>
+</div>
+
+<div class="stat"><span id="words">0 từ</span><span id="chars">0 ký tự</span><span id="saved">🌿 Tự động lưu</span></div>
+
+<dialog id="mathDlg">
+ <b style="color:var(--blue)">∑ Công thức LaTeX</b>
+ <textarea id="tex" placeholder="\frac{a}{b} + \sqrt{x}"></textarea>
+ <div id="prev"></div>
+ <label style="font-size:13px"><input type="checkbox" id="disp"> Dạng khối (căn giữa)</label>
+ <div class="row"><button onclick="mathDlg.close()">Huỷ</button><button id="delMath" onclick="delMath()" style="display:none">Xoá</button><button class="pri" onclick="okMath()">OK</button></div>
+</dialog>
+<input type="file" id="openIn" accept=".html,.htm" hidden>
+
+<script>
+const ed=document.getElementById('editor'),$=id=>document.getElementById(id);
+let savedRange=null,editing=null,tmr;
+
+function cmd(c,v){ed.focus();document.execCommand('styleWithCSS',false,true);document.execCommand(c,false,v||null);upd()}
+function setSize(px){ed.focus();document.execCommand('styleWithCSS',false,false);document.execCommand('fontSize',false,7);
+ ed.querySelectorAll('font[size="7"]').forEach(f=>{const s=document.createElement('span');s.style.fontSize=px+'pt';s.innerHTML=f.innerHTML;f.replaceWith(s)});upd()}
+function saveSel(){const s=getSelection();if(s.rangeCount&&ed.contains(s.anchorNode))savedRange=s.getRangeAt(0).cloneRange()}
+function restoreSel(){ed.focus();if(savedRange){const s=getSelection();s.removeAllRanges();s.addRange(savedRange)}}
+document.addEventListener('selectionchange',()=>{saveSel();
+ document.querySelectorAll('[data-c]').forEach(b=>{try{b.classList.toggle('on',document.queryCommandState(b.dataset.c))}catch(e){}})});
+
+/* ---------- LaTeX ---------- */
+function render(el,tex,disp){
+ el.dataset.tex=tex;el.dataset.disp=disp?'1':'';el.contentEditable='false';el.className='math';
+ try{el.innerHTML=katex.renderToString(tex,{displayMode:disp,throwOnError:true})}
+ catch(e){el.classList.add('err');el.textContent=(disp?'$$':'$')+tex+(disp?'$$':'$')}
+ if(disp){el.style.display='block';el.style.textAlign='center';el.style.margin='8px 0'}
+}
+function autoMath(){
+ if(!window.katex)return;
+ const re=/\$\$([^$]+?)\$\$|\$([^$\n]+?)\$/;
+ const w=document.createTreeWalker(ed,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement.closest('.math,pre,code')?NodeFilter.FILTER_REJECT:re.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+ const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+ nodes.forEach(n=>{const m=re.exec(n.nodeValue);if(!m)return;
+  const after=n.splitText(m.index+m[0].length);n.splitText(m.index);
+  const span=document.createElement('span');render(span,(m[1]||m[2]).trim(),!!m[1]);
+  n.replaceWith(span);
+  const s=getSelection();if(s.anchorNode===n||s.anchorNode===after||!s.anchorNode){const r=document.createRange();r.setStart(after,0);r.collapse(true);s.removeAllRanges();s.addRange(r)}
+ });
+}
+function openMath(m){editing=m||null;$('tex').value=m?m.dataset.tex:'';$('disp').checked=m?!!m.dataset.disp:false;
+ $('delMath').style.display=m?'':'none';prevMath();mathDlg.showModal();$('tex').focus()}
+function prevMath(){const p=$('prev');try{p.innerHTML=katex.renderToString($('tex').value||'\\ ',{displayMode:$('disp').checked,throwOnError:true})}catch(e){p.textContent='⚠️ '+e.message}}
+$('tex').oninput=prevMath;$('disp').onchange=prevMath;
+function okMath(){const t=$('tex').value.trim();mathDlg.close();if(!t)return;
+ if(editing){render(editing,t,$('disp').checked)}
+ else{restoreSel();const sp=document.createElement('span');render(sp,t,$('disp').checked);
+  const s=getSelection();if(s.rangeCount){const r=s.getRangeAt(0);r.deleteContents();r.insertNode(sp);r.setStartAfter(sp);r.collapse(true)}else ed.appendChild(sp)}
+ upd()}
+function delMath(){if(editing)editing.remove();mathDlg.close();upd()}
+ed.addEventListener('click',e=>{const m=e.target.closest('.math');if(m)openMath(m)});
+
+/* ---------- Chèn ---------- */
+function insHTML(h){restoreSel();document.execCommand('insertHTML',false,h);upd()}
+function insTable(){const r=+prompt('Số hàng',3),c=+prompt('Số cột',3);if(!r||!c)return;
+ insHTML('<table>'+('<tr>'+'<td>&nbsp;</td>'.repeat(c)+'</tr>').repeat(r)+'</table><p><br></p>')}
+function insImg(){const i=document.createElement('input');i.type='file';i.accept='image/*';
+ i.onchange=()=>{const f=new FileReader();f.onload=()=>insHTML('<img src="'+f.result+'">');f.readAsDataURL(i.files[0])};i.click()}
+function insLink(){const u=prompt('Địa chỉ liên kết','https://');if(u){restoreSel();document.execCommand('createLink',false,u)}}
+
+/* ---------- Watermark & trang ---------- */
+let wmImg='';
+function wm(){const t=$('wmText').value,op=$('wmOp').value/100;
+ $('wmOpV').textContent=$('wmOp').value;$('wmSzV').textContent=$('wmSz').value;$('wmRotV').textContent=$('wmRot').value;
+ const w=$('wm');w.innerHTML='';
+ if(wmImg){const i=document.createElement('img');i.src=wmImg;i.style.opacity=op;w.appendChild(i)}
+ if(t){const s=document.createElement('span');s.textContent=t;s.style.cssText=`opacity:${op};font-size:${$('wmSz').value}px;color:${$('wmCol').value};transform:rotate(${$('wmRot').value}deg);position:absolute`;w.appendChild(s)}
+ upd()}
+['wmText','wmOp','wmSz','wmRot','wmCol'].forEach(i=>$(i).addEventListener('input',wm));
+$('wmFile').onchange=e=>{const f=new FileReader();f.onload=()=>{wmImg=f.result;wm()};f.readAsDataURL(e.target.files[0])};
+function clearWmImg(){wmImg='';$('wmFile').value='';wm()}
+$('margin').oninput=e=>{document.documentElement.style.setProperty('--margin',e.target.value+'mm');upd()};
+
+/* ---------- Lưu / mở / xuất ---------- */
+const fname=()=>($('docTitle').value.trim()||'van-ban').replace(/[\\/:*?"<>|]/g,'-');
+function dl(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function state(){return{title:$('docTitle').value,html:ed.innerHTML,wm:{t:$('wmText').value,op:$('wmOp').value,sz:$('wmSz').value,rot:$('wmRot').value,col:$('wmCol').value,img:wmImg},margin:$('margin').value,hf:hfv()}}
+function load(s){$('docTitle').value=s.title||'';ed.innerHTML=s.html||'';const w=s.wm||{};
+ $('wmText').value=w.t||'';$('wmOp').value=w.op||15;$('wmSz').value=w.sz||90;$('wmRot').value=w.rot||-35;$('wmCol').value=w.col||'#000000';wmImg=w.img||'';
+ $('margin').value=s.margin||25;setHf(s.hf||{});document.documentElement.style.setProperty('--margin',$('margin').value+'mm');wm();
+ ed.querySelectorAll('.math').forEach(m=>render(m,m.dataset.tex,!!m.dataset.disp));upd()}
+function saveHtml(){dl(fname()+'.pokewriter.html',new Blob(['<!--POKEWRITER:'+btoa(unescape(encodeURIComponent(JSON.stringify(state()))))+'-->'+document.documentElement.outerHTML],{type:'text/html'}))}
+function openFile(){$('openIn').click()}
+$('openIn').onchange=e=>{const f=new FileReader();f.onload=()=>{const m=/<!--POKEWRITER:([^>]+)-->/.exec(f.result);
+ if(m)load(JSON.parse(decodeURIComponent(escape(atob(m[1])))));else{ed.innerHTML=f.result.replace(/^[\s\S]*?<body[^>]*>|<\/body>[\s\S]*$/gi,'')}};f.readAsText(e.target.files[0])};
+function exportDoc(){ // Word không hiểu KaTeX → giữ công thức dạng LaTeX gốc
+ const c=ed.cloneNode(true);c.querySelectorAll('.math').forEach(m=>{const t=document.createElement('span');
+  t.style.cssText='font-family:Cambria Math,serif;font-style:italic';t.textContent=(m.dataset.disp?'$$':'$')+m.dataset.tex+(m.dataset.disp?'$$':'$');m.replaceWith(t)});
+ const m=$('margin').value,wmT=$('wmText').value;
+ const h=`<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><style>@page{size:21cm 29.7cm;margin:${m}mm}body{font-family:'Times New Roman';font-size:14pt;line-height:1.5}td,th{border:1px solid #000;padding:4px}table{border-collapse:collapse}</style></head><body>${hfTxt('h')}${wmT?`<p style="color:#ccc;text-align:center;font-size:10pt">${wmT}</p>`:''}${c.innerHTML}${hfTxt('f')}</body></html>`;
+ dl(fname()+'.doc',new Blob(['\ufeff',h],{type:'application/msword'}))}
+function newDoc(){if(confirm('Tạo tài liệu mới? Nội dung hiện tại sẽ bị xoá.')){ed.innerHTML='<p><br></p>';$('docTitle').value='';upd()}}
+
+/* ---------- Tự động lưu & thống kê ---------- */
+function upd(){outline();pageStyle();const t=ed.innerText.trim();$('words').textContent=(t?t.split(/\s+/).length:0)+' từ';$('chars').textContent=t.length+' ký tự';
+ clearTimeout(tmr);tmr=setTimeout(()=>{try{localStorage.setItem('pokewriter',JSON.stringify(state()));$('saved').textContent='🌿 Đã lưu '+new Date().toLocaleTimeString('vi-VN')}catch(e){$('saved').textContent='⚠️ Không tự lưu được (ảnh quá lớn?)'}},800)}
+let at;ed.addEventListener('input',()=>{clearTimeout(at);at=setTimeout(autoMath,350);upd()});
+ed.addEventListener('blur',autoMath);
+ed.addEventListener('paste',e=>{const h=e.clipboardData.getData('text/html');if(!h){return}});
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.key.toLowerCase()==='m'){e.preventDefault();saveSel();openMath()}
+ if(e.ctrlKey&&e.key.toLowerCase()==='s'){e.preventDefault();saveHtml()}});
+window.addEventListener('load',()=>{try{const s=localStorage.getItem('pokewriter');if(s)load(JSON.parse(s))}catch(e){}
+ const go=()=>window.katex?(autoMath(),ed.querySelectorAll('.math').forEach(m=>render(m,m.dataset.tex,!!m.dataset.disp))):setTimeout(go,150);go();wm();upd()});
+
+/* ---------- Đầu / chân trang ---------- */
+const HF=['hL','hC','hR','fL','fC','fR'];
+const hfv=()=>Object.fromEntries(HF.map(i=>[i,$(i).value]));
+function setHf(o){HF.forEach(i=>$(i).value=o[i]||'')}
+const scr=t=>t.replace(/\{trang\}/g,'1').replace(/\{tong\}/g,'1');
+function cssStr(t){return t.split(/(\{trang\}|\{tong\})/).filter(Boolean).map(p=>p=='{trang}'?'counter(page)':p=='{tong}'?'counter(pages)':'"'+p.replace(/\\/g,'\\\\').replace(/"/g,'\\"').replace(/\n/g,' ')+'"').join(' ')||'""'}
+function pageStyle(){
+ [...$('hb').children].forEach((s,i)=>s.textContent=scr($(HF[i]).value));
+ [...$('fb').children].forEach((s,i)=>s.textContent=scr($(HF[i+3]).value));
+ const pos=['left','center','right'];let r='';
+ HF.forEach((id,i)=>{const v=$(id).value;if(v)r+=`@${i<3?'top':'bottom'}-${pos[i%3]}{content:${cssStr(v)};font:10pt 'Fira Sans',sans-serif;color:#475569}`});
+ $('pgStyle').textContent=`@page{size:A4;margin:${$('margin').value}mm;${r}}`;
+}
+function pageNum(){$('fC').value='Trang {trang} / {tong}';upd()}
+function hfTxt(k){const v=(k=='h'?['hL','hC','hR']:['fL','fC','fR']).map(i=>$(i).value.replace(/\{trang\}|\{tong\}/g,'').trim()).filter(Boolean);
+ return v.length?`<p style="font-size:10pt;color:#555;border-${k=='h'?'bottom':'top'}:1px solid #999">${v.join(' &nbsp;|&nbsp; ')}</p>`:''}
+HF.forEach(i=>$(i).addEventListener('input',upd));
+
+/* ---------- Cấu trúc tiêu đề & mục lục ---------- */
+function outline(){const o=$('outline'),hs=[...ed.querySelectorAll('h1,h2,h3,h4')];
+ o.innerHTML=hs.length?'':'<p class="hint">Chưa có tiêu đề. Dùng nút H1–H4.</p>';
+ hs.forEach((h,i)=>{h.id='sec'+i;const a=document.createElement('a');a.textContent=h.textContent||'(trống)';
+  a.style.paddingLeft=(h.tagName[1]-1)*10+'px';a.onclick=()=>h.scrollIntoView({behavior:'smooth',block:'center'});o.appendChild(a)})}
+function insTOC(){outline();const hs=[...ed.querySelectorAll('h1,h2,h3,h4')].filter(h=>!h.closest('.toc'));
+ if(!hs.length)return alert('Chưa có tiêu đề nào. Hãy tạo tiêu đề H1–H4 trước.');
+ insHTML('<div class="toc"><b>Mục lục</b>'+hs.map(h=>`<div style="margin-left:${(h.tagName[1]-1)*16}px"><a href="#${h.id}">${h.textContent}</a></div>`).join('')+'</div><p><br></p>')}
+
+/* ---------- Liên kết trang in đề ---------- */
+const EK='pokewriter_examurl';
+try{$('examUrl').value=localStorage.getItem(EK)||'index.html'}catch(e){$('examUrl').value='index.html'}
+$('examUrl').addEventListener('input',()=>{try{localStorage.setItem(EK,$('examUrl').value)}catch(e){}});
+function openExam(){window.open($('examUrl').value.trim()||'index.html','_blank')}
+</script>
+</body>
+</html>

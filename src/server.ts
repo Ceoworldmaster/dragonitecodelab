@@ -1,0 +1,268 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import dotenv from 'dotenv';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import multer from 'multer';
+import {
+  compilePostWithGemini,
+  detectFileKind,
+  getGeminiConfig,
+  type UploadedInputFile,
+} from './compile-service.js';
+import type { CompileErrorResponse, HistoryTurn } from './types.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+const ROOT_DIR = path.resolve(__dirname, '..');
+
+// Nạp .env.local trước, rồi fallback .env (ưu tiên biến môi trường hệ thống nếu đã set)
+const envLocalPath = path.join(ROOT_DIR, '.env.local');
+const envPath = path.join(ROOT_DIR, '.env');
+if (fs.existsSync(envLocalPath)) dotenv.config({ path: envLocalPath });
+if (fs.existsSync(envPath)) dotenv.config({ path: envPath });
+
+const PORT = Number(process.env.PORT) || 3000;
+const MAX_FILE_SIZE_MB = Math.max(1, Number(process.env.MAX_FILE_SIZE_MB) || 15);
+const MAX_TOTAL_SIZE_MB = Math.max(MAX_FILE_SIZE_MB, Number(process.env.MAX_TOTAL_SIZE_MB) || 30);
+const MAX_FILES = Math.max(1, Number(process.env.MAX_FILES) || 6);
+
+const MAX_FILE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
+const MAX_TOTAL_BYTES = MAX_TOTAL_SIZE_MB * 1024 * 1024;
+
+const app = express();
+app.disable('x-powered-by');
+app.use(express.json({ limit: '2mb' }));
+
+// ---------- CORS cho mô hình tách Frontend (Vercel/Netlify) + Backend (Render/Railway) ----------
+const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
+  .split(',')
+  .map((s) => s.trim().replace(/\/+$/, ''))
+  .filter(Boolean);
+
+app.use('/api', (req: Request, res: Response, next: NextFunction) => {
+  const origin = (req.headers.origin || '').replace(/\/+$/, '');
+  const allowAll = ALLOWED_ORIGINS.includes('*');
+  const isAllowed = allowAll || (origin && ALLOWED_ORIGINS.includes(origin));
+
+  if (isAllowed) {
+    res.setHeader('Access-Control-Allow-Origin', allowAll ? '*' : origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept');
+    res.setHeader('Access-Control-Max-Age', '86400');
+  }
+
+  if (req.method === 'OPTIONS') {
+    res.status(isAllowed || !ALLOWED_ORIGINS.length ? 204 : 403).end();
+    return;
+  }
+  next();
+});
+
+// Cấu hình Multer bộ nhớ tạm (không ghi rác lên ổ cứng)
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: MAX_FILE_BYTES,
+    files: MAX_FILES,
+    fields: 12,
+    fieldSize: 512 * 1024,
+  },
+  fileFilter: (_req, file, cb) => {
+    const kind = detectFileKind({
+      originalname: file.originalname,
+      mimetype: file.mimetype,
+      size: 0,
+      buffer: Buffer.alloc(0),
+    });
+    if (!kind) {
+      cb(
+        new Error(
+          `Định dạng tệp "${decodeOriginalName(file.originalname)}" không được hỗ trợ. Chỉ chấp nhận PNG, JPG, WEBP, PDF, DOCX.`,
+        ),
+      );
+      return;
+    }
+    cb(null, true);
+  },
+});
+
+function decodeOriginalName(name: string): string {
+  try {
+    // Sửa lỗi tên file tiếng Việt bị encode latin1 trong header multipart trên một số trình duyệt
+    if (/[^\x00-\x7f]/.test(name) && Buffer.from(name, 'latin1').toString('utf8') !== name) {
+      const converted = Buffer.from(name, 'latin1').toString('utf8');
+      if (!converted.includes('\uFFFD')) return converted;
+    }
+  } catch {
+    // giữ nguyên tên gốc
+  }
+  return name;
+}
+
+function parseHistory(raw: unknown): HistoryTurn[] {
+  if (typeof raw !== 'string' || !raw.trim()) return [];
+  try {
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) return [];
+    return arr
+      .filter((x) => x && (x.role === 'user' || x.role === 'assistant') && typeof x.text === 'string')
+      .map((x) => ({ role: x.role as 'user' | 'assistant', text: x.text }));
+  } catch {
+    return [];
+  }
+}
+
+function sendError(res: Response, status: number, code: string, error: string, details?: string) {
+  const payload: CompileErrorResponse = { ok: false, code, error };
+  if (details) payload.details = details;
+  res.status(status).json(payload);
+}
+
+// ---------- API Health (không bao giờ trả API key!) ----------
+app.get('/api/health', (_req: Request, res: Response) => {
+  const { apiKey, model } = getGeminiConfig();
+  const configured = Boolean(apiKey && apiKey !== 'your_gemini_api_key_here');
+  res.json({
+    ok: true,
+    configured,
+    model,
+    limits: {
+      maxFiles: MAX_FILES,
+      maxFileSizeMB: MAX_FILE_SIZE_MB,
+      maxTotalSizeMB: MAX_TOTAL_SIZE_MB,
+      allowedTypes: ['png', 'jpg', 'jpeg', 'webp', 'pdf', 'docx'],
+    },
+  });
+});
+
+// ---------- API Biên dịch đa phương thức -> JSON cấu trúc web ----------
+app.post(
+  '/api/compile-post',
+  (req: Request, res: Response, next: NextFunction) => {
+    upload.array('files', MAX_FILES)(req, res, (err: unknown) => {
+      if (!err) return next();
+      if (err instanceof multer.MulterError) {
+        if (err.code === 'LIMIT_FILE_SIZE') {
+          return sendError(
+            res,
+            413,
+            'FILE_TOO_LARGE',
+            `Tệp đính kèm vượt quá giới hạn ${MAX_FILE_SIZE_MB} MB mỗi tệp. Hãy nén nhỏ tệp hoặc chia làm nhiều lần.`,
+          );
+        }
+        if (err.code === 'LIMIT_FILE_COUNT') {
+          return sendError(
+            res,
+            400,
+            'TOO_MANY_FILES',
+            `Chỉ được đính kèm tối đa ${MAX_FILES} tệp trong một lần gửi.`,
+          );
+        }
+        return sendError(res, 400, 'UPLOAD_ERROR', `Lỗi tải tệp lên: ${err.message}`);
+      }
+      return sendError(res, 400, 'INVALID_FILE', err instanceof Error ? err.message : 'Tệp tải lên không hợp lệ.');
+    });
+  },
+  async (req: Request, res: Response) => {
+    const rawFiles = (req.files as Express.Multer.File[] | undefined) || [];
+    const files: UploadedInputFile[] = rawFiles.map((f) => ({
+      originalname: decodeOriginalName(f.originalname),
+      mimetype: f.mimetype,
+      size: f.size,
+      buffer: f.buffer,
+    }));
+
+    const totalBytes = files.reduce((sum, f) => sum + f.size, 0);
+    if (totalBytes > MAX_TOTAL_BYTES) {
+      return sendError(
+        res,
+        413,
+        'TOTAL_SIZE_EXCEEDED',
+        `Tổng dung lượng tệp đính kèm (${(totalBytes / 1024 / 1024).toFixed(1)} MB) vượt mức tối đa ${MAX_TOTAL_SIZE_MB} MB.`,
+      );
+    }
+
+    const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
+    if (!prompt && files.length === 0) {
+      return sendError(
+        res,
+        400,
+        'EMPTY_INPUT',
+        'Vui lòng nhập nội dung chat hoặc đính kèm ít nhất 1 tệp (ảnh, PDF, DOCX).',
+      );
+    }
+
+    const controller = new AbortController();
+    const onClose = () => {
+      if (!res.writableEnded) controller.abort();
+    };
+    res.on('close', onClose);
+
+    try {
+      const result = await compilePostWithGemini({
+        prompt,
+        files,
+        history: parseHistory(req.body?.history),
+        currentDraftJson: typeof req.body?.currentDraftJson === 'string' ? req.body.currentDraftJson : undefined,
+        orgDefault: typeof req.body?.orgDefault === 'string' ? req.body.orgDefault : undefined,
+        orgSubDefault: typeof req.body?.orgSubDefault === 'string' ? req.body.orgSubDefault : undefined,
+        abortSignal: controller.signal,
+      });
+      if (!res.writableEnded) {
+        return res.json(result);
+      }
+      return undefined;
+    } catch (err) {
+      if (res.writableEnded) return undefined;
+      const typed = err as Error & { status?: number; code?: string };
+      const status = typed.status && typed.status >= 400 && typed.status < 600 ? typed.status : 500;
+      const code = typed.code || 'INTERNAL_ERROR';
+      if (status >= 500) {
+        console.error('[compile-post error]', err);
+      }
+      return sendError(res, status, code, typed.message || 'Đã xảy ra lỗi không xác định khi biên dịch.');
+    } finally {
+      res.off('close', onClose);
+    }
+  },
+);
+
+// ---------- Chặn truy cập tệp nhạy cảm / mã nguồn server ----------
+const BLOCKED_PREFIXES = ['/src/', '/dist/', '/node_modules/', '/.env', '/.git', '/package', '/tsconfig'];
+app.use((req: Request, res: Response, next: NextFunction) => {
+  const lower = req.path.toLowerCase();
+  if (BLOCKED_PREFIXES.some((p) => lower === p || lower.startsWith(p))) {
+    res.status(404).end();
+    return;
+  }
+  next();
+});
+
+// Đường dẫn đẹp tương thích các liên kết sẵn có trong index.html
+app.get('/huong-dan', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'huong-dan.html')));
+app.get('/trinh-soan-van-ban', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'trinh-soan-van-ban.html')));
+
+// Phục vụ các file tĩnh công khai
+app.use(
+  express.static(ROOT_DIR, {
+    index: 'index.html',
+    dotfiles: 'deny',
+  }),
+);
+
+// Xử lý lỗi chung
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  console.error('[server error]', err);
+  sendError(res, 500, 'SERVER_ERROR', 'Lỗi máy chủ nội bộ.');
+});
+
+app.listen(PORT, () => {
+  const { apiKey, model } = getGeminiConfig();
+  const configured = Boolean(apiKey && apiKey !== 'your_gemini_api_key_here');
+  console.log(`\n🚀 Trình soạn đề thi Tin học + Google AI Studio đang chạy tại: http://localhost:${PORT}`);
+  console.log(`   Model Gemini : ${model}`);
+  console.log(`   API Key      : ${configured ? '✓ Đã cấu hình (.env.local / env)' : '⚠ CHƯA cấu hình — tạo file .env.local từ .env.example'}`);
+  console.log(`   Giới hạn tệp : Tối đa ${MAX_FILES} tệp · ${MAX_FILE_SIZE_MB} MB/tệp · ${MAX_TOTAL_SIZE_MB} MB/lần\n`);
+});

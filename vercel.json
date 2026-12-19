@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "buildCommand": "npm run vercel-build",
+  "outputDirectory": "public",
+  "functions": {
+    "api/compile-post.ts": {
+      "maxDuration": 60
+    }
+  },
+  "rewrites": [
+    { "source": "/huong-dan", "destination": "/huong-dan.html" },
+    { "source": "/trinh-soan-van-ban", "destination": "/trinh-soan-van-ban.html" }
+  ]
+}
