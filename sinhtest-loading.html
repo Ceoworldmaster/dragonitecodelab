@@ -8,29 +8,40 @@
   <script src="assets/runtime-config.js"></script>
   <style>
     :root {
-      --bg: #F4F7FC;
-      --card: rgba(255, 255, 255, 0.92);
-      --border: rgba(148, 163, 184, 0.35);
+      --bg: #EEF4FF;
+      --bg-2: #FFF5F5;
+      --card: rgba(255, 255, 255, 0.84);
+      --border: rgba(255, 255, 255, 0.9);
+      --ring: rgba(59, 130, 246, 0.16);
       --ink: #0F172A;
       --muted: #64748B;
-      --accent: #3B82F6;
+      --accent: #2563EB;
       --accent-2: #EF4444;
+      --accent-3: #F59E0B;
       --ok: #10B981;
-      --track: #E2E8F0;
-      --shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.22);
+      --track: rgba(148, 163, 184, 0.24);
+      --shadow: 0 32px 80px -24px rgba(37, 99, 235, 0.28), 0 8px 24px -10px rgba(15, 23, 42, 0.12);
+      --grid-c: rgba(37, 99, 235, 0.08);
+      --step-bg: rgba(241, 245, 249, 0.8);
     }
     html[data-theme="dark"] {
-      --bg: #070C17;
-      --card: rgba(15, 23, 42, 0.9);
-      --border: rgba(148, 163, 184, 0.2);
+      --bg: #050914;
+      --bg-2: #0D1026;
+      --card: rgba(13, 20, 38, 0.82);
+      --border: rgba(148, 163, 184, 0.22);
+      --ring: rgba(96, 165, 250, 0.22);
       --ink: #F1F5F9;
       --muted: #94A3B8;
       --accent: #60A5FA;
       --accent-2: #F87171;
+      --accent-3: #FBBF24;
       --ok: #34D399;
-      --track: #1E293B;
-      --shadow: 0 24px 64px -18px rgba(0, 0, 0, 0.65);
+      --track: rgba(148, 163, 184, 0.18);
+      --shadow: 0 32px 90px -20px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(96, 165, 250, 0.14);
+      --grid-c: rgba(96, 165, 250, 0.08);
+      --step-bg: rgba(30, 41, 59, 0.62);
     }
+
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
       min-height: 100vh;
@@ -40,154 +51,345 @@
       padding: 1.5rem;
       font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
       color: var(--ink);
-      background: var(--bg);
+      background:
+        radial-gradient(circle at 14% 18%, rgba(239, 68, 68, 0.18) 0%, transparent 38%),
+        radial-gradient(circle at 86% 22%, rgba(59, 130, 246, 0.22) 0%, transparent 40%),
+        radial-gradient(circle at 76% 84%, rgba(245, 158, 11, 0.18) 0%, transparent 38%),
+        radial-gradient(circle at 22% 82%, rgba(16, 185, 129, 0.16) 0%, transparent 36%),
+        linear-gradient(145deg, var(--bg), var(--bg-2));
+      overflow: hidden;
+      position: relative;
+    }
+
+    /* Animated subtle blueprint grid */
+    .bg-grid {
+      position: fixed;
+      inset: -36px;
       background-image:
-        linear-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
-      background-size: 32px 32px;
+        linear-gradient(var(--grid-c) 1px, transparent 1px),
+        linear-gradient(90deg, var(--grid-c) 1px, transparent 1px);
+      background-size: 36px 36px;
+      animation: gridDrift 16s linear infinite;
+      pointer-events: none;
+      z-index: 0;
+    }
+    @keyframes gridDrift {
+      from { transform: translate(0, 0); }
+      to { transform: translate(36px, 36px); }
+    }
+
+    /* Giant watermark Pokéball silhouettes */
+    .bg-ball {
+      position: fixed;
+      pointer-events: none;
+      opacity: 0.07;
+      z-index: 0;
+      animation: slowSpin 38s linear infinite;
+    }
+    html[data-theme="dark"] .bg-ball { opacity: 0.09; }
+    .bg-ball.left { width: 340px; height: 340px; left: -90px; bottom: -90px; }
+    .bg-ball.right { width: 290px; height: 290px; right: -70px; top: -70px; animation-direction: reverse; animation-duration: 46s; }
+    @keyframes slowSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    /* Floating Pokémon parade layer */
+    .poke-field {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
       overflow: hidden;
     }
-    .card {
-      position: relative;
-      width: min(460px, 100%);
+    .poke-floater {
+      position: absolute;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      will-change: transform;
+      animation: floatBob var(--dur, 5s) ease-in-out var(--delay, 0s) infinite;
+    }
+    .poke-floater img {
+      width: var(--sz, 72px);
+      height: var(--sz, 72px);
+      image-rendering: pixelated;
+      filter: drop-shadow(0 10px 16px rgba(15, 23, 42, 0.22));
+      transition: transform .3s ease;
+    }
+    html[data-theme="dark"] .poke-floater img {
+      filter: drop-shadow(0 10px 20px rgba(59, 130, 246, 0.28));
+    }
+    .poke-tag {
+      font-size: .62rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      padding: 1px 6px;
+      border-radius: 999px;
       background: var(--card);
       border: 1px solid var(--border);
-      border-radius: 24px;
-      padding: 2.2rem 2rem 1.8rem;
+      color: var(--muted);
+      opacity: 0.85;
+      backdrop-filter: blur(6px);
+    }
+    @keyframes floatBob {
+      0%, 100% { transform: translate(0, 0) rotate(-3deg); }
+      25% { transform: translate(var(--dx, 8px), calc(var(--dy, 14px) * -1)) rotate(2deg); }
+      50% { transform: translate(0, calc(var(--dy, 14px) * -0.4)) rotate(4deg); }
+      75% { transform: translate(calc(var(--dx, 8px) * -1), calc(var(--dy, 14px) * -1.1)) rotate(-2deg); }
+    }
+
+    /* Sparkle particles */
+    .spark {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--sc, #FBBF24);
+      box-shadow: 0 0 12px var(--sc, #FBBF24);
+      opacity: 0;
+      animation: twinkle var(--dur, 3s) ease-in-out var(--delay, 0s) infinite;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0; transform: scale(0.4); }
+      50% { opacity: 0.9; transform: scale(1.25); }
+    }
+
+    /* Main glass card */
+    .card {
+      position: relative;
+      z-index: 5;
+      width: min(500px, 100%);
+      background: var(--card);
+      border: 1.5px solid var(--border);
+      border-radius: 28px;
+      padding: 2rem 2rem 1.7rem;
       text-align: center;
       box-shadow: var(--shadow);
-      backdrop-filter: blur(12px);
+      backdrop-filter: blur(18px) saturate(140%);
       overflow: hidden;
     }
     .card::before {
       content: "";
       position: absolute;
       inset: 0 0 auto 0;
-      height: 4px;
-      background: linear-gradient(90deg, #EF4444 0%, #F59E0B 48%, #3B82F6 100%);
+      height: 5px;
+      background: linear-gradient(90deg, #EF4444 0%, #F59E0B 34%, #10B981 66%, #3B82F6 100%);
     }
-    .stage {
-      position: relative;
+
+    .pill-top {
       display: inline-flex;
-      align-items: flex-end;
-      justify-content: center;
-      height: 108px;
+      align-items: center;
+      gap: .4rem;
+      padding: .24rem .72rem;
+      border-radius: 999px;
+      font-size: .72rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: rgba(239, 68, 68, 0.12);
+      color: var(--accent-2);
+      border: 1px solid rgba(239, 68, 68, 0.22);
       margin-bottom: .9rem;
     }
-    .sprite {
-      width: 96px;
-      height: 96px;
-      image-rendering: pixelated;
-      animation: pokeHop 1.15s cubic-bezier(.36, .07, .19, .97) infinite;
-      filter: drop-shadow(0 12px 12px rgba(15, 23, 42, 0.22));
-      position: relative;
-      z-index: 2;
+    .pill-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      animation: dotPulse 1.1s ease-in-out infinite;
     }
-    .shadow-dot {
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(0.6); opacity: 0.45; }
+    }
+
+    /* Center Hero Stage */
+    .hero-stage {
+      position: relative;
+      width: 158px;
+      height: 158px;
+      margin: 0 auto .9rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .aura-ring {
       position: absolute;
-      bottom: 4px;
-      width: 58px;
-      height: 12px;
+      inset: 6px;
+      border-radius: 50%;
+      border: 2px dashed var(--ring);
+      animation: slowSpin 14s linear infinite;
+    }
+    .aura-glow {
+      position: absolute;
+      inset: 22px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(59, 130, 246, 0.22) 0%, rgba(239, 68, 68, 0.1) 55%, transparent 74%);
+      animation: auraBreath 2.4s ease-in-out infinite;
+    }
+    @keyframes auraBreath {
+      0%, 100% { transform: scale(0.92); opacity: 0.7; }
+      50% { transform: scale(1.1); opacity: 1; }
+    }
+    .orbit {
+      position: absolute;
+      inset: 0;
+      animation: slowSpin 5.5s linear infinite;
+    }
+    .orbit-ball {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      margin-left: -9px;
+      filter: drop-shadow(0 3px 6px rgba(15, 23, 42, 0.22));
+    }
+    .sprite-hero {
+      width: 118px;
+      height: 118px;
+      image-rendering: pixelated;
+      position: relative;
+      z-index: 3;
+      animation: heroHop 1.1s cubic-bezier(.36, .07, .19, .97) infinite;
+      filter: drop-shadow(0 16px 16px rgba(15, 23, 42, 0.26));
+    }
+    .hero-shadow {
+      position: absolute;
+      bottom: 14px;
+      width: 72px;
+      height: 13px;
       border-radius: 999px;
       background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.28) 0%, transparent 72%);
-      animation: shadowPulse 1.15s cubic-bezier(.36, .07, .19, .97) infinite;
+      animation: shadowPulse 1.1s cubic-bezier(.36, .07, .19, .97) infinite;
     }
-    html[data-theme="dark"] .shadow-dot {
-      background: radial-gradient(ellipse at center, rgba(59, 130, 246, 0.35) 0%, transparent 72%);
-    }
-    @keyframes pokeHop {
+    @keyframes heroHop {
       0%, 100% { transform: translateY(0) scale(1, 1); }
-      30% { transform: translateY(-18px) scale(0.97, 1.04); }
-      55% { transform: translateY(-6px) scale(1, 1); }
-      70% { transform: translateY(0) scale(1.04, 0.96); }
+      30% { transform: translateY(-20px) scale(0.96, 1.05); }
+      58% { transform: translateY(-5px) scale(1, 1); }
+      72% { transform: translateY(0) scale(1.05, 0.95); }
     }
     @keyframes shadowPulse {
       0%, 100% { transform: scale(1); opacity: 0.9; }
-      30% { transform: scale(0.72); opacity: 0.45; }
-      70% { transform: scale(1.05); opacity: 0.95; }
+      30% { transform: scale(0.7); opacity: 0.4; }
+      72% { transform: scale(1.08); opacity: 0.95; }
     }
+
     .title {
-      display: inline-flex;
-      align-items: center;
-      gap: .45rem;
-      font-size: 1.18rem;
-      font-weight: 800;
-      letter-spacing: -0.01em;
-    }
-    .ball-mini {
-      width: 22px;
-      height: 22px;
-      display: inline-block;
-      animation: spinBall 2.2s linear infinite;
-    }
-    @keyframes spinBall {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
+      font-size: 1.32rem;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      background: linear-gradient(90deg, var(--ink), var(--accent));
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
     }
     .sub {
-      margin-top: .45rem;
+      margin-top: .38rem;
       font-size: .88rem;
       color: var(--muted);
-      min-height: 1.4em;
-      transition: opacity .25s ease;
+      min-height: 1.35em;
     }
+
+    /* Progress bar */
     .bar-wrap {
-      margin-top: 1.25rem;
+      margin-top: 1.2rem;
       width: 100%;
-      height: 9px;
+      height: 11px;
       border-radius: 999px;
       background: var(--track);
+      padding: 2px;
       overflow: hidden;
-      position: relative;
     }
     .bar-fill {
       height: 100%;
       width: 14%;
       border-radius: 999px;
       background: linear-gradient(90deg, #EF4444, #F59E0B, #3B82F6);
-      transition: width .6s ease;
+      transition: width .65s cubic-bezier(.22, 1, .36, 1);
       position: relative;
+      box-shadow: 0 0 14px rgba(59, 130, 246, 0.45);
     }
     .bar-fill.ready {
       width: 100% !important;
       background: linear-gradient(90deg, #10B981, #34D399);
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.6);
     }
     .bar-fill::after {
       content: "";
       position: absolute;
       inset: 0;
-      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
-      animation: shimmer 1.4s infinite;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent);
+      animation: shimmer 1.25s infinite;
     }
     @keyframes shimmer {
       0% { transform: translateX(-100%); }
       100% { transform: translateX(100%); }
     }
+
     .meta {
-      margin-top: .7rem;
+      margin-top: .65rem;
       display: flex;
+      align-items: center;
       justify-content: space-between;
-      font-size: .76rem;
-      font-weight: 600;
+      font-size: .77rem;
+      font-weight: 700;
       color: var(--muted);
     }
     .badge {
       display: inline-flex;
       align-items: center;
-      gap: .3rem;
-      padding: .16rem .55rem;
+      gap: .35rem;
+      padding: .2rem .62rem;
       border-radius: 999px;
-      background: rgba(59, 130, 246, 0.12);
+      background: rgba(37, 99, 235, 0.12);
       color: var(--accent);
-      font-weight: 700;
-      font-size: .72rem;
+      font-size: .73rem;
     }
     .badge.ok {
-      background: rgba(16, 185, 129, 0.15);
+      background: rgba(16, 185, 129, 0.16);
       color: var(--ok);
     }
+
+    /* 3-step live tracker */
+    .steps {
+      margin-top: 1.05rem;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: .5rem;
+      text-align: center;
+    }
+    .step {
+      background: var(--step-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: .55rem .35rem;
+      font-size: .71rem;
+      font-weight: 700;
+      color: var(--muted);
+      transition: all .25s ease;
+    }
+    .step-ic {
+      display: block;
+      font-size: .95rem;
+      margin-bottom: .15rem;
+    }
+    .step.active {
+      border-color: rgba(59, 130, 246, 0.45);
+      color: var(--accent);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 18px -10px rgba(37, 99, 235, 0.45);
+    }
+    .step.done {
+      border-color: rgba(16, 185, 129, 0.45);
+      color: var(--ok);
+    }
+
     .actions {
-      margin-top: 1.25rem;
+      margin-top: 1.2rem;
       display: flex;
       justify-content: center;
       gap: .55rem;
@@ -197,20 +399,21 @@
       display: inline-flex;
       align-items: center;
       gap: .35rem;
-      padding: .46rem .9rem;
-      border-radius: 10px;
+      padding: .48rem .95rem;
+      border-radius: 12px;
       font-size: .8rem;
       font-weight: 700;
       text-decoration: none;
       cursor: pointer;
       border: 1px solid var(--border);
-      background: transparent;
+      background: var(--step-bg);
       color: var(--ink);
-      transition: all .15s ease;
+      transition: all .16s ease;
     }
     .btn:hover {
       border-color: var(--accent);
       color: var(--accent);
+      transform: translateY(-1px);
     }
     .btn.primary {
       background: var(--accent);
@@ -223,41 +426,77 @@
     }
     .hidden { display: none !important; }
     .tip {
-      margin-top: 1rem;
-      font-size: .73rem;
+      margin-top: .95rem;
+      font-size: .72rem;
       color: var(--muted);
       line-height: 1.45;
+    }
+
+    @media (max-width: 640px) {
+      .card { padding: 1.6rem 1.2rem 1.4rem; border-radius: 22px; }
+      .poke-tag { display: none; }
+      .steps { grid-template-columns: 1fr; }
+      .step { display: flex; align-items: center; justify-content: center; gap: .4rem; padding: .42rem .5rem; }
+      .step-ic { margin-bottom: 0; }
     }
   </style>
 </head>
 <body>
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <!-- Watermark Pokéballs -->
+  <svg class="bg-ball left" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="5"/>
+    <line x1="4" y1="50" x2="96" y2="50" stroke="currentColor" stroke-width="5"/>
+    <circle cx="50" cy="50" r="14" fill="none" stroke="currentColor" stroke-width="5"/>
+  </svg>
+  <svg class="bg-ball right" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="46" fill="none" stroke="currentColor" stroke-width="5"/>
+    <line x1="4" y1="50" x2="96" y2="50" stroke="currentColor" stroke-width="5"/>
+    <circle cx="50" cy="50" r="14" fill="none" stroke="currentColor" stroke-width="5"/>
+  </svg>
+
+  <!-- Floating Pokémon squad & sparkles -->
+  <div class="poke-field" id="pokeField" aria-hidden="true"></div>
+
   <main class="card">
-    <div class="stage">
-      <img id="pokeSprite" class="sprite" alt="Pokémon đang khởi động">
-      <div class="shadow-dot"></div>
+    <div class="pill-top" id="heroPill">
+      <span class="pill-dot"></span>
+      <span id="heroPillText">PokéLab · Đang khởi động</span>
     </div>
 
-    <div>
-      <h1 class="title">
-        <svg class="ball-mini" viewBox="0 0 24 24" aria-hidden="true">
+    <div class="hero-stage">
+      <div class="aura-glow"></div>
+      <div class="aura-ring"></div>
+      <div class="orbit">
+        <svg class="orbit-ball" viewBox="0 0 24 24" aria-hidden="true">
           <circle cx="12" cy="12" r="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
           <path d="M2 12a10 10 0 0 1 20 0z" fill="#EF4444" stroke="#0F172A" stroke-width="2"/>
           <line x1="2" y1="12" x2="22" y2="12" stroke="#0F172A" stroke-width="2"/>
-          <circle cx="12" cy="12" r="3.4" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
-          <circle cx="12" cy="12" r="1.2" fill="#3B82F6"/>
+          <circle cx="12" cy="12" r="3.2" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+          <circle cx="12" cy="12" r="1.2" fill="#2563EB"/>
         </svg>
-        <span id="headline">Đang mở Phòng Sinh Test</span>
-      </h1>
-      <p class="sub" id="statusMsg">Đang đánh thức server Pokémon...</p>
+      </div>
+      <img id="pokeSprite" class="sprite-hero" alt="Pokémon đang khởi động">
+      <div class="hero-shadow"></div>
     </div>
+
+    <h1 class="title" id="headline">Đang mở Phòng Sinh Test</h1>
+    <p class="sub" id="statusMsg">Đang đánh thức đội Pokémon...</p>
 
     <div class="bar-wrap">
       <div class="bar-fill" id="barFill"></div>
     </div>
 
     <div class="meta">
-      <span class="badge" id="stateBadge">Đang đánh thức</span>
+      <span class="badge" id="stateBadge">Đang kết nối</span>
       <span id="timerText">00:00</span>
+    </div>
+
+    <div class="steps" id="steps">
+      <div class="step active" id="st1"><span class="step-ic">⚡</span>Đánh thức server</div>
+      <div class="step" id="st2"><span class="step-ic">🛠️</span>Nạp g++ &amp; Python</div>
+      <div class="step" id="st3"><span class="step-ic">🚀</span>Mở PokéLab</div>
     </div>
 
     <div class="actions">
@@ -265,7 +504,7 @@
       <a class="btn primary hidden" id="directBtn" href="#">Mở trực tiếp →</a>
     </div>
 
-    <p class="tip">Máy chủ miễn phí ngủ sau 15 phút không dùng, lần đầu có thể mất ~20–45 giây để khởi động Linux g++ &amp; Python.</p>
+    <p class="tip">Máy chủ miễn phí ngủ sau 15 phút không dùng, lần đầu có thể mất ~20–45 giây để khởi động Linux g++ &amp; Python3.</p>
   </main>
 
   <script>
@@ -276,7 +515,9 @@
         if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
       } catch (e) {}
 
-      // Pick random Pokémon sprite
+      const spriteUrl = (id) =>
+        'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/' + id + '.png';
+
       const roster = [
         { id: 149, name: 'Dragonite' },
         { id: 25, name: 'Pikachu' },
@@ -287,11 +528,73 @@
         { id: 151, name: 'Mew' },
         { id: 1, name: 'Bulbasaur' },
         { id: 7, name: 'Squirtle' },
+        { id: 6, name: 'Charizard' },
+        { id: 282, name: 'Gardevoir' },
+        { id: 700, name: 'Sylveon' },
+        { id: 658, name: 'Greninja' },
+        { id: 131, name: 'Lapras' },
+        { id: 778, name: 'Mimikyu' },
+        { id: 175, name: 'Togepi' },
+        { id: 39, name: 'Jigglypuff' },
+        { id: 143, name: 'Snorlax' },
       ];
-      const pick = roster[Math.floor(Math.random() * roster.length)];
+
+      // Shuffle and pick hero + 14 floating companions around the viewport
+      const shuffled = roster.slice().sort(() => Math.random() - 0.5);
+      const hero = shuffled[0];
       const spriteEl = document.getElementById('pokeSprite');
-      spriteEl.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/' + pick.id + '.png';
-      spriteEl.alt = pick.name;
+      spriteEl.src = spriteUrl(hero.id);
+      spriteEl.alt = hero.name;
+      document.getElementById('heroPillText').textContent = hero.name + ' #' + hero.id + ' · PokéLab';
+
+      // Hand-tuned perimeter spots so Pokémon surround the center card gracefully without overlapping text
+      const spots = [
+        { x: 6, y: 10, sz: 82, dur: 5.4, dx: 10, dy: 16 },
+        { x: 18, y: 28, sz: 68, dur: 4.8, dx: 8, dy: 14 },
+        { x: 5, y: 50, sz: 78, dur: 6.1, dx: 9, dy: 18 },
+        { x: 15, y: 74, sz: 72, dur: 5.2, dx: 11, dy: 14 },
+        { x: 8, y: 88, sz: 64, dur: 4.9, dx: 8, dy: 12 },
+        { x: 30, y: 8, sz: 62, dur: 5.7, dx: 10, dy: 11 },
+        { x: 70, y: 7, sz: 66, dur: 5.1, dx: 9, dy: 13 },
+        { x: 86, y: 12, sz: 84, dur: 5.8, dx: 12, dy: 16 },
+        { x: 79, y: 31, sz: 68, dur: 4.7, dx: 8, dy: 14 },
+        { x: 91, y: 52, sz: 76, dur: 6.0, dx: 10, dy: 17 },
+        { x: 81, y: 74, sz: 74, dur: 5.3, dx: 11, dy: 15 },
+        { x: 89, y: 87, sz: 66, dur: 4.6, dx: 8, dy: 12 },
+        { x: 32, y: 90, sz: 64, dur: 5.5, dx: 10, dy: 12 },
+        { x: 67, y: 89, sz: 68, dur: 5.2, dx: 9, dy: 13 },
+      ];
+
+      const field = document.getElementById('pokeField');
+      spots.forEach((sp, i) => {
+        const poke = shuffled[(i + 1) % shuffled.length];
+        const wrap = document.createElement('div');
+        wrap.className = 'poke-floater';
+        wrap.style.left = sp.x + '%';
+        wrap.style.top = sp.y + '%';
+        wrap.style.setProperty('--sz', sp.sz + 'px');
+        wrap.style.setProperty('--dur', sp.dur + 's');
+        wrap.style.setProperty('--delay', (-i * 0.45).toFixed(2) + 's');
+        wrap.style.setProperty('--dx', sp.dx + 'px');
+        wrap.style.setProperty('--dy', sp.dy + 'px');
+        wrap.innerHTML =
+          '<img src="' + spriteUrl(poke.id) + '" alt="' + poke.name + '" loading="lazy">' +
+          '<span class="poke-tag">' + poke.name + '</span>';
+        field.appendChild(wrap);
+      });
+
+      // Add twinkling sparkles
+      const sparkColors = ['#FBBF24', '#60A5FA', '#F87171', '#34D399', '#A78BFA'];
+      for (let i = 0; i < 20; i++) {
+        const d = document.createElement('span');
+        d.className = 'spark';
+        d.style.left = (Math.random() * 96 + 2).toFixed(1) + '%';
+        d.style.top = (Math.random() * 94 + 3).toFixed(1) + '%';
+        d.style.setProperty('--sc', sparkColors[i % sparkColors.length]);
+        d.style.setProperty('--dur', (2.2 + Math.random() * 2.6).toFixed(2) + 's');
+        d.style.setProperty('--delay', (-Math.random() * 3).toFixed(2) + 's');
+        field.appendChild(d);
+      }
 
       const base = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
       const targetUrl = (base || '') + '/sinhtest';
@@ -305,12 +608,15 @@
       const barFill = document.getElementById('barFill');
       const stateBadge = document.getElementById('stateBadge');
       const timerText = document.getElementById('timerText');
+      const st1 = document.getElementById('st1');
+      const st2 = document.getElementById('st2');
+      const st3 = document.getElementById('st3');
 
       const messages = [
-        pick.name + ' đang đánh thức máy chủ Render...',
+        hero.name + ' cùng cả đội đang đánh thức máy chủ Render...',
         'Đang nạp trình biên dịch Linux g++ & Python3...',
-        'Đang chuẩn bị phòng thí nghiệm sinh test...',
-        'Gần xong rồi Trainer ơi, đợi xíu nhé!',
+        'Đang chuẩn bị phòng thí nghiệm sinh test PokéLab...',
+        'Sắp xong rồi Trainer ơi, đợi xíu nhé!',
       ];
 
       let elapsed = 0;
@@ -326,10 +632,20 @@
         if (stopped) return;
         elapsed += 1;
         timerText.textContent = fmt(elapsed);
-        const pct = Math.min(92, 12 + elapsed * 2.4);
+        const pct = Math.min(93, 14 + elapsed * 2.3);
         barFill.style.width = pct + '%';
+
         const idx = Math.min(messages.length - 1, Math.floor(elapsed / 8));
         statusMsg.textContent = messages[idx];
+
+        if (elapsed >= 7) {
+          st1.className = 'step done';
+          st2.className = 'step active';
+        }
+        if (elapsed >= 18) {
+          st2.className = 'step done';
+          st3.className = 'step active';
+        }
         if (elapsed >= 25) {
           directBtn.classList.remove('hidden');
         }
@@ -348,11 +664,14 @@
             barFill.classList.add('ready');
             stateBadge.classList.add('ok');
             stateBadge.textContent = 'Sẵn sàng!';
-            headline.textContent = pick.name + ' đã sẵn sàng!';
+            st1.className = 'step done';
+            st2.className = 'step done';
+            st3.className = 'step done';
+            headline.textContent = hero.name + ' đã sẵn sàng!';
             statusMsg.textContent = 'Đang chuyển vào Phòng Sinh Test...';
             setTimeout(() => {
               window.location.replace(targetUrl);
-            }, 350);
+            }, 420);
             return;
           }
         } catch (e) {
