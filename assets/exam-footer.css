@@ -11,8 +11,35 @@
   text-align: center;
   break-inside: avoid;
   page-break-inside: avoid;
-  font-family: var(--font-doc, 'Source Serif 4', 'Times New Roman', serif);
+  font-family: inherit;
   color: #000000;
+}
+
+.ef-end-block .ef-end-word,
+.ef-end-block .ef-end-note {
+  font-family: inherit;
+}
+
+/* Explicitly honor selected document font & Computer Modern (.cm-all) */
+.print-sheet .ef-end-block,
+.print-sheet .ef-end-block *,
+#printSheet .ef-end-block,
+#printSheet .ef-end-block * {
+  font-family: var(--font-doc, 'Source Serif 4', 'Noto Serif', 'Times New Roman', serif);
+}
+
+.plain-doc .ef-end-block,
+.plain-doc .ef-end-block *,
+#plainPreview .ef-end-block,
+#plainPreview .ef-end-block * {
+  font-family: var(--font-doc, 'Source Serif 4', 'Noto Serif', 'Times New Roman', serif);
+}
+
+.plain-doc.cm-all .ef-end-block,
+.plain-doc.cm-all .ef-end-block *,
+.ef-preview-sample.cm-all .ef-end-block,
+.ef-preview-sample.cm-all .ef-end-block * {
+  font-family: 'CMU Serif', 'Latin Modern Roman', 'Computer Modern Serif', 'Source Serif 4', 'Times New Roman', serif !important;
 }
 
 .ef-end-line {

@@ -85,16 +85,39 @@
     }
   }
 
+  const PLAIN_FONT_KEY = 'techai_plain_font_v2';
+
+  function isPlainFontCm() {
+    try {
+      return localStorage.getItem(PLAIN_FONT_KEY) === '1';
+    } catch {
+      return false;
+    }
+  }
+
   function syncAllEndBlocks() {
+    const cmOn = isPlainFontCm();
     syncEndBlockInto(document.getElementById('printSheet'), 'efEndSingle');
+
     const plain = document.getElementById('plainPreview');
     if (plain) {
-      const target = plain.querySelector('.plain-doc') || plain;
+      const target = plain.querySelector('.plain-doc .pl-zoom') || plain.querySelector('.plain-doc') || plain;
       syncEndBlockInto(target, 'efEndPlain');
     }
+
     const allBox = document.getElementById('printAllContainer');
     if (allBox && allBox.children.length) {
-      syncEndBlockInto(allBox, 'efEndAll');
+      const plainDoc = allBox.querySelector('.plain-doc .pl-zoom') || allBox.querySelector('.plain-doc');
+      const sheets = allBox.querySelectorAll('.print-sheet');
+      const target = plainDoc || (sheets.length ? sheets[sheets.length - 1] : allBox);
+      const stale = allBox.querySelector('#efEndAll');
+      if (stale && stale.parentNode !== target) stale.remove();
+      syncEndBlockInto(target, 'efEndAll');
+    }
+
+    const sample = document.getElementById('efSamplePreview');
+    if (sample) {
+      sample.classList.toggle('cm-all', cmOn);
     }
   }
 
@@ -305,6 +328,13 @@
         );
         if (!onlySelf) syncAllEndBlocks();
       }).observe(node, { childList: true });
+    });
+
+    // Listen for Computer Modern toggle (.pl-fontcm) so sample preview & end block update immediately
+    document.addEventListener('change', (e) => {
+      if (e.target && e.target.closest && e.target.closest('.pl-fontcm')) {
+        setTimeout(syncAllEndBlocks, 40);
+      }
     });
 
     // Ensure beforeprint always has up-to-date auto page count & end block

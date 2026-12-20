@@ -3,7 +3,8 @@
  * Supports Light (default) and Dark themes via [data-ai-theme="dark"]
  * ===================================================================== */
 
-.ais-root {
+.ais-root,
+.ais-backdrop {
   --ais-bg: #FFFFFF;
   --ais-surface: #F8FAFC;
   --ais-surface-2: #F1F5F9;
@@ -29,7 +30,9 @@
   --ais-code-ink: #E2E8F0;
   --ais-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 8px 24px -16px rgba(15, 23, 42, .16);
   --ais-mono: var(--font-mono, 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace);
+}
 
+.ais-root {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -49,7 +52,8 @@
   line-height: 1.5;
 }
 
-.ais-root[data-ai-theme="dark"] {
+.ais-root[data-ai-theme="dark"],
+.ais-backdrop[data-ai-theme="dark"] {
   --ais-bg: #0D1424;
   --ais-surface: #131C31;
   --ais-surface-2: #1A2540;
@@ -76,19 +80,20 @@
   --ais-shadow: 0 2px 8px rgba(0, 0, 0, .4), 0 18px 38px -18px rgba(0, 0, 0, .65);
 }
 
-/* ---------- Modal / Drawer backdrop when expanded ---------- */
+/* ---------- Centered Modal / Split Detail Layout when expanded ---------- */
 .ais-backdrop {
   position: fixed;
   inset: 0;
   z-index: 90;
-  background: rgba(15, 23, 42, .48);
-  backdrop-filter: blur(4px);
+  background: rgba(15, 23, 42, .52);
+  backdrop-filter: blur(5px);
   display: flex;
-  justify-content: flex-end;
-  padding: 0;
+  align-items: center;
+  justify-content: center;
+  padding: 1.15rem;
   opacity: 0;
   pointer-events: none;
-  transition: opacity .2s ease;
+  transition: opacity .22s ease;
 }
 
 .ais-backdrop.open {
@@ -96,23 +101,141 @@
   pointer-events: auto;
 }
 
+.ais-stage {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+  width: min(1480px, 96vw);
+  height: min(91vh, 920px);
+  max-height: 94vh;
+  transition: gap .36s cubic-bezier(.22, 1, .36, 1);
+}
+
+.ais-backdrop.has-detail .ais-stage {
+  gap: .9rem;
+}
+
 .ais-backdrop .ais-root {
-  width: min(920px, 96vw);
-  height: 100vh;
-  max-height: 100vh;
-  border-radius: 0;
-  border-top: 0;
-  border-right: 0;
-  border-bottom: 0;
-  padding: 1.1rem 1.25rem;
-  box-shadow: -12px 0 40px -12px rgba(15, 23, 42, .35);
+  flex: 0 0 min(820px, 92vw);
+  width: min(820px, 92vw);
+  height: 100%;
+  max-height: 100%;
+  border-radius: 1.15rem;
+  border: 1px solid var(--ais-border);
+  padding: 1rem 1.2rem;
+  box-shadow: 0 24px 60px -18px rgba(15, 23, 42, .45);
   overflow: hidden;
-  transform: translateX(24px);
-  transition: transform .22s ease;
+  transform: translateY(14px) scale(.985);
+  transition:
+    transform .36s cubic-bezier(.22, 1, .36, 1),
+    flex-basis .38s cubic-bezier(.22, 1, .36, 1),
+    width .38s cubic-bezier(.22, 1, .36, 1),
+    box-shadow .28s ease;
 }
 
 .ais-backdrop.open .ais-root {
-  transform: translateX(0);
+  transform: translateY(0) scale(1);
+}
+
+.ais-backdrop.has-detail .ais-root {
+  flex: 0 0 min(46%, 600px);
+  width: min(46%, 600px);
+}
+
+.ais-detail-pane {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 0px;
+  width: 0;
+  min-width: 0;
+  max-height: 100%;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  border-radius: 1.15rem;
+  background: var(--ais-bg);
+  color: var(--ais-ink);
+  border: 0 solid var(--ais-border);
+  box-shadow: 0 24px 60px -18px rgba(15, 23, 42, .42);
+  transform: translateX(36px) scale(.985);
+  transition:
+    flex .38s cubic-bezier(.22, 1, .36, 1),
+    width .38s cubic-bezier(.22, 1, .36, 1),
+    opacity .26s ease,
+    transform .38s cubic-bezier(.22, 1, .36, 1),
+    border-width .2s ease;
+}
+
+.ais-detail-pane::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #3B82F6 0%, #6366F1 50%, #10B981 100%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.ais-backdrop.has-detail .ais-detail-pane {
+  flex: 1 1 0%;
+  width: auto;
+  min-width: 0;
+  opacity: 1;
+  pointer-events: auto;
+  border-width: 1px;
+  transform: translateX(0) scale(1);
+}
+
+.ais-detail-head {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  padding: .85rem 1.1rem .7rem;
+  border-bottom: 1px solid var(--ais-border);
+  background: var(--ais-bg);
+}
+
+.ais-detail-head-text {
+  min-width: 0;
+}
+
+.ais-detail-title {
+  font-size: .88rem;
+  font-weight: 800;
+  color: var(--ais-ink);
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+
+.ais-detail-title i {
+  color: var(--ais-accent);
+}
+
+.ais-detail-sub {
+  font-size: .72rem;
+  color: var(--ais-ink-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: .08rem;
+}
+
+.ais-detail-body {
+  flex: 1 1 0%;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  padding: .8rem 1rem 1rem;
+  font-size: .84rem;
+  line-height: 1.5;
 }
 
 .ais-backdrop .ais-scroll-body {
@@ -120,6 +243,27 @@
   min-height: 0;
   overflow-y: auto;
   padding-right: .25rem;
+}
+
+@media (max-width: 960px) {
+  .ais-stage {
+    flex-direction: column;
+    width: 96vw;
+    height: 94vh;
+  }
+  .ais-backdrop .ais-root,
+  .ais-backdrop.has-detail .ais-root {
+    flex: 1 1 0%;
+    width: 100%;
+    height: auto;
+  }
+  .ais-backdrop.has-detail .ais-root {
+    flex: 0 0 46%;
+  }
+  .ais-backdrop.has-detail .ais-detail-pane {
+    flex: 1 1 54%;
+    width: 100%;
+  }
 }
 
 /* ---------- Header ---------- */

@@ -167,14 +167,41 @@
       }
     }
 
-    // ---------- DOM Containers (embedded vs expanded drawer/modal) ----------
+    // ---------- DOM Containers (embedded vs expanded centered/split modal) ----------
     const placeholder = document.createElement('div');
     placeholder.className = 'hidden';
     const backdrop = document.createElement('div');
     backdrop.className = 'ais-backdrop';
+    backdrop.dataset.aiTheme = state.theme;
     backdrop.setAttribute('role', 'dialog');
     backdrop.setAttribute('aria-modal', 'true');
     backdrop.setAttribute('aria-label', 'Khung biên dịch AI Studio');
+
+    const stage = document.createElement('div');
+    stage.className = 'ais-stage';
+    backdrop.appendChild(stage);
+
+    const detailPane = document.createElement('div');
+    detailPane.className = 'ais-detail-pane';
+    detailPane.setAttribute('aria-label', 'Bảng thông tin chi tiết bài');
+    detailPane.innerHTML = `
+      <div class="ais-detail-head">
+        <div class="ais-detail-head-text">
+          <div class="ais-detail-title"><i class="fa-regular fa-rectangle-list"></i> <span>Chi tiết bài</span></div>
+          <div class="ais-detail-sub" id="aisDetailSub">Xem trước &amp; chỉnh sửa trước khi áp dụng</div>
+        </div>
+        <button type="button" class="ais-icon-btn" id="aisCloseDetailBtn" title="Đóng bảng chi tiết (đưa khung AI về giữa)">
+          <i class="fa-solid fa-xmark"></i>
+          <span>Đóng</span>
+        </button>
+      </div>
+      <div class="ais-detail-body" id="aisDetailBody"></div>
+    `;
+    const elDetailSub = detailPane.querySelector('#aisDetailSub');
+    const elDetailBody = detailPane.querySelector('#aisDetailBody');
+    const elCloseDetailBtn = detailPane.querySelector('#aisCloseDetailBtn');
+    stage.appendChild(detailPane);
+
     document.body.appendChild(backdrop);
 
     // Floating round quick-launch AI button (bottom-right)
@@ -195,6 +222,7 @@
     function setTheme(next, syncOuter) {
       state.theme = next === 'dark' ? 'dark' : 'light';
       root.dataset.aiTheme = state.theme;
+      backdrop.dataset.aiTheme = state.theme;
       try { localStorage.setItem(STORAGE_THEME_KEY, state.theme); } catch {}
       if (syncOuter !== false && window.__uiTheme && window.__uiTheme.get() !== state.theme) {
         window.__uiTheme.set(state.theme);
@@ -209,16 +237,37 @@
       }
     });
 
+    function syncDetailPlacement() {
+      const p = currentProblem();
+      const showSplit = !!(state.expanded && p && state.activeResult && state.resultOpen && !state.loading);
+      if (showSplit) {
+        if (elResult.parentNode !== elDetailBody) {
+          elDetailBody.appendChild(elResult);
+        }
+        elDetailSub.textContent = p.title || p.name || 'Xem trước & chỉnh sửa trước khi áp dụng';
+        backdrop.classList.add('has-detail');
+      } else {
+        backdrop.classList.remove('has-detail');
+        if (elResult.parentNode !== elScrollBody) {
+          elScrollBody.appendChild(elResult);
+        }
+      }
+    }
+
     function setExpanded(next) {
       state.expanded = !!next;
       fab.classList.toggle('hidden-fab', state.expanded);
       if (state.expanded) {
         host.insertBefore(placeholder, root);
-        backdrop.appendChild(root);
+        stage.insertBefore(root, detailPane);
         backdrop.classList.add('open');
         document.body.style.overflow = 'hidden';
       } else {
         backdrop.classList.remove('open');
+        backdrop.classList.remove('has-detail');
+        if (elResult.parentNode !== elScrollBody) {
+          elScrollBody.appendChild(elResult);
+        }
         if (placeholder.parentNode) {
           placeholder.parentNode.insertBefore(root, placeholder);
           placeholder.remove();
@@ -228,6 +277,7 @@
         document.body.style.overflow = '';
       }
       renderHeader();
+      syncDetailPlacement();
       const ta = root.querySelector('#aisPrompt');
       if (ta) {
         autoGrow(ta);
@@ -235,10 +285,16 @@
       }
     }
 
+    elCloseDetailBtn.addEventListener('click', () => {
+      state.resultOpen = false;
+      renderHistory();
+      renderResult();
+    });
+
     fab.addEventListener('click', () => setExpanded(true));
 
     backdrop.addEventListener('click', (e) => {
-      if (e.target === backdrop) setExpanded(false);
+      if (e.target === backdrop || e.target === stage) setExpanded(false);
     });
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && state.expanded) setExpanded(false);
@@ -1045,6 +1101,7 @@
     function renderResult() {
       const p = currentProblem();
       renderActionDock();
+      syncDetailPlacement();
       if (!p || !state.activeResult || !state.resultOpen) {
         elResult.innerHTML = '';
         return;
