@@ -10,6 +10,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import webbrowser
 import zipfile
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -588,16 +589,30 @@ document.querySelectorAll("[data-copy]").forEach(btn => btn.onclick = async () =
   } catch {}
 });
 
+const SID = (globalThis.crypto && crypto.randomUUID)
+  ? crypto.randomUUID()
+  : (Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12));
+
 async function api(path, body = {}) {
   const r = await fetch(path, {
     method: "POST",
-    headers: {"Content-Type": "application/json", "X-Token": "__TOKEN__"},
-    body: JSON.stringify(body)
+    headers: {"Content-Type": "application/json", "X-Token": "__TOKEN__", "X-Session": SID},
+    body: JSON.stringify(Object.assign({}, body, {sid: SID}))
   });
   if (!r.ok) throw new Error(await r.text());
   return r;
 }
 const get = async (path, body) => (await api(path, body)).json();
+
+// Tự động giải phóng RAM của phiên này ngay khi reload (F5) hoặc đóng tab
+window.addEventListener("pagehide", () => {
+  try {
+    const payload = JSON.stringify({sid: SID});
+    if (navigator.sendBeacon) {
+      navigator.sendBeacon("/reset", new Blob([payload], {type: "application/json"}));
+    }
+  } catch {}
+});
 
 function button(text, cls, click) {
   const b = document.createElement("button");
@@ -945,13 +960,46 @@ act("", async () => { show((await get("/state")).batches); return ""; });
 """
 
 LOCK = threading.Lock()
-SEED = [0]  # seed đã dùng lớn nhất, để test mới không trùng seed sau khi xóa
-BATCHES = []  # mỗi đợt (subtask) là một danh sách các cặp (inp, out)
+SESSION_TTL_SEC = 1800  # tự động dọn phiên bỏ quên quá 30 phút để bảo vệ RAM
+SESSIONS = {}  # sid -> {"batches": [...], "seed": int, "last": float}
 PROGRESS = {}  # mã đợt đang sinh -> (số test đã xong, tổng số test)
 
 
-def locate(k):
-    for batch in BATCHES:
+def clean_sid(raw):
+    s = re.sub(r"[^A-Za-z0-9_-]", "", str(raw or "").strip())[:80]
+    return s or "default"
+
+
+def prune_sessions_locked(now=None):
+    now = now or time.time()
+    dead = [k for k, v in SESSIONS.items() if now - v["last"] > SESSION_TTL_SEC]
+    for k in dead:
+        SESSIONS.pop(k, None)
+
+
+def get_session(sid):
+    """Lấy (hoặc tạo) vùng RAM riêng cho từng người dùng / tab."""
+    now = time.time()
+    with LOCK:
+        prune_sessions_locked(now)
+        sess = SESSIONS.get(sid)
+        if sess is None:
+            sess = {"batches": [], "seed": 0, "last": now}
+            SESSIONS[sid] = sess
+        else:
+            sess["last"] = now
+        return sess
+
+
+def drop_session(sid):
+    """Giải phóng ngay RAM của phiên khi reload / đóng tab."""
+    with LOCK:
+        SESSIONS.pop(sid, None)
+        prune_sessions_locked()
+
+
+def locate(sess, k):
+    for batch in sess["batches"]:
         if 0 <= k < len(batch):
             return batch, k
         k -= len(batch)
@@ -970,9 +1018,9 @@ def check_code(req):
     return code
 
 
-def state():
-    inputs = [inp for batch in BATCHES for inp, _ in batch]
-    return {"batches": [len(b) for b in BATCHES], "dup": len(inputs) - len(set(inputs))}
+def state(sess):
+    inputs = [inp for batch in sess["batches"] for inp, _ in batch]
+    return {"batches": [len(b) for b in sess["batches"]], "dup": len(inputs) - len(set(inputs))}
 
 
 def prepare_runner(gxx, work, name, source, lang):
@@ -987,7 +1035,7 @@ def prepare_runner(gxx, work, name, source, lang):
     return [str(compile_cpp(gxx, work, name, source))]
 
 
-def add_batch(req):
+def add_batch(sess, req):
     code = check_code(req)
     n, limit = int(req["n"]), float(req["tl"])
     if not 1 <= n <= 1000 or not 0 < limit <= 300:
@@ -1017,8 +1065,8 @@ def add_batch(req):
     if "cpp" in langs and not gxx:
         raise ValueError("Không tìm thấy g++. Hãy thêm thư mục bin của MinGW vào PATH rồi mở lại.")
     with LOCK:
-        start = 0 if multi else SEED[0]
-        first_sub = 1 if multi else len(BATCHES) + 1
+        start = 0 if multi else sess["seed"]
+        first_sub = 1 if multi else len(sess["batches"]) + 1
     batches, done, total = [], 0, sum(counts)
     job = str(req.get("job", ""))
     with tempfile.TemporaryDirectory() as tmp:
@@ -1043,12 +1091,13 @@ def add_batch(req):
                 print(f"Đã sinh test {i}")
             batches.append(batch)
     with LOCK:
+        sess["last"] = time.time()
         if multi:
-            BATCHES[:] = batches  # thay cả bộ, chỉ khi mọi subtask thành công
-            SEED[0] = total
+            sess["batches"][:] = batches  # thay cả bộ, chỉ khi mọi subtask thành công
+            sess["seed"] = total
         else:
-            SEED[0] = max(SEED[0], start + total)
-            BATCHES.extend(batches)
+            sess["seed"] = max(sess["seed"], start + total)
+            sess["batches"].extend(batches)
 
 
 def format_zip_path(tpl, code, i_str, sub_str, j_str):
@@ -1066,14 +1115,14 @@ def format_zip_path(tpl, code, i_str, sub_str, j_str):
     return path
 
 
-def make_zip(code, req):
+def make_zip(sess, code, req):
     inp_tpl = str(req.get("inp_tpl") or "{MABAI}/TEST{i}/{MABAI}.inp").strip()
     out_tpl = str(req.get("out_tpl") or "{MABAI}/TEST{i}/{MABAI}.out").strip()
     pad = str(req.get("pad", "3"))
     with LOCK:
-        if not BATCHES:
+        if not sess["batches"]:
             raise ValueError("Chưa có test nào.")
-        batches_copy = [list(b) for b in BATCHES]
+        batches_copy = [list(b) for b in sess["batches"]]
 
     total = sum(len(b) for b in batches_copy)
     if pad == "auto":
@@ -1173,42 +1222,57 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, "text/html; charset=utf-8", PAGE.replace("__TOKEN__", TOKEN).encode())
 
     def do_POST(self):
-        if not self.local() or self.headers.get("X-Token") != TOKEN:
+        if not self.local():
+            return self.reply(403, "text/plain; charset=utf-8",
+                              "Phiên đã cũ, hãy tải lại trang.".encode())
+        # /reset được gọi qua navigator.sendBeacon khi reload / đóng tab -> không bắt buộc header X-Token
+        if self.path == "/reset":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                req = json.loads(self.rfile.read(length) if length else b"{}")
+                sid = clean_sid(self.headers.get("X-Session") or req.get("sid"))
+                drop_session(sid)
+                return self.reply(200, "application/json", b'{"ok":true}')
+            except Exception as e:
+                return self.reply(400, "text/plain; charset=utf-8", str(e).encode())
+        if self.headers.get("X-Token") != TOKEN:
             return self.reply(403, "text/plain; charset=utf-8",
                               "Phiên đã cũ, hãy tải lại trang.".encode())
         try:
             length = int(self.headers.get("Content-Length", 0))
             req = json.loads(self.rfile.read(length) if length else b"{}")
+            sid = clean_sid(self.headers.get("X-Session") or req.get("sid"))
+            sess = get_session(sid)
             if self.path == "/progress":
                 done, total = PROGRESS.get(str(req.get("job", "")), (0, 0))
                 res = {"done": done, "total": total}
                 return self.reply(200, "application/json", json.dumps(res).encode())
             if self.path == "/zip":
-                return self.reply(200, "application/zip", make_zip(check_code(req), req))
+                return self.reply(200, "application/zip", make_zip(sess, check_code(req), req))
             if self.path == "/view":
                 with LOCK:
-                    batch, j = locate(int(req["k"]))
+                    batch, j = locate(sess, int(req["k"]))
                     test = {"inp": preview(batch[j][0]), "out": preview(batch[j][1])}
                 return self.reply(200, "application/json", json.dumps(test).encode())
             if self.path == "/add":
                 try:
-                    add_batch(req)
+                    add_batch(sess, req)
                 finally:
                     PROGRESS.pop(str(req.get("job", "")), None)
             else:
                 with LOCK:
                     if self.path == "/delete":
-                        batch, j = locate(int(req["k"]))
+                        batch, j = locate(sess, int(req["k"]))
                         del batch[j]
                     elif self.path == "/delbatch":
-                        del BATCHES[int(req["i"])]
+                        del sess["batches"][int(req["i"])]
                     elif self.path == "/clear":
-                        BATCHES.clear()
-                    BATCHES[:] = [b for b in BATCHES if b]
-                    if not BATCHES:
-                        SEED[0] = 0
+                        sess["batches"].clear()
+                    sess["batches"][:] = [b for b in sess["batches"] if b]
+                    if not sess["batches"]:
+                        sess["seed"] = 0
             with LOCK:
-                res = state()
+                res = state(sess)
             self.reply(200, "application/json", json.dumps(res).encode())
         except Exception as e:
             self.reply(400, "text/plain; charset=utf-8", str(e).encode())

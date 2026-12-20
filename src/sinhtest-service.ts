@@ -13,6 +13,7 @@ const ALLOWED_ACTIONS = new Set([
   'delete',
   'delbatch',
   'clear',
+  'reset',
 ]);
 
 const INTERNAL_PORT = Number(process.env.SINHTEST_PORT) || 9999;
@@ -165,6 +166,10 @@ export function mountSinhtestRoutes(app: Express) {
           'const r = await fetch("/api/sinhtest" + path, {',
         )
         .replace(
+          'navigator.sendBeacon("/reset",',
+          'navigator.sendBeacon("/api/sinhtest/reset",',
+        )
+        .replace(
           `"X-Token": "${INTERNAL_TOKEN}"`,
           '"X-Token": "proxied"',
         );
@@ -188,11 +193,13 @@ export function mountSinhtestRoutes(app: Express) {
 
     try {
       await ensureWorkerRunning();
+      const sidHeader = String(req.headers['x-session'] || req.body?.sid || '').trim();
       const upstream = await fetch(`${INTERNAL_ORIGIN}/${action}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'X-Token': INTERNAL_TOKEN,
+          ...(sidHeader ? { 'X-Session': sidHeader } : {}),
         },
         body: JSON.stringify(req.body ?? {}),
         signal: AbortSignal.timeout(action === 'add' ? 300_000 : 30_000),
