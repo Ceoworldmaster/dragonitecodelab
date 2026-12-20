@@ -1,0 +1,217 @@
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import type { Express, Request, Response } from 'express';
+
+const ALLOWED_ACTIONS = new Set([
+  'state',
+  'add',
+  'progress',
+  'view',
+  'zip',
+  'delete',
+  'delbatch',
+  'clear',
+]);
+
+const INTERNAL_PORT = Number(process.env.SINHTEST_PORT) || 9999;
+const INTERNAL_TOKEN = crypto.randomBytes(16).toString('hex');
+const INTERNAL_ORIGIN = `http://127.0.0.1:${INTERNAL_PORT}`;
+
+let pyProc: ChildProcess | null = null;
+let startPromise: Promise<void> | null = null;
+
+function findCommand(candidates: string[]): string | null {
+  for (const cmd of candidates) {
+    const r = spawnSync(cmd, ['--version'], {
+      stdio: 'ignore',
+      timeout: 3000,
+    });
+    if (r.status === 0) return cmd;
+  }
+  return null;
+}
+
+export function checkSinhtestEnv() {
+  const python = findCommand(process.platform === 'win32' ? ['python', 'python3', 'py'] : ['python3', 'python']);
+  const gxx = findCommand(['g++']);
+  const scriptPath = path.resolve(process.cwd(), 'sinhtest.py');
+  return {
+    python,
+    gxx,
+    scriptExists: fs.existsSync(scriptPath),
+    scriptPath,
+    ready: Boolean(python && fs.existsSync(scriptPath)),
+  };
+}
+
+async function waitForInternalServer(timeoutMs = 8000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const r = await fetch(`${INTERNAL_ORIGIN}/`, { signal: AbortSignal.timeout(1000) });
+      if (r.status === 200) return;
+    } catch {
+      // retry until ready
+    }
+    await new Promise((res) => setTimeout(res, 150));
+  }
+  throw new Error('Không thể khởi động tiến trình sinhtest.py nội bộ.');
+}
+
+async function ensureWorkerRunning(): Promise<void> {
+  if (pyProc && pyProc.exitCode === null) {
+    try {
+      const r = await fetch(`${INTERNAL_ORIGIN}/`, { signal: AbortSignal.timeout(800) });
+      if (r.status === 200) return;
+    } catch {
+      // fall through and wait/restart
+    }
+  }
+  if (startPromise) return startPromise;
+
+  startPromise = (async () => {
+    const env = checkSinhtestEnv();
+    if (!env.python || !env.scriptExists) {
+      throw new Error(
+        `Máy chủ thiếu môi trường chạy sinh test (python: ${env.python || 'không tìm thấy'}, sinhtest.py: ${env.scriptExists ? 'có' : 'không có'}).`,
+      );
+    }
+
+    pyProc = spawn(
+      env.python,
+      [env.scriptPath, '--headless', '--port', String(INTERNAL_PORT), '--token', INTERNAL_TOKEN],
+      {
+        cwd: process.cwd(),
+        env: { ...process.env, PYTHONUTF8: '1', PYTHONIOENCODING: 'utf-8' },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      },
+    );
+
+    pyProc.stdout?.on('data', (d) => {
+      const line = String(d).trim();
+      if (line) console.log(`[sinhtest] ${line}`);
+    });
+    pyProc.stderr?.on('data', (d) => {
+      const line = String(d).trim();
+      if (line) console.error(`[sinhtest err] ${line}`);
+    });
+    pyProc.on('exit', () => {
+      pyProc = null;
+    });
+
+    await waitForInternalServer();
+  })();
+
+  try {
+    await startPromise;
+  } finally {
+    startPromise = null;
+  }
+}
+
+export function stopSinhtestWorker() {
+  if (pyProc && pyProc.exitCode === null) {
+    try {
+      pyProc.kill();
+    } catch {
+      // ignore
+    }
+  }
+  pyProc = null;
+}
+
+export function mountSinhtestRoutes(app: Express) {
+  process.on('exit', stopSinhtestWorker);
+  process.on('SIGINT', () => {
+    stopSinhtestWorker();
+    process.exit(0);
+  });
+  process.on('SIGTERM', () => {
+    stopSinhtestWorker();
+    process.exit(0);
+  });
+
+  // Trạng thái môi trường python / g++ trên máy chủ (Render Linux / local)
+  app.get('/api/sinhtest/status', (_req: Request, res: Response) => {
+    const env = checkSinhtestEnv();
+    res.json({
+      ok: true,
+      ready: env.ready,
+      python: env.python || null,
+      gxx: env.gxx || null,
+      cppSupported: Boolean(env.gxx),
+      running: Boolean(pyProc && pyProc.exitCode === null),
+    });
+  });
+
+  // Giao diện web Phòng Sinh Test (dùng chính HTML của sinhtest.py, điều hướng API qua /api/sinhtest/*)
+  app.get('/sinhtest', async (_req: Request, res: Response) => {
+    try {
+      await ensureWorkerRunning();
+      const upstream = await fetch(`${INTERNAL_ORIGIN}/`, {
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!upstream.ok) {
+        res.status(502).type('text/plain').send('Không tải được giao diện sinh test.');
+        return;
+      }
+      let html = await upstream.text();
+      // Chuyển mọi gọi fetch(path, ...) sang /api/sinhtest/... và bỏ rò token nội bộ xuống trình duyệt
+      html = html
+        .replace(
+          'const r = await fetch(path, {',
+          'const r = await fetch("/api/sinhtest" + path, {',
+        )
+        .replace(
+          `"X-Token": "${INTERNAL_TOKEN}"`,
+          '"X-Token": "proxied"',
+        );
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.send(html);
+    } catch (err) {
+      res
+        .status(503)
+        .type('text/plain; charset=utf-8')
+        .send(err instanceof Error ? err.message : 'Dịch vụ sinh test tạm thời không sẵn sàng.');
+    }
+  });
+
+  // Proxy các endpoint POST của sinhtest.py
+  app.post('/api/sinhtest/:action', async (req: Request, res: Response) => {
+    const action = String(req.params.action || '').trim();
+    if (!ALLOWED_ACTIONS.has(action)) {
+      res.status(404).type('text/plain; charset=utf-8').send('Endpoint sinh test không hợp lệ.');
+      return;
+    }
+
+    try {
+      await ensureWorkerRunning();
+      const upstream = await fetch(`${INTERNAL_ORIGIN}/${action}`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Token': INTERNAL_TOKEN,
+        },
+        body: JSON.stringify(req.body ?? {}),
+        signal: AbortSignal.timeout(action === 'add' ? 300_000 : 30_000),
+      });
+
+      const contentType = upstream.headers.get('content-type') || 'application/octet-stream';
+      const buf = Buffer.from(await upstream.arrayBuffer());
+      res.status(upstream.status);
+      res.setHeader('Content-Type', contentType);
+      if (action === 'zip' && upstream.ok) {
+        const code = String(req.body?.code || 'TESTS').replace(/[^A-Za-z0-9_-]/g, '') || 'TESTS';
+        res.setHeader('Content-Disposition', `attachment; filename="${code}.zip"`);
+      }
+      res.send(buf);
+    } catch (err) {
+      res
+        .status(502)
+        .type('text/plain; charset=utf-8')
+        .send(err instanceof Error ? err.message : 'Lỗi kết nối dịch vụ sinh test.');
+    }
+  });
+}

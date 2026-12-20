@@ -265,10 +265,35 @@
     syncBtn();
   }
 
+  function mountSinhtestButton() {
+    if (document.getElementById('btnOpenSinhtest')) return;
+    const anchor = document.getElementById('btnStartTour') || document.getElementById('btnThemeToggle') || document.getElementById('togglePanel') || document.getElementById('btnPrint');
+    if (!anchor || !anchor.parentElement) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'btnOpenSinhtest';
+    btn.className = 'chip-btn';
+    btn.title = 'Mở Phòng Sinh Test (Python + Linux g++ trên Render)';
+    btn.setAttribute('aria-label', 'Mở Phòng Sinh Test');
+    btn.innerHTML =
+      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>' +
+      '</svg>' +
+      '<span>Sinh test</span>';
+    btn.addEventListener('click', () => {
+      const base = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
+      const url = `${base}/sinhtest`;
+      window.open(url, '_blank', 'noopener');
+    });
+    anchor.parentElement.insertBefore(btn, anchor);
+  }
+
   function boot() {
     mountToggleButton();
     mountPreviewZoom();
     mountSolutionExpand();
+    mountSinhtestButton();
     // Retry briefly in case index.html builds .v2-prevbar after DOMContentLoaded
     if (!document.getElementById('v2ZoomGrp')) {
       setTimeout(mountPreviewZoom, 150);
@@ -276,6 +301,9 @@
     }
     if (!document.getElementById('btnSolExpand')) {
       setTimeout(mountSolutionExpand, 200);
+    }
+    if (!document.getElementById('btnOpenSinhtest')) {
+      setTimeout(mountSinhtestButton, 300);
     }
   }
 

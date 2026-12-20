@@ -10,6 +10,7 @@ import {
   getGeminiConfig,
   type UploadedInputFile,
 } from './compile-service.js';
+import { mountSinhtestRoutes } from './sinhtest-service.js';
 import type { CompileErrorResponse, HistoryTurn } from './types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -229,8 +230,11 @@ app.post(
   },
 );
 
+// ---------- API Phòng Sinh Test (Python + Linux g++ qua sinhtest.py) ----------
+mountSinhtestRoutes(app);
+
 // ---------- Chặn truy cập tệp nhạy cảm / mã nguồn server ----------
-const BLOCKED_PREFIXES = ['/src/', '/dist/', '/node_modules/', '/.env', '/.git', '/package', '/tsconfig'];
+const BLOCKED_PREFIXES = ['/src/', '/dist/', '/node_modules/', '/.env', '/.git', '/package', '/tsconfig', '/sinhtest.py', '/dockerfile'];
 app.use((req: Request, res: Response, next: NextFunction) => {
   const lower = req.path.toLowerCase();
   if (BLOCKED_PREFIXES.some((p) => lower === p || lower.startsWith(p))) {
