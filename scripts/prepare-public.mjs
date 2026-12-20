@@ -7,6 +7,7 @@ const OUT = path.join(ROOT, 'public');
 const PUBLIC_FILES = [
   'index.html',
   'huong-dan.html',
+  'sinhtest-loading.html',
   'trinh-soan-van-ban.html',
   'backround.jpg',
   'Ceoworldmaster.png',

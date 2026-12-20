@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đang khởi động Phòng Sinh Test · PokéLab</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <script src="assets/runtime-config.js"></script>
+  <style>
+    :root {
+      --bg: #F4F7FC;
+      --card: rgba(255, 255, 255, 0.92);
+      --border: rgba(148, 163, 184, 0.35);
+      --ink: #0F172A;
+      --muted: #64748B;
+      --accent: #3B82F6;
+      --accent-2: #EF4444;
+      --ok: #10B981;
+      --track: #E2E8F0;
+      --shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.22);
+    }
+    html[data-theme="dark"] {
+      --bg: #070C17;
+      --card: rgba(15, 23, 42, 0.9);
+      --border: rgba(148, 163, 184, 0.2);
+      --ink: #F1F5F9;
+      --muted: #94A3B8;
+      --accent: #60A5FA;
+      --accent-2: #F87171;
+      --ok: #34D399;
+      --track: #1E293B;
+      --shadow: 0 24px 64px -18px rgba(0, 0, 0, 0.65);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      background-image:
+        linear-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.12) 1px, transparent 1px);
+      background-size: 32px 32px;
+      overflow: hidden;
+    }
+    .card {
+      position: relative;
+      width: min(460px, 100%);
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 2.2rem 2rem 1.8rem;
+      text-align: center;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(12px);
+      overflow: hidden;
+    }
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0 0 auto 0;
+      height: 4px;
+      background: linear-gradient(90deg, #EF4444 0%, #F59E0B 48%, #3B82F6 100%);
+    }
+    .stage {
+      position: relative;
+      display: inline-flex;
+      align-items: flex-end;
+      justify-content: center;
+      height: 108px;
+      margin-bottom: .9rem;
+    }
+    .sprite {
+      width: 96px;
+      height: 96px;
+      image-rendering: pixelated;
+      animation: pokeHop 1.15s cubic-bezier(.36, .07, .19, .97) infinite;
+      filter: drop-shadow(0 12px 12px rgba(15, 23, 42, 0.22));
+      position: relative;
+      z-index: 2;
+    }
+    .shadow-dot {
+      position: absolute;
+      bottom: 4px;
+      width: 58px;
+      height: 12px;
+      border-radius: 999px;
+      background: radial-gradient(ellipse at center, rgba(15, 23, 42, 0.28) 0%, transparent 72%);
+      animation: shadowPulse 1.15s cubic-bezier(.36, .07, .19, .97) infinite;
+    }
+    html[data-theme="dark"] .shadow-dot {
+      background: radial-gradient(ellipse at center, rgba(59, 130, 246, 0.35) 0%, transparent 72%);
+    }
+    @keyframes pokeHop {
+      0%, 100% { transform: translateY(0) scale(1, 1); }
+      30% { transform: translateY(-18px) scale(0.97, 1.04); }
+      55% { transform: translateY(-6px) scale(1, 1); }
+      70% { transform: translateY(0) scale(1.04, 0.96); }
+    }
+    @keyframes shadowPulse {
+      0%, 100% { transform: scale(1); opacity: 0.9; }
+      30% { transform: scale(0.72); opacity: 0.45; }
+      70% { transform: scale(1.05); opacity: 0.95; }
+    }
+    .title {
+      display: inline-flex;
+      align-items: center;
+      gap: .45rem;
+      font-size: 1.18rem;
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+    .ball-mini {
+      width: 22px;
+      height: 22px;
+      display: inline-block;
+      animation: spinBall 2.2s linear infinite;
+    }
+    @keyframes spinBall {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .sub {
+      margin-top: .45rem;
+      font-size: .88rem;
+      color: var(--muted);
+      min-height: 1.4em;
+      transition: opacity .25s ease;
+    }
+    .bar-wrap {
+      margin-top: 1.25rem;
+      width: 100%;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+      position: relative;
+    }
+    .bar-fill {
+      height: 100%;
+      width: 14%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #EF4444, #F59E0B, #3B82F6);
+      transition: width .6s ease;
+      position: relative;
+    }
+    .bar-fill.ready {
+      width: 100% !important;
+      background: linear-gradient(90deg, #10B981, #34D399);
+    }
+    .bar-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(255,255,255,0.45), transparent);
+      animation: shimmer 1.4s infinite;
+    }
+    @keyframes shimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(100%); }
+    }
+    .meta {
+      margin-top: .7rem;
+      display: flex;
+      justify-content: space-between;
+      font-size: .76rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: .3rem;
+      padding: .16rem .55rem;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.12);
+      color: var(--accent);
+      font-weight: 700;
+      font-size: .72rem;
+    }
+    .badge.ok {
+      background: rgba(16, 185, 129, 0.15);
+      color: var(--ok);
+    }
+    .actions {
+      margin-top: 1.25rem;
+      display: flex;
+      justify-content: center;
+      gap: .55rem;
+      flex-wrap: wrap;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: .35rem;
+      padding: .46rem .9rem;
+      border-radius: 10px;
+      font-size: .8rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--ink);
+      transition: all .15s ease;
+    }
+    .btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .btn.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    .btn.primary:hover {
+      opacity: .92;
+      color: #FFFFFF;
+    }
+    .hidden { display: none !important; }
+    .tip {
+      margin-top: 1rem;
+      font-size: .73rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <main class="card">
+    <div class="stage">
+      <img id="pokeSprite" class="sprite" alt="Pokémon đang khởi động">
+      <div class="shadow-dot"></div>
+    </div>
+
+    <div>
+      <h1 class="title">
+        <svg class="ball-mini" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+          <path d="M2 12a10 10 0 0 1 20 0z" fill="#EF4444" stroke="#0F172A" stroke-width="2"/>
+          <line x1="2" y1="12" x2="22" y2="12" stroke="#0F172A" stroke-width="2"/>
+          <circle cx="12" cy="12" r="3.4" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>
+          <circle cx="12" cy="12" r="1.2" fill="#3B82F6"/>
+        </svg>
+        <span id="headline">Đang mở Phòng Sinh Test</span>
+      </h1>
+      <p class="sub" id="statusMsg">Đang đánh thức server Pokémon...</p>
+    </div>
+
+    <div class="bar-wrap">
+      <div class="bar-fill" id="barFill"></div>
+    </div>
+
+    <div class="meta">
+      <span class="badge" id="stateBadge">Đang đánh thức</span>
+      <span id="timerText">00:00</span>
+    </div>
+
+    <div class="actions">
+      <a class="btn" href="index.html">← Quay lại soạn đề</a>
+      <a class="btn primary hidden" id="directBtn" href="#">Mở trực tiếp →</a>
+    </div>
+
+    <p class="tip">Máy chủ miễn phí ngủ sau 15 phút không dùng, lần đầu có thể mất ~20–45 giây để khởi động Linux g++ &amp; Python.</p>
+  </main>
+
+  <script>
+    (function () {
+      // Match outer Light/Dark theme
+      try {
+        const saved = localStorage.getItem('printpdf_ui_theme_v1') || localStorage.getItem('printpdf_ai_theme_v1');
+        if (saved === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+      } catch (e) {}
+
+      // Pick random Pokémon sprite
+      const roster = [
+        { id: 149, name: 'Dragonite' },
+        { id: 25, name: 'Pikachu' },
+        { id: 479, name: 'Rotom' },
+        { id: 94, name: 'Gengar' },
+        { id: 448, name: 'Lucario' },
+        { id: 133, name: 'Eevee' },
+        { id: 151, name: 'Mew' },
+        { id: 1, name: 'Bulbasaur' },
+        { id: 7, name: 'Squirtle' },
+      ];
+      const pick = roster[Math.floor(Math.random() * roster.length)];
+      const spriteEl = document.getElementById('pokeSprite');
+      spriteEl.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/' + pick.id + '.png';
+      spriteEl.alt = pick.name;
+
+      const base = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
+      const targetUrl = (base || '') + '/sinhtest';
+      const healthUrl = (base || '') + '/api/health';
+
+      const directBtn = document.getElementById('directBtn');
+      directBtn.href = targetUrl;
+
+      const statusMsg = document.getElementById('statusMsg');
+      const headline = document.getElementById('headline');
+      const barFill = document.getElementById('barFill');
+      const stateBadge = document.getElementById('stateBadge');
+      const timerText = document.getElementById('timerText');
+
+      const messages = [
+        pick.name + ' đang đánh thức máy chủ Render...',
+        'Đang nạp trình biên dịch Linux g++ & Python3...',
+        'Đang chuẩn bị phòng thí nghiệm sinh test...',
+        'Gần xong rồi Trainer ơi, đợi xíu nhé!',
+      ];
+
+      let elapsed = 0;
+      let stopped = false;
+
+      function fmt(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return m + ':' + s;
+      }
+
+      const tick = setInterval(() => {
+        if (stopped) return;
+        elapsed += 1;
+        timerText.textContent = fmt(elapsed);
+        const pct = Math.min(92, 12 + elapsed * 2.4);
+        barFill.style.width = pct + '%';
+        const idx = Math.min(messages.length - 1, Math.floor(elapsed / 8));
+        statusMsg.textContent = messages[idx];
+        if (elapsed >= 25) {
+          directBtn.classList.remove('hidden');
+        }
+      }, 1000);
+
+      async function probe() {
+        if (stopped) return;
+        const ctrl = new AbortController();
+        const to = setTimeout(() => ctrl.abort(), 5000);
+        try {
+          const res = await fetch(healthUrl, { cache: 'no-store', signal: ctrl.signal });
+          clearTimeout(to);
+          if (res.ok) {
+            stopped = true;
+            clearInterval(tick);
+            barFill.classList.add('ready');
+            stateBadge.classList.add('ok');
+            stateBadge.textContent = 'Sẵn sàng!';
+            headline.textContent = pick.name + ' đã sẵn sàng!';
+            statusMsg.textContent = 'Đang chuyển vào Phòng Sinh Test...';
+            setTimeout(() => {
+              window.location.replace(targetUrl);
+            }, 350);
+            return;
+          }
+        } catch (e) {
+          clearTimeout(to);
+        }
+        setTimeout(probe, 2000);
+      }
+
+      probe();
+    })();
+  </script>
+</body>
+</html>

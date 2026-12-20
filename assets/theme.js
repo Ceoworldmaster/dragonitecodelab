@@ -283,7 +283,7 @@
       '<span>Sinh test</span>';
     btn.addEventListener('click', () => {
       const base = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
-      const url = `${base}/sinhtest`;
+      const url = base ? 'sinhtest-loading.html' : '/sinhtest';
       window.open(url, '_blank', 'noopener');
     });
     anchor.parentElement.insertBefore(btn, anchor);
