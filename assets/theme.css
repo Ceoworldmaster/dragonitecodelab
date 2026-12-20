@@ -281,10 +281,20 @@
     zoom: .85;
     top: calc((var(--hdr-h, 60px) + 8px) / .85) !important;
   }
-  .ais-backdrop .ais-root {
+  .ais-backdrop .ais-stage {
     zoom: .85;
-    height: calc(100vh / .85) !important;
-    max-height: calc(100vh / .85) !important;
+    height: calc(92vh / .85) !important;
+    max-height: calc(92vh / .85) !important;
+    width: calc(min(1560px, 96vw) / .85) !important;
+  }
+  .ais-backdrop .ais-root {
+    zoom: 1;
+    height: 100% !important;
+    max-height: 100% !important;
+  }
+  .ais-backdrop .ais-detail-pane {
+    height: 100% !important;
+    max-height: 100% !important;
   }
   .hdr-dropdown-menu,
   .sol-qmenu {
