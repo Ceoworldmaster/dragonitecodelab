@@ -1,0 +1,74 @@
+/* =====================================================================
+ * Hardware-Level Random Pokémon Cursor + Sparkle Trail + Click Ripple
+ * Uses a real CSS cursor: url(data:image/png;...) so the Pokémon cursor
+ * ALWAYS renders ABOVE EVERY popup, modal, delete dialog, #kbdSheet,
+ * <select> dropdown, and overlay — with ZERO z-index bugs & ZERO lag!
+ * ===================================================================== */
+
+@media screen and (pointer: fine) {
+  html.pkc-native,
+  html.pkc-native *,
+  html.pkc-native *::before,
+  html.pkc-native *::after {
+    cursor: var(--pkc-cursor-css, auto) !important;
+  }
+}
+
+.pkc-layer {
+  position: fixed !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  z-index: 2147483647 !important;
+  overflow: hidden !important;
+}
+
+.pkc-spark {
+  position: fixed;
+  pointer-events: none;
+  border-radius: 9999px;
+  will-change: transform, opacity;
+  animation: pkcSparkFade .62s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+
+@keyframes pkcSparkFade {
+  0% {
+    opacity: .92;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(-50% + var(--dx, 0px)), calc(-50% + var(--dy, -14px))) scale(0);
+  }
+}
+
+.pkc-ripple {
+  position: fixed;
+  width: 14px;
+  height: 14px;
+  border-radius: 9999px;
+  border: 2.5px solid var(--pkc-c, #EF4444);
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(.4);
+  animation: pkcRipple .5s ease-out forwards;
+}
+
+@keyframes pkcRipple {
+  0% {
+    opacity: .9;
+    transform: translate(-50%, -50%) scale(.4);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(3.4);
+  }
+}
+
+@media print, (pointer: coarse), (prefers-reduced-motion: reduce) {
+  .pkc-layer {
+    display: none !important;
+  }
+  html.pkc-native,
+  html.pkc-native * {
+    cursor: auto !important;
+  }
+}

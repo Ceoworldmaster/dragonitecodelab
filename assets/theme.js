@@ -185,13 +185,97 @@
     applyZoom(zoom, false);
   }
 
+  function mountSolutionExpand() {
+    const panel = document.querySelector('#formPanel [data-panel="solx"]');
+    if (!panel || document.getElementById('btnSolExpand')) return;
+    const solxHost = document.getElementById('solxHost');
+
+    const bar = document.createElement('div');
+    bar.id = 'solExpandBar';
+    bar.className = 'sol-expand-bar no-print';
+    bar.innerHTML = '<span class="sol-expand-title"><i class="fa-solid fa-lightbulb"></i><span>Soạn lời giải &amp; code mẫu</span></span>';
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'btnSolExpand';
+    btn.className = 'sol-expand-btn no-print';
+    btn.title = 'Mở rộng Lời giải ra cửa sổ riêng';
+    btn.setAttribute('aria-label', 'Mở rộng Lời giải ra cửa sổ riêng');
+    bar.appendChild(btn);
+
+    const placeholder = document.createElement('div');
+    placeholder.className = 'hidden';
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'sol-expand-backdrop no-print';
+    backdrop.setAttribute('role', 'dialog');
+    backdrop.setAttribute('aria-modal', 'true');
+    backdrop.setAttribute('aria-label', 'Cửa sổ soạn Lời giải');
+    document.body.appendChild(backdrop);
+
+    let expanded = false;
+
+    function syncBtn() {
+      btn.innerHTML = expanded
+        ? '<i class="fa-solid fa-compress"></i><span>Thu gọn (Esc)</span>'
+        : '<i class="fa-solid fa-expand"></i><span>Cửa sổ riêng</span>';
+      btn.title = expanded ? 'Đưa Lời giải về thanh bên (Esc)' : 'Mở rộng Lời giải ra cửa sổ riêng';
+    }
+
+    function setExpanded(next) {
+      if (expanded === !!next) return;
+      expanded = !!next;
+      if (expanded) {
+        panel.parentNode.insertBefore(placeholder, panel);
+        backdrop.appendChild(panel);
+        backdrop.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      } else {
+        backdrop.classList.remove('open');
+        if (placeholder.parentNode) {
+          placeholder.parentNode.insertBefore(panel, placeholder);
+          placeholder.remove();
+        }
+        document.body.style.overflow = '';
+      }
+      syncBtn();
+    }
+
+    btn.addEventListener('click', () => setExpanded(!expanded));
+    backdrop.addEventListener('click', (e) => {
+      if (e.target === backdrop) {
+        setExpanded(false);
+        return;
+      }
+      // Auto-close modal when user clicks "Chỉ lời giải" / "Đề + lời giải" / "Cài đặt in lời giải"
+      // so they immediately see the preview or print settings behind the modal.
+      if (expanded && e.target.closest('.sol-view-row button, [data-sol-view], [data-a="print-cfg"]')) {
+        setTimeout(() => setExpanded(false), 60);
+      }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && expanded) setExpanded(false);
+    });
+
+    if (solxHost && solxHost.parentNode === panel) {
+      panel.insertBefore(bar, solxHost);
+    } else {
+      panel.prepend(bar);
+    }
+    syncBtn();
+  }
+
   function boot() {
     mountToggleButton();
     mountPreviewZoom();
+    mountSolutionExpand();
     // Retry briefly in case index.html builds .v2-prevbar after DOMContentLoaded
     if (!document.getElementById('v2ZoomGrp')) {
       setTimeout(mountPreviewZoom, 150);
       setTimeout(mountPreviewZoom, 600);
+    }
+    if (!document.getElementById('btnSolExpand')) {
+      setTimeout(mountSolutionExpand, 200);
     }
   }
 

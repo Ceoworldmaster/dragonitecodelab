@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script>try{var _t=localStorage.getItem('printpdf_ui_theme_v1');if(!_t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)_t='dark';document.documentElement.dataset.theme=_t==='dark'?'dark':'light';}catch(e){}</script>
+<link rel="stylesheet" href="assets/guide-theme.css">
 <style>
 :root{
   --teal:#2563EB;--teal-pale:#EAF2FE;--orange:#EA580C;--amber-pale:#FFF1E6;
@@ -125,7 +127,11 @@ footer .ball{width:26px;height:26px;border-width:2.5px;vertical-align:middle;mar
 <header class="hero"><div class="hero-in">
   <span class="hero-glow"></span>
   <img class="hero-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="" aria-hidden="true" onerror="this.style.display='none'">
-  <a class="back" href="index.html">← Về trình soạn đề</a>
+  <div class="hero-actions">
+    <a class="back" href="index.html">← Về trình soạn đề</a>
+    <a class="hero-tour-cta" href="index.html?tour=1">✨ Bắt đầu hướng dẫn từng bước</a>
+    <button type="button" class="guide-theme-btn" id="guideThemeBtn" aria-label="Đổi giao diện Sáng / Tối">🌙 Tối</button>
+  </div>
   <div class="brand"><span class="ball"></span><span>Sổ tay Huấn luyện viên</span></div>
   <h1>Hướng dẫn sử dụng Trình Soạn Đề Thi</h1>
   <p>Công cụ chạy ngay trên trình duyệt để soạn đề bài Tin học theo mẫu đề thi, xem trước trang A4 ngay bên cạnh và xuất PDF. Trang này mô tả toàn bộ giao diện, tính năng và cách dùng.</p>
@@ -674,6 +680,21 @@ Với $k = n$, đáp án là tổng cả dãy.
   },{rootMargin:'-15% 0px -70% 0px'});
   secs.forEach(function(s){if(s)io.observe(s)});
   mark('giao-dien');
+})();
+(function(){
+  var btn=document.getElementById('guideThemeBtn');
+  if(!btn)return;
+  function sync(){
+    var d=document.documentElement.dataset.theme==='dark';
+    btn.textContent=d?'☀️ Sáng':'🌙 Tối';
+  }
+  btn.addEventListener('click',function(){
+    var next=document.documentElement.dataset.theme==='dark'?'light':'dark';
+    document.documentElement.dataset.theme=next;
+    try{localStorage.setItem('printpdf_ui_theme_v1',next);}catch(e){}
+    sync();
+  });
+  sync();
 })();
 </script>
 </body>

@@ -19,7 +19,7 @@ Web có **hai ô nhập**, dùng cùng một "cơ chế Markdown" (xem mục "C�
 1. Nếu thiếu thông tin cốt lõi (ý tưởng bài, giới hạn, số subtask, số bài) thì hỏi ngắn gọn một lần; nếu đủ thì viết luôn, ghi rõ giả định ở cuối.
 2. Đặt **toàn bộ văn bản dán vào web trong MỘT khối code**, không chèn lời bình bên trong. **Vì nội dung có thể chứa khối ``` bên trong (test mẫu, code), khối ngoài phải rào bằng 4 dấu huyền (````) hoặc `~~~~`** để khỏi bị đóng sớm. Nhiều bài: cùng một khối, ngăn cách bằng dòng `=== Bài 2 ===`, `=== Bài 3 ===`…
 3. Sau khối code, chỉ viết vài dòng: giả định đã dùng, điều cần người dùng kiểm tra (test mẫu, điểm subtask, code mẫu).
-4. Nội dung theo cú pháp của web ở dưới. **Chỉ dùng Markdown ở đúng hai việc**: tiêu đề mục `### …` (và `#### …` trong Lời giải) và **khối code rào bằng ``` **. Không dùng `# tiêu đề` lẻ, không `**` kiểu bảng Markdown ngoài mục Scoring, không `- ` làm danh sách ở mô tả (dùng `[ul]`; riêng `### Ràng buộc chung` thì mỗi dòng là một gạch đầu dòng, xem bên dưới), không `` `code` `` nội dòng (nó không được dựng thành code; viết `$…$` hoặc `[code:…]`).
+4. Nội dung theo cú pháp của web ở dưới. **Chỉ dùng Markdown ở đúng hai việc**: tiêu đề mục `### …` (và `#### …` trong Lời giải) và **khối code rào bằng ``` **. Không dùng `# tiêu đề` lẻ, không `**` kiểu bảng Markdown ngoài mục Scoring, **KHÔNG dùng thẻ `[ul]` / `[/ul]` / `[ol]` / `[/ol]`** (dễ bị hiển thị nguyên chữ `[ul]` trên bản in nếu thiếu dòng trống — hãy viết mỗi ý trên 1 dòng sạch hoặc `- ý` cho `### Ràng buộc chung` và `### Lời giải`), không `` `code` `` nội dòng (nó không được dựng thành code; viết `$…$` hoặc `[code:…]`).
 
 ## Cơ chế Markdown của ô nhập (rất quan trọng để khỏi lỗi)
 

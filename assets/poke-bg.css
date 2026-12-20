@@ -1,0 +1,166 @@
+/* =====================================================================
+ * Animated Pokédex Background (Drifting Grid + Shapes + Pokémon Sprites)
+ * Screen-only, z-index: 0, pointer-events: none — subtle & crisp!
+ * ===================================================================== */
+
+@media screen {
+  .pkb-bg {
+    --pkb-grid-line: rgba(37, 99, 235, .07);
+    --pkb-shape: rgba(37, 99, 235, .14);
+    --pkb-shape-red: rgba(239, 68, 68, .12);
+    --pkb-shape-gold: rgba(245, 158, 11, .16);
+    --pkb-poke-op: .18;
+
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  html[data-theme="dark"] .pkb-bg {
+    --pkb-grid-line: rgba(96, 165, 250, .095);
+    --pkb-shape: rgba(96, 165, 250, .2);
+    --pkb-shape-red: rgba(248, 113, 113, .18);
+    --pkb-shape-gold: rgba(251, 191, 36, .18);
+    --pkb-poke-op: .24;
+  }
+
+  /* Slowly drifting architectural grid */
+  @keyframes pkbGridDrift {
+    from { background-position: 0 0, 0 0; }
+    to { background-position: 56px 56px, 56px 56px; }
+  }
+
+  .pkb-grid {
+    position: absolute;
+    inset: -56px;
+    background-image:
+      linear-gradient(to right, var(--pkb-grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--pkb-grid-line) 1px, transparent 1px);
+    background-size: 56px 56px;
+    mask-image: radial-gradient(ellipse 92% 88% at 50% 45%, rgba(0, 0, 0, .95), rgba(0, 0, 0, .25) 75%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 92% 88% at 50% 45%, rgba(0, 0, 0, .95), rgba(0, 0, 0, .25) 75%, transparent 100%);
+    animation: pkbGridDrift 18s linear infinite;
+  }
+
+  /* Subtle floating geometric shapes */
+  @keyframes pkbFloatDrift {
+    0% {
+      transform: translate3d(0, 0, 0) rotate(0deg);
+    }
+    50% {
+      transform: translate3d(var(--dx, 18px), var(--dy, -26px), 0) rotate(180deg);
+    }
+    100% {
+      transform: translate3d(0, 0, 0) rotate(360deg);
+    }
+  }
+
+  .pkb-shape {
+    position: absolute;
+    opacity: .85;
+    will-change: transform;
+    animation: pkbFloatDrift var(--dur, 24s) ease-in-out var(--delay, 0s) infinite;
+  }
+
+  .pkb-shape.ring {
+    border-radius: 50%;
+    border: 2.5px solid var(--pkb-shape);
+  }
+
+  .pkb-shape.square {
+    border-radius: 6px;
+    border: 2px solid var(--pkb-shape-gold);
+  }
+
+  .pkb-shape.diamond {
+    border-radius: 5px;
+    background: var(--pkb-shape-red);
+    rotate: 45deg;
+  }
+
+  .pkb-shape.plus::before,
+  .pkb-shape.plus::after {
+    content: "";
+    position: absolute;
+    background: var(--pkb-shape);
+    border-radius: 2px;
+  }
+  .pkb-shape.plus::before {
+    left: 50%; top: 0; width: 3px; height: 100%; transform: translateX(-50%);
+  }
+  .pkb-shape.plus::after {
+    top: 50%; left: 0; height: 3px; width: 100%; transform: translateY(-50%);
+  }
+
+  .pkb-shape.pokeball {
+    border-radius: 50%;
+    border: 3px solid var(--pkb-shape-red);
+    background:
+      radial-gradient(circle at center, transparent 0 20%, var(--pkb-shape-red) 20% 29%, transparent 29%),
+      linear-gradient(to bottom, transparent calc(50% - 1.5px), var(--pkb-shape-red) calc(50% - 1.5px) calc(50% + 1.5px), transparent calc(50% + 1.5px));
+  }
+
+  .pkb-shape.hex {
+    clip-path: polygon(25% 5%, 75% 5%, 100% 50%, 75% 95%, 25% 95%, 0% 50%);
+    background: var(--pkb-shape);
+    opacity: .42;
+  }
+
+  /* Gracefully drifting translucent Pokémon sprites */
+  @keyframes pkbPokeSwim {
+    0% {
+      transform: translate3d(0, 0, 0) rotate(-3deg);
+    }
+    33% {
+      transform: translate3d(16px, -22px, 0) rotate(3deg);
+    }
+    66% {
+      transform: translate3d(-12px, -10px, 0) rotate(-2deg);
+    }
+    100% {
+      transform: translate3d(0, 0, 0) rotate(-3deg);
+    }
+  }
+
+  .pkb-poke {
+    position: absolute;
+    opacity: var(--pkb-poke-op);
+    image-rendering: pixelated;
+    filter: drop-shadow(0 6px 16px rgba(15, 23, 42, .18));
+    will-change: transform;
+    animation: pkbPokeSwim var(--dur, 18s) ease-in-out var(--delay, 0s) infinite;
+    user-select: none;
+  }
+
+  /* Ensure main app layout always sits cleanly above animated background */
+  main.print-wrap,
+  #navDock,
+  header.poke-topbar {
+    position: relative;
+    z-index: 2;
+  }
+  header.poke-topbar {
+    z-index: 40;
+  }
+
+  /* Slightly soften bottom-left static ring since animated background covers it */
+  body::before {
+    opacity: .55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pkb-grid,
+  .pkb-shape,
+  .pkb-poke {
+    animation: none !important;
+  }
+}
+
+@media print {
+  .pkb-bg {
+    display: none !important;
+  }
+}

@@ -12,6 +12,48 @@
   const API_BASE = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
   const apiUrl = (path) => `${API_BASE}${path}`;
 
+  // Pokémon companion roster (uses same open PokeAPI sprites dataset already used in index.html)
+  const AI_POKEMON = [
+    { id: 149, name: 'Dragonite', color: '#EA580C' },
+    { id: 25, name: 'Pikachu', color: '#D97706' },
+    { id: 479, name: 'Rotom', color: '#EF4444' },
+    { id: 151, name: 'Mew', color: '#EC4899' },
+    { id: 133, name: 'Eevee', color: '#B45309' },
+    { id: 94, name: 'Gengar', color: '#7C3AED' },
+    { id: 448, name: 'Lucario', color: '#2563EB' },
+    { id: 282, name: 'Gardevoir', color: '#059669' },
+    { id: 1, name: 'Bulbasaur', color: '#0D9488' },
+    { id: 7, name: 'Squirtle', color: '#0284C7' },
+    { id: 6, name: 'Charizard', color: '#F97316' },
+    { id: 65, name: 'Alakazam', color: '#9333EA' },
+    { id: 700, name: 'Sylveon', color: '#DB2777' },
+    { id: 658, name: 'Greninja', color: '#1D4ED8' },
+    { id: 131, name: 'Lapras', color: '#0EA5E9' },
+    { id: 778, name: 'Mimikyu', color: '#64748B' },
+  ];
+
+  function pokeSpriteUrl(id) {
+    return `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
+  }
+
+  function pickPokemonForTurn(turnId) {
+    const s = String(turnId || '0');
+    let h = 0;
+    for (let i = 0; i < s.length; i++) {
+      h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    }
+    return AI_POKEMON[h % AI_POKEMON.length];
+  }
+
+  const POKEBALL_SVG =
+    '<svg class="ais-pokeball-svg" viewBox="0 0 24 24" aria-hidden="true">' +
+    '<circle cx="12" cy="12" r="10" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>' +
+    '<path d="M2 12a10 10 0 0 1 20 0z" fill="#EF4444" stroke="#0F172A" stroke-width="2"/>' +
+    '<line x1="2" y1="12" x2="22" y2="12" stroke="#0F172A" stroke-width="2"/>' +
+    '<circle cx="12" cy="12" r="3.4" fill="#FFFFFF" stroke="#0F172A" stroke-width="2"/>' +
+    '<circle cx="12" cy="12" r="1.2" fill="#2563EB"/>' +
+    '</svg>';
+
   const DEFAULT_LIMITS = {
     maxFiles: 6,
     maxFileSizeMB: 15,
@@ -201,6 +243,10 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && state.expanded) setExpanded(false);
     });
+    document.addEventListener('click', (e) => {
+      const m = root.querySelector('#aisDockMore.open');
+      if (m && !m.contains(e.target)) m.classList.remove('open');
+    });
 
     // ---------- Static Skeleton ----------
     root.innerHTML = `
@@ -212,6 +258,7 @@
         <div id="aisResultHost"></div>
       </div>
       <div id="aisRevHost"></div>
+      <div id="aisActionDockHost"></div>
       <div class="ais-composer" id="aisComposer">
         <div class="ais-drop-overlay">
           <i class="fa-solid fa-cloud-arrow-up" style="font-size:1.45rem"></i>
@@ -240,6 +287,7 @@
     const elLoading = root.querySelector('#aisLoadingHost');
     const elResult = root.querySelector('#aisResultHost');
     const elRev = root.querySelector('#aisRevHost');
+    const elActionDock = root.querySelector('#aisActionDockHost');
     const elComposer = root.querySelector('#aisComposer');
     const elChips = root.querySelector('#aisChips');
     const elPrompt = root.querySelector('#aisPrompt');
@@ -277,10 +325,10 @@
 
       elHeader.innerHTML = `
         <div class="ais-brand">
-          <div class="ais-brand-badge"><i class="fa-solid fa-wand-magic-sparkles"></i></div>
+          <div class="ais-brand-badge" title="Pokédex AI Studio">${POKEBALL_SVG}</div>
           <div class="ais-brand-text">
             <div class="ais-brand-title">
-              <span>Google AI Studio Compiler</span>
+              <span>Pokédex AI Studio</span>
             </div>
             <div class="ais-brand-sub">Ảnh · PDF · DOCX · Chat → JSON chuẩn lưu bài</div>
           </div>
@@ -334,17 +382,25 @@
       if (!state.turns.length && !state.activeResult && !state.loading) {
         elHistory.innerHTML = `
           <div class="ais-empty">
-            <div class="ais-empty-title"><i class="fa-solid fa-wand-magic-sparkles" style="color:var(--ais-accent)"></i> Gửi 1 hoặc nhiều nguồn đầu vào cùng lúc</div>
+            <div class="ais-empty-hero">
+              <div class="ais-empty-sprite">
+                <img src="${pokeSpriteUrl(479)}" alt="Rotom" loading="lazy" onerror="this.style.display='none'">
+              </div>
+              <div>
+                <div class="ais-empty-title">Xin chào Trainer! Gửi đề để AI biên dịch nhé</div>
+                <div class="ais-empty-sub">Kết hợp tự do 1 hoặc nhiều nguồn đầu vào trong cùng 1 lần gửi</div>
+              </div>
+            </div>
             <div class="ais-empty-grid">
-              <div class="ais-cap"><i class="fa-regular fa-comment-dots"></i> Văn bản chat / đề thô</div>
-              <div class="ais-cap"><i class="fa-regular fa-image"></i> Ảnh PNG/JPG/WEBP (Ctrl+V)</div>
-              <div class="ais-cap"><i class="fa-regular fa-file-pdf"></i> PDF gửi trực tiếp Gemini</div>
-              <div class="ais-cap"><i class="fa-regular fa-file-word"></i> DOCX (giữ tiêu đề &amp; bảng)</div>
+              <div class="ais-cap cap-fire"><span class="ais-cap-ico"><i class="fa-regular fa-comment-dots"></i></span> Văn bản chat / đề thô</div>
+              <div class="ais-cap cap-elec"><span class="ais-cap-ico"><i class="fa-regular fa-image"></i></span> Ảnh PNG/JPG/WEBP (Ctrl+V)</div>
+              <div class="ais-cap cap-water"><span class="ais-cap-ico"><i class="fa-regular fa-file-pdf"></i></span> PDF gửi trực tiếp Gemini</div>
+              <div class="ais-cap cap-grass"><span class="ais-cap-ico"><i class="fa-regular fa-file-word"></i></span> DOCX (giữ tiêu đề &amp; bảng)</div>
             </div>
             <div class="ais-quick-row">
-              <button type="button" class="ais-quick-btn" data-prompt="Chuẩn hóa nội dung sau thành đề thi Tin học chuẩn (tách riêng Ràng buộc chung, Subtask và Test mẫu). Giữ nguyên số liệu gốc.">✨ Chuẩn hóa đề thô</button>
-              <button type="button" class="ais-quick-btn" data-prompt="Đọc toàn bộ file PDF/ảnh đính kèm, tách thành từng bài riêng nếu có nhiều bài và kiểm tra định dạng KaTeX.">📄 Chuyển đề từ PDF/ảnh</button>
-              <button type="button" class="ais-quick-btn" data-prompt="Trích xuất đề bài từ file DOCX và giữ nguyên bảng điểm, công thức, danh sách.">📝 Biên dịch từ DOCX</button>
+              <button type="button" class="ais-quick-btn" data-prompt="Chuẩn hóa nội dung sau thành đề thi Tin học chuẩn (tách riêng Ràng buộc chung, Subtask và Test mẫu). Giữ nguyên số liệu gốc.">⚡ Chuẩn hóa đề thô</button>
+              <button type="button" class="ais-quick-btn" data-prompt="Đọc toàn bộ file PDF/ảnh đính kèm, tách thành từng bài riêng nếu có nhiều bài và kiểm tra định dạng KaTeX.">🔮 Chuyển đề từ PDF/ảnh</button>
+              <button type="button" class="ais-quick-btn" data-prompt="Trích xuất đề bài từ file DOCX và giữ nguyên bảng điểm, công thức, danh sách.">🍃 Biên dịch từ DOCX</button>
             </div>
           </div>
         `;
@@ -376,7 +432,10 @@
           if (t.role === 'user') {
             return `
               <div class="ais-turn user">
-                <div class="ais-turn-head"><span>Bạn</span><span>${esc(timeStr)}</span></div>
+                <div class="ais-turn-head">
+                  <span class="ais-who"><span class="ais-trainer-dot"><i class="fa-solid fa-user-astronaut"></i></span>Trainer</span>
+                  <span>${esc(timeStr)}</span>
+                </div>
                 ${t.text ? `<div class="ais-turn-body">${esc(t.text)}</div>` : ''}
                 ${fileTags ? `<div class="ais-turn-files">${fileTags}</div>` : ''}
               </div>
@@ -385,16 +444,25 @@
           const nProb = t.result && Array.isArray(t.result.problems) ? t.result.problems.length : 0;
           const firstTitle = nProb ? t.result.problems[0].title : 'Kết quả biên dịch';
           const isOpen = isActive && state.resultOpen;
+          const poke = pickPokemonForTurn(t.id);
           return `
-            <div class="ais-turn assistant ${isOpen ? 'active' : ''}" data-turn-id="${esc(t.id)}" title="${isOpen ? 'Bấm để ẩn bảng xem trước' : 'Bấm để mở bảng xem trước'}">
-              <div class="ais-turn-head">
-                <span><i class="fa-solid fa-wand-magic-sparkles"></i> AI Studio ${nProb > 1 ? `· ${nProb} bài` : ''}</span>
-                <span style="display:inline-flex;align-items:center;gap:.35rem">
-                  <span>${esc(timeStr)}</span>
-                  <i class="fa-solid fa-chevron-${isOpen ? 'down' : 'right'}" style="font-size:.62rem;opacity:.85"></i>
-                </span>
+            <div class="ais-turn assistant ${isOpen ? 'active' : ''}" style="--poke-c:${poke.color}" data-turn-id="${esc(t.id)}" title="${isOpen ? 'Bấm để ẩn bảng xem trước' : 'Bấm để mở bảng xem trước'}">
+              <div class="ais-poke-av" title="${esc(poke.name)}">
+                <img src="${pokeSpriteUrl(poke.id)}" alt="${esc(poke.name)}" loading="lazy" onerror="this.remove();this.parentElement.classList.add('fallback')">
               </div>
-              <div class="ais-turn-body">${esc(firstTitle)}${t.text ? ` — ${esc(t.text)}` : ''}</div>
+              <div class="ais-turn-content">
+                <div class="ais-turn-head">
+                  <span class="ais-who">
+                    <span class="ais-poke-name">${esc(poke.name)}</span>
+                    <span class="ais-poke-role">AI${nProb > 1 ? ` · ${nProb} bài` : ''}</span>
+                  </span>
+                  <span style="display:inline-flex;align-items:center;gap:.35rem">
+                    <span>${esc(timeStr)}</span>
+                    <i class="fa-solid fa-chevron-${isOpen ? 'down' : 'right'}" style="font-size:.62rem;opacity:.85"></i>
+                  </span>
+                </div>
+                <div class="ais-turn-body">${esc(firstTitle)}${t.text ? ` — ${esc(t.text)}` : ''}</div>
+              </div>
             </div>
           `;
         })
@@ -491,6 +559,10 @@
       ];
       elLoading.innerHTML = `
         <div class="ais-loading">
+          <div class="ais-loading-head">
+            <span class="ais-spin-ball">${POKEBALL_SVG}</span>
+            <span>Đang triệu hồi AI biên dịch đề...</span>
+          </div>
           <div class="ais-steps">
             ${steps
               .map((label, i) => {
@@ -844,8 +916,135 @@
       `;
     }
 
+    function executeApply(listToApply) {
+      const bridge = window.__aiStudioBridge;
+      if (!bridge) {
+        setBanner('err', 'Không tìm thấy cầu nối dữ liệu với form bài viết.');
+        return;
+      }
+      if (!listToApply || !listToApply.length) return;
+      const normalizedItems = listToApply.map((item) => {
+        item.slug = slugifyLocal(item.slug || item.title) || item.slug;
+        return {
+          name: item.state.meta['f-title'] || item.name,
+          state: JSON.parse(JSON.stringify(item.state)),
+        };
+      });
+      const mode = state.applyTarget || 'auto';
+      if (mode === 'folder') {
+        if (bridge.addProblemsToNewFolder) {
+          const nm = bridge.addProblemsToNewFolder(normalizedItems, state.applyFolderName);
+          setBanner('ok', `Đã tạo thư mục mới <b>"${esc(nm || state.applyFolderName || 'Thư mục nhập AI')}"</b> chứa <b>${normalizedItems.length} bài</b>!`);
+        } else {
+          bridge.addProblems(normalizedItems);
+          setBanner('ok', `Đã thêm <b>${normalizedItems.length} bài</b> vào thư mục đang mở!`);
+        }
+      } else if (mode === 'add' || normalizedItems.length > 1) {
+        bridge.addProblems(normalizedItems);
+        setBanner('ok', `Đã thêm <b>${normalizedItems.length} bài mới</b> vào thư mục đang mở!`);
+      } else {
+        const single = normalizedItems[0];
+        bridge.applyToCurrent(single.state, single.name);
+        setBanner('ok', `Đã đổ bài <b>"${esc(single.name)}"</b> vào bài đang mở và cập nhật bản xem trước!`);
+      }
+      if (state.expanded) setExpanded(false);
+    }
+
+    function renderActionDock() {
+      const p = currentProblem();
+      const res = state.activeResult;
+      if (!p || !res || state.loading || !state.resultOpen) {
+        elActionDock.innerHTML = '';
+        return;
+      }
+      const n = res.problems.length;
+      elActionDock.innerHTML = `
+        <div class="ais-dock">
+          <select id="aisApplyTarget" class="ais-dock-select" title="Chọn nơi đặt bài khi áp dụng">
+            <option value="auto" ${state.applyTarget === 'auto' ? 'selected' : ''}>Tự động</option>
+            <option value="add" ${state.applyTarget === 'add' ? 'selected' : ''}>+ Bài mới</option>
+            <option value="folder" ${state.applyTarget === 'folder' ? 'selected' : ''}>+ Thư mục mới</option>
+          </select>
+          <input id="aisFolderName" type="text" class="ais-dock-folder ${state.applyTarget === 'folder' ? '' : 'hidden'}"
+            placeholder="Tên thư mục..." value="${esc(state.applyFolderName)}">
+          <button type="button" class="ais-dock-btn pri" id="aisApplyBtn" title="Áp dụng kết quả theo lựa chọn nơi đặt bài">
+            <i class="fa-solid fa-check"></i>
+            <span>${n > 1 ? `Áp dụng (${n})` : 'Áp dụng'}</span>
+          </button>
+          <span class="ais-dock-sp"></span>
+          <button type="button" class="ais-dock-btn" id="aisReviseBtn" title="Biên dịch lại với góp ý">
+            <i class="fa-solid fa-rotate"></i>
+            <span>Góp ý</span>
+          </button>
+          <div class="ais-dock-more" id="aisDockMore">
+            <button type="button" class="ais-dock-btn icon" id="aisMoreBtn" title="Thêm thao tác" aria-label="Thêm thao tác">
+              <i class="fa-solid fa-ellipsis"></i>
+            </button>
+            <div class="ais-dock-menu" role="menu">
+              ${n > 1 ? `<button type="button" id="aisApplySingleBtn"><i class="fa-regular fa-file-lines"></i> Chỉ áp dụng bài này</button>` : ''}
+              <button type="button" id="aisSaveDraftBtn"><i class="fa-regular fa-floppy-disk"></i> Lưu nháp</button>
+              <button type="button" id="aisCopyJsonBtn"><i class="fa-regular fa-copy"></i> Copy JSON</button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const targetSel = elActionDock.querySelector('#aisApplyTarget');
+      const folderInp = elActionDock.querySelector('#aisFolderName');
+      targetSel.onchange = () => {
+        state.applyTarget = targetSel.value;
+        folderInp.classList.toggle('hidden', state.applyTarget !== 'folder');
+        if (state.applyTarget === 'folder') folderInp.focus();
+      };
+      folderInp.oninput = () => {
+        state.applyFolderName = folderInp.value;
+      };
+
+      elActionDock.querySelector('#aisApplyBtn').onclick = () => executeApply(res.problems);
+      elActionDock.querySelector('#aisReviseBtn').onclick = () => {
+        state.revisionMode = true;
+        renderRevBar();
+        elPrompt.placeholder = 'Nhập góp ý cần sửa, vd: "Tách subtask 2 thành 20 điểm và bỏ bảng điểm"…';
+        elPrompt.focus();
+      };
+
+      const moreWrap = elActionDock.querySelector('#aisDockMore');
+      const moreBtn = elActionDock.querySelector('#aisMoreBtn');
+      moreBtn.onclick = (e) => {
+        e.stopPropagation();
+        moreWrap.classList.toggle('open');
+      };
+
+      const singleBtn = elActionDock.querySelector('#aisApplySingleBtn');
+      if (singleBtn) {
+        singleBtn.onclick = () => {
+          moreWrap.classList.remove('open');
+          executeApply([p]);
+        };
+      }
+      elActionDock.querySelector('#aisSaveDraftBtn').onclick = () => {
+        moreWrap.classList.remove('open');
+        const bridge = window.__aiStudioBridge;
+        if (!bridge) return;
+        const draftName = `${p.state.meta['f-title'] || p.name} (Nháp AI)`;
+        bridge.saveDraft(JSON.parse(JSON.stringify(p.state)), draftName);
+        setBanner('ok', `Đã lưu nháp <b>"${esc(draftName)}"</b> vào thư mục đang mở.`);
+      };
+      elActionDock.querySelector('#aisCopyJsonBtn').onclick = async () => {
+        moreWrap.classList.remove('open');
+        const jsonStr = JSON.stringify(buildJsonPayload(p), null, 2);
+        try {
+          await navigator.clipboard.writeText(jsonStr);
+          setBanner('ok', 'Đã copy JSON cấu trúc vào clipboard!');
+        } catch {
+          setBanner('warn', 'Trình duyệt chưa cấp quyền clipboard — hãy mở tab JSON cấu trúc rồi copy thủ công.');
+        }
+      };
+    }
+
     function renderResult() {
       const p = currentProblem();
+      renderActionDock();
       if (!p || !state.activeResult || !state.resultOpen) {
         elResult.innerHTML = '';
         return;
@@ -903,43 +1102,10 @@
             </button>
           </div>
           <div class="ais-tab-body">${bodyHtml}</div>
-          <div class="ais-target-row">
-            <label class="ais-target-label" for="aisApplyTarget"><i class="fa-solid fa-folder-tree"></i> Nơi đặt bài:</label>
-            <select id="aisApplyTarget" class="ais-pv-input ais-target-select">
-              <option value="auto" ${state.applyTarget === 'auto' ? 'selected' : ''}>Tự động — 1 đề: thay bài đang mở · nhiều đề: thêm bài mới</option>
-              <option value="add" ${state.applyTarget === 'add' ? 'selected' : ''}>Luôn thêm thành bài mới vào thư mục đang mở</option>
-              <option value="folder" ${state.applyTarget === 'folder' ? 'selected' : ''}>Tạo thư mục mới chứa các đề này</option>
-            </select>
-            <input id="aisFolderName" type="text" class="ais-pv-input ais-folder-input ${state.applyTarget === 'folder' ? '' : 'hidden'}"
-              placeholder="Tên thư mục mới (bỏ trống = “Thư mục nhập AI”)" value="${esc(state.applyFolderName)}">
-          </div>
-          <div class="ais-actions">
-            <div class="ais-actions-group">
-              <button type="button" class="ais-btn primary" id="aisApplyBtn">
-                <i class="fa-solid fa-check"></i> ${res.problems.length > 1 ? `Áp dụng (${res.problems.length} bài)` : 'Áp dụng vào bài viết'}
-              </button>
-              ${res.problems.length > 1
-                ? `<button type="button" class="ais-btn success" id="aisApplySingleBtn" title="Chỉ áp dụng bài đang xem theo lựa chọn nơi đặt bài">
-                    <i class="fa-regular fa-file-lines"></i> Chỉ bài này
-                  </button>`
-                : ''}
-              <button type="button" class="ais-btn" id="aisSaveDraftBtn" title="Thêm thành bài nháp mới trong thư mục đang mở">
-                <i class="fa-regular fa-floppy-disk"></i> Lưu nháp
-              </button>
-            </div>
-            <div class="ais-actions-group">
-              <button type="button" class="ais-btn" id="aisCopyJsonBtn">
-                <i class="fa-regular fa-copy"></i> Copy JSON
-              </button>
-              <button type="button" class="ais-btn subtle" id="aisReviseBtn">
-                <i class="fa-solid fa-rotate"></i> Biên dịch lại với góp ý
-              </button>
-            </div>
-          </div>
         </div>
       `;
 
-      // Bind pills, tabs, actions
+      // Bind pills, tabs
       elResult.querySelectorAll('[data-pidx]').forEach((btn) => {
         btn.onclick = () => {
           state.activeProblemIdx = +btn.dataset.pidx;
@@ -971,94 +1137,6 @@
           }
         };
       }
-
-      elResult.querySelector('#aisCopyJsonBtn').onclick = async (e) => {
-        const btn = e.currentTarget;
-        const jsonStr = JSON.stringify(buildJsonPayload(p), null, 2);
-        try {
-          await navigator.clipboard.writeText(jsonStr);
-          btn.innerHTML = `<i class="fa-solid fa-check"></i> Đã copy`;
-          setTimeout(() => {
-            btn.innerHTML = `<i class="fa-regular fa-copy"></i> Copy JSON`;
-          }, 1500);
-        } catch {
-          setBanner('warn', 'Trình duyệt chưa cấp quyền clipboard — hãy mở tab JSON cấu trúc rồi copy thủ công.');
-        }
-      };
-
-      elResult.querySelector('#aisReviseBtn').onclick = () => {
-        state.revisionMode = true;
-        renderRevBar();
-        elPrompt.placeholder = 'Nhập góp ý cần sửa, vd: "Tách subtask 2 thành 20 điểm và bổ sung lời giải Python"…';
-        elPrompt.focus();
-      };
-
-      const targetSel = elResult.querySelector('#aisApplyTarget');
-      const folderInp = elResult.querySelector('#aisFolderName');
-      if (targetSel) {
-        targetSel.onchange = () => {
-          state.applyTarget = targetSel.value;
-          if (folderInp) folderInp.classList.toggle('hidden', state.applyTarget !== 'folder');
-        };
-      }
-      if (folderInp) {
-        folderInp.oninput = () => {
-          state.applyFolderName = folderInp.value;
-        };
-      }
-
-      function executeApply(listToApply) {
-        const bridge = window.__aiStudioBridge;
-        if (!bridge) {
-          setBanner('err', 'Không tìm thấy cầu nối dữ liệu với form bài viết.');
-          return;
-        }
-        if (!listToApply.length) return;
-        const normalizedItems = listToApply.map((item) => {
-          item.slug = slugifyLocal(item.slug || item.title) || item.slug;
-          return {
-            name: item.state.meta['f-title'] || item.name,
-            state: JSON.parse(JSON.stringify(item.state)),
-          };
-        });
-        const mode = state.applyTarget || 'auto';
-        if (mode === 'folder') {
-          if (bridge.addProblemsToNewFolder) {
-            const nm = bridge.addProblemsToNewFolder(normalizedItems, state.applyFolderName);
-            setBanner('ok', `Đã tạo thư mục mới <b>"${esc(nm || state.applyFolderName || 'Thư mục nhập AI')}"</b> chứa <b>${normalizedItems.length} bài</b>!`);
-          } else {
-            bridge.addProblems(normalizedItems);
-            setBanner('ok', `Đã thêm <b>${normalizedItems.length} bài</b> vào thư mục đang mở!`);
-          }
-        } else if (mode === 'add' || normalizedItems.length > 1) {
-          bridge.addProblems(normalizedItems);
-          setBanner('ok', `Đã thêm <b>${normalizedItems.length} bài mới</b> vào thư mục đang mở!`);
-        } else {
-          const single = normalizedItems[0];
-          bridge.applyToCurrent(single.state, single.name);
-          setBanner('ok', `Đã đổ bài <b>"${esc(single.name)}"</b> vào bài đang mở và cập nhật bản xem trước!`);
-        }
-        if (state.expanded) setExpanded(false);
-      }
-
-      elResult.querySelector('#aisApplyBtn').onclick = () => {
-        executeApply(res.problems);
-      };
-
-      const applySingleBtn = elResult.querySelector('#aisApplySingleBtn');
-      if (applySingleBtn) {
-        applySingleBtn.onclick = () => {
-          executeApply([p]);
-        };
-      }
-
-      elResult.querySelector('#aisSaveDraftBtn').onclick = () => {
-        const bridge = window.__aiStudioBridge;
-        if (!bridge) return;
-        const draftName = `${p.state.meta['f-title'] || p.name} (Nháp AI)`;
-        bridge.saveDraft(JSON.parse(JSON.stringify(p.state)), draftName);
-        setBanner('ok', `Đã lưu nháp <b>"${esc(draftName)}"</b> vào thư mục đang mở.`);
-      };
     }
 
     function renderAll() {
@@ -1246,10 +1324,12 @@
       }
 
       state.loading = true;
+      state.resultOpen = false; // Tự động ẩn kết quả & thanh action cũ ngay khi gửi câu hỏi mới
       state.stepIdx = 0;
       state.abortCtrl = new AbortController();
       setBanner(null);
       renderHistory();
+      renderResult();
       renderLoading();
       renderSendButton();
       elScrollBody.scrollTop = elScrollBody.scrollHeight;

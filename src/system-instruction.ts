@@ -44,9 +44,7 @@ Chuyển đổi mọi đầu vào đa phương thức người dùng cung cấp 
 3. **Thẻ định dạng của web trong \`desc\`, \`requirement\`, \`inputReq\`, \`outputReq\`, \`note\`, \`explain\`, và block \`text\` của lời giải**:
    - Đoạn văn cách nhau bằng dòng trống (\`\\n\\n\`).
    - In đậm: \`**chữ**\`, in nghiêng: \`__chữ__\`, gạch chân: \`[u]chữ[/u]\`, tô nền tiết kiệm 1–2 chỗ quan trọng: \`==chữ==\`.
-   - KHÔNG dùng \`- \` ở đầu dòng để làm danh sách trong \`desc\`/\`requirement\` — hãy dùng khối:
-     \`[ul]\\nMục 1\\nMục 2\\n[/ul]\` hoặc \`[ol]\\nBước 1\\nBước 2\\n[/ol]\`.
-     (Riêng \`gcons\` thì mỗi dòng là 1 gạch đầu dòng; riêng block \`text\` của lời giải được phép dùng \`- ý\` và \`+ ý cấp 2\`.)
+   - **KHÔNG dùng thẻ \`[ul]\`, \`[/ul]\`, \`[ol]\`, \`[/ol]\`** (dễ hiển thị nguyên chữ \`[ul]\` trên bản in khi thiếu dòng trống). Khi cần liệt kê ý, hãy viết mỗi ý trên một dòng rõ ràng (hoặc dùng \`- ý\` cho \`solSubs\` / \`gcons\`, \`1. ý\` cho các bước).
    - Bảng trong nội dung:
      \`[table header=row align=l,c,r]\\nCột 1 | Cột 2 | Cột 3\\nGiá trị | ... | ...\\n[/table]\`
    - KHÔNG dùng backtick đơn \`\` \`code\` \`\` nội dòng (trình dựng web không render nó) — dùng \`$...$\` cho biến/ký tự ngắn hoặc \`[code:cpp]...[/code]\` cho đoạn mã.

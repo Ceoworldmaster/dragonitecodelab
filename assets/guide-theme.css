@@ -1,0 +1,202 @@
+/* =====================================================================
+ * Upgraded Modern Minimal Pokémon Theme for huong-dan.html
+ * Supports Light & Dark Mode synced via localStorage['printpdf_ui_theme_v1']
+ * ===================================================================== */
+
+:root {
+  --g-bg: #F4F6FB;
+  --g-surface: #FFFFFF;
+  --g-surface-2: #F8FAFC;
+  --g-ink: #0F172A;
+  --g-soft: #475569;
+  --g-line: #E2E8F0;
+  --g-shadow: 0 12px 32px -18px rgba(15, 23, 42, .22);
+  --g-ring: rgba(15, 23, 42, .03);
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --g-bg: #080D1A;
+  --g-surface: #0F172A;
+  --g-surface-2: #162038;
+  --g-ink: #F1F5F9;
+  --g-soft: #B6C3D6;
+  --g-line: rgba(148, 163, 184, .2);
+  --g-shadow: 0 18px 40px -18px rgba(0, 0, 0, .7);
+  --g-ring: rgba(148, 163, 184, .04);
+  --card: #0F172A;
+  --ink: #F1F5F9;
+  --soft: #B6C3D6;
+  --line: rgba(148, 163, 184, .2);
+}
+
+body {
+  background:
+    radial-gradient(ellipse 75% 45% at 8% -4%, rgba(239, 68, 68, .08), transparent 58%),
+    radial-gradient(ellipse 70% 42% at 92% 0%, rgba(37, 99, 235, .1), transparent 56%),
+    var(--g-bg) !important;
+  color: var(--g-ink) !important;
+  transition: background-color .22s ease, color .22s ease;
+}
+
+body::before,
+body::after {
+  display: none !important;
+}
+
+.hero {
+  background:
+    radial-gradient(ellipse 70% 80% at 88% 20%, rgba(245, 158, 11, .16), transparent 60%),
+    radial-gradient(ellipse 65% 80% at 10% 10%, rgba(239, 68, 68, .12), transparent 58%),
+    var(--g-surface) !important;
+  border-bottom: 1px solid var(--g-line);
+}
+
+.hero::after {
+  height: 4px !important;
+  background: linear-gradient(90deg, #EF4444 0%, #F59E0B 45%, #3B82F6 100%) !important;
+}
+
+.hero h1 {
+  color: var(--g-ink) !important;
+  text-shadow: none !important;
+}
+
+.hero p {
+  color: var(--g-soft) !important;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .55rem;
+  margin-bottom: .9rem;
+}
+
+.hero-actions .back {
+  margin-bottom: 0 !important;
+  background: var(--g-surface-2) !important;
+  border-color: var(--g-line) !important;
+  color: var(--g-ink) !important;
+  transition: all .15s ease;
+}
+
+.hero-actions .back:hover {
+  border-color: #2563EB !important;
+  color: #2563EB !important;
+  transform: translateY(-1px);
+}
+
+.hero-tour-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: .42rem;
+  font-size: .85rem;
+  font-weight: 700;
+  text-decoration: none;
+  padding: .34rem .95rem;
+  border-radius: 999px;
+  border: 0;
+  background: linear-gradient(135deg, #2563EB, #1D4ED8);
+  color: #FFFFFF !important;
+  box-shadow: 0 6px 16px -6px rgba(37, 99, 235, .6);
+  transition: transform .15s ease, filter .15s ease;
+}
+
+.hero-tour-cta:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.08);
+}
+
+.guide-theme-btn {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  height: 32px;
+  padding: 0 .75rem;
+  border-radius: 999px;
+  border: 1px solid var(--g-line);
+  background: var(--g-surface-2);
+  color: var(--g-ink);
+  font: 700 .78rem/1 'Be Vietnam Pro', sans-serif;
+  cursor: pointer;
+  transition: all .15s ease;
+}
+
+.guide-theme-btn:hover {
+  border-color: #2563EB;
+  color: #2563EB;
+}
+
+.flow li {
+  background: var(--g-surface-2) !important;
+  border-color: var(--g-line) !important;
+  color: var(--g-ink) !important;
+  box-shadow: var(--g-shadow) !important;
+}
+
+.toc {
+  background: var(--g-surface) !important;
+  border: 1px solid var(--g-line) !important;
+  box-shadow: var(--g-shadow) !important;
+}
+
+.toc a {
+  color: var(--g-soft) !important;
+  transition: all .14s ease;
+}
+
+.toc a:hover,
+.toc a.on {
+  background: var(--g-surface-2) !important;
+  color: var(--g-ink) !important;
+}
+
+main section {
+  background: var(--g-surface) !important;
+  border: 1px solid var(--g-line) !important;
+  border-top: 4px solid var(--c) !important;
+  box-shadow: var(--g-shadow) !important;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+
+main section:hover {
+  transform: translateY(-2px);
+}
+
+html[data-theme="dark"] code {
+  background: #1C2A46 !important;
+  color: #FCD34D !important;
+}
+
+html[data-theme="dark"] kbd {
+  background: #162038 !important;
+  border-color: rgba(148, 163, 184, .35) !important;
+  color: #F1F5F9 !important;
+}
+
+html[data-theme="dark"] th {
+  background: color-mix(in srgb, var(--c) 24%, #0F172A) !important;
+  color: #F1F5F9 !important;
+  border-bottom-color: color-mix(in srgb, var(--c) 45%, #0F172A) !important;
+}
+
+html[data-theme="dark"] tr:nth-child(even) td {
+  background: rgba(255, 255, 255, .025) !important;
+}
+
+html[data-theme="dark"] .tip {
+  background: rgba(245, 158, 11, .12) !important;
+  color: #FDE68A !important;
+}
+
+html[data-theme="dark"] .tip.ok {
+  background: rgba(16, 185, 129, .12) !important;
+  color: #A7F3D0 !important;
+}
+
+html[data-theme="dark"] .tw {
+  border-color: var(--g-line) !important;
+}

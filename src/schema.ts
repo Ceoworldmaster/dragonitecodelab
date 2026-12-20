@@ -558,6 +558,42 @@ export function repairLatexBackslashes(input: string): string {
   });
 }
 
+/**
+ * Loại bỏ hoàn toàn các thẻ [ul], [/ul], [ol], [/ol] bị AI sinh nhầm
+ * (tránh hiển thị nguyên chữ "[ul]" trên bản xem trước và PDF in ra).
+ */
+export function stripListTags(input: string): string {
+  if (!input || !/\[\/?(?:ul|ol)\b/i.test(input)) return input;
+  let out = input.replace(/\r\n/g, '\n');
+
+  out = out.replace(/\[ol(?:=[^\]]+)?\]([\s\S]*?)\[\/ol\]/gi, (_m, inner: string) => {
+    const items = inner
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((l, i) => (/^\d+[.)]\s/.test(l) ? l : `${i + 1}. ${l.replace(/^[-*•]\s*/, '')}`));
+    return items.length ? `\n\n${items.join('\n')}\n\n` : '\n';
+  });
+
+  out = out.replace(/\[ul\]([\s\S]*?)\[\/ul\]/gi, (_m, inner: string) => {
+    const items = inner
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean)
+      .map((l) => (/^[-*•]\s/.test(l) ? l : `- ${l}`));
+    return items.length ? `\n\n${items.join('\n')}\n\n` : '\n';
+  });
+
+  // Dọn mọi thẻ [ul] / [/ul] / [ol] / [/ol] mồ côi còn sót
+  out = out.replace(/^\s*\[\/?(?:ul|ol)(?:=[^\]]+)?\]\s*$/gim, '');
+  out = out.replace(/\s*\[\/?(?:ul|ol)(?:=[^\]]+)?\]\s*/gi, (m) => (m.includes('\n') ? '\n' : ' '));
+  return out.replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function cleanTextField(input: string): string {
+  return repairLatexBackslashes(stripListTags((input || '').replace(/\r\n/g, '\n').trim()));
+}
+
 function buildProblemState(
   raw: RawCompiledProblem,
   defaults: { org?: string; orgSub?: string },
@@ -572,7 +608,7 @@ function buildProblemState(
     .find((b): b is Extract<SolBlock, { t: 'text' }> => b.t === 'text' && b.text.trim().length > 0);
 
   const gconsClean = repairLatexBackslashes(
-    (raw.gcons || '')
+    stripListTags(raw.gcons || '')
       .replace(/\r\n/g, '\n')
       .split('\n')
       .map((l) => l.replace(/^\s*[-*•]\s+/, '').trim())
@@ -584,7 +620,7 @@ function buildProblemState(
     .map((t) => ({
       input: stripOuterFence(t.input),
       output: stripOuterFence(t.output),
-      explain: repairLatexBackslashes((t.explain || '').replace(/\r\n/g, '\n').trim()),
+      explain: cleanTextField(t.explain),
     }))
     .filter((t) => t.input || t.output || t.explain);
 
@@ -601,14 +637,14 @@ function buildProblemState(
     body: {
       'f-desc-img': '',
       'f-desc-img-size': '250',
-      'f-desc': repairLatexBackslashes((raw.desc || '').replace(/\r\n/g, '\n').trim()),
-      'f-requirement': repairLatexBackslashes((raw.requirement || '').replace(/\r\n/g, '\n').trim()),
-      'f-input-req': repairLatexBackslashes((raw.inputReq || '').replace(/\r\n/g, '\n').trim()),
-      'f-output-req': repairLatexBackslashes((raw.outputReq || '').replace(/\r\n/g, '\n').trim()),
+      'f-desc': cleanTextField(raw.desc),
+      'f-requirement': cleanTextField(raw.requirement),
+      'f-input-req': cleanTextField(raw.inputReq),
+      'f-output-req': cleanTextField(raw.outputReq),
       'f-gcons': gconsClean,
     },
     note: {
-      'f-note': repairLatexBackslashes((raw.note || '').replace(/\r\n/g, '\n').trim()),
+      'f-note': cleanTextField(raw.note),
     },
     wm: {
       'f-watermark-text': '',
@@ -618,7 +654,7 @@ function buildProblemState(
       'f-watermark-skipfirst': '0',
     },
     solution: {
-      'f-sol-idea': firstText ? repairLatexBackslashes(firstText.text.slice(0, 600)) : '',
+      'f-sol-idea': firstText ? cleanTextField(firstText.text.slice(0, 600)) : '',
       'f-sol-complexity': '',
       'f-sol-lang': firstCode ? firstCode.lang : 'cpp',
       'f-sol-code': firstCode ? firstCode.code : '',
@@ -626,15 +662,15 @@ function buildProblemState(
     },
     io: ioSamples.length ? ioSamples : [{ input: '', output: '', explain: '' }],
     sub: buildSubtasks(raw).map((s) => ({
-      desc: repairLatexBackslashes(s.desc),
-      cond: repairLatexBackslashes(s.cond),
+      desc: cleanTextField(s.desc),
+      cond: cleanTextField(s.cond),
     })),
     score: normalizeScoring(raw.scoring, (raw.subtasks || []).length),
     sol: {
       ...solDoc,
       subs: solDoc.subs.map((u) => ({
         ...u,
-        blocks: u.blocks.map((b) => (b.t === 'text' ? { ...b, text: repairLatexBackslashes(b.text) } : b)),
+        blocks: u.blocks.map((b) => (b.t === 'text' ? { ...b, text: cleanTextField(b.text) } : b)),
       })),
     },
   };

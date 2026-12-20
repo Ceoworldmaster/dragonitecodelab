@@ -4889,6 +4889,15 @@ input[type=range].hline::-moz-range-thumb{width:14px;height:22px;border:0;border
   <!-- Modern Outer UI & Dark Mode Theme -->
   <link rel="stylesheet" href="assets/theme.css">
   <script defer src="assets/theme.js"></script>
+  <!-- Interactive Pokédex Spotlight Tour -->
+  <link rel="stylesheet" href="assets/tour.css">
+  <script defer src="assets/tour.js"></script>
+  <!-- Random Pokémon Cursor Companion -->
+  <link rel="stylesheet" href="assets/poke-cursor.css">
+  <script defer src="assets/poke-cursor.js"></script>
+  <!-- Animated Pokédex Background -->
+  <link rel="stylesheet" href="assets/poke-bg.css">
+  <script defer src="assets/poke-bg.js"></script>
 </head>
 
 <body class="min-h-screen tech-grid">
@@ -11639,7 +11648,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
       // =====================================================================
       const PRINT_CFG_KEY = 'examBuilder_printcfg_v1';
       const PRINT_MODE_NAME = { single: 'In bài đang mở', all: 'In gộp đề', plain: 'In đề thuần văn bản', answer: 'Xuất PDF Đáp án' };
-      const PRINT_BASE = { paper: 'A4', orient: 'portrait', mt: 21, mb: 22, ml: 16, mr: 16, scale: 100 };
+      const PRINT_BASE = { enabled: true, paper: 'A4', orient: 'portrait', mt: 21, mb: 22, ml: 16, mr: 16, scale: 100 };
       const PRINT_DEFAULT = {
         single: Object.assign({}, PRINT_BASE), all: Object.assign({}, PRINT_BASE), answer: Object.assign({}, PRINT_BASE),
         plain: Object.assign({}, PRINT_BASE, { mt: 16, hdrOn: true, hdr: 'Ceoworldmaster & Ceodragonite', hdrFirst: false, ftrOn: true, ftr: 'Ceoworldmaster & Ceodragonite' })
@@ -11648,6 +11657,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         const num = (v, lo, hi, d) => { v = parseFloat(v); return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
         const papers = ['A4', 'A5', 'A3', 'Letter', 'Legal'];
         return {
+          enabled: c.enabled !== false,
           paper: papers.includes(c.paper) ? c.paper : 'A4',
           orient: c.orient === 'landscape' ? 'landscape' : 'portrait',
           mt: num(c.mt, 0, 80, 21), mb: num(c.mb, 0, 80, 22), ml: num(c.ml, 0, 80, 16), mr: num(c.mr, 0, 80, 16),
@@ -11671,20 +11681,34 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         const st = document.getElementById('userPrintStyle');
         if (st) st.remove();
       }
-      // chèn @page (khổ giấy + lề) và tỷ lệ cho loại in `mode` (đề thuần tự xử lý trong printPlain)
+      // chèn @page (khổ giấy + lề) và tỷ lệ cho loại in `mode` (nếu tắt "enabled" thì để trình duyệt tự quyết)
       function applyPrintCfg(mode) {
         const c = getPrintCfg(mode);
         clearPrintCfgStyle();
+        if (!c.enabled) return;
         const st = document.createElement('style');
         st.id = 'userPrintStyle';
         const z = (c.scale / 100).toFixed(3);
-        let css = `@media print { @page { size: ${c.paper} ${c.orient}; margin: ${c.mt}mm ${c.mr}mm ${c.mb}mm ${c.ml}mm; } @page :first { margin-top: ${Math.max(c.mt - 5, 5)}mm; } :root { --wm-first-extra: ${c.mt - Math.max(c.mt - 5, 5)}mm; --wm-first-zoom: ${mode === 'single' ? z : 1}; }`;
-        if (mode === 'single') css += ` .print-wrap { zoom: ${z}; }`;
-        else css += ` body.printing-all #printAllContainer > :not(.wm-overlay):not(.wm-first-wrap) { zoom: ${z}; }`;
+        const mar = `${c.mt}mm ${c.mr}mm ${c.mb}mm ${c.ml}mm`;
+        const firstMt = Math.max(c.mt - 5, 5);
+        let css = `@media print { @page { size: ${c.paper} ${c.orient}; margin: ${mar}; } @page :first { size: ${c.paper} ${c.orient}; margin: ${firstMt}mm ${c.mr}mm ${c.mb}mm ${c.ml}mm; } :root { --wm-first-extra: ${c.mt - firstMt}mm; --wm-first-zoom: ${mode === 'single' ? z : 1}; }`;
+        if (mode === 'plain') {
+          css += ` @page plainexam { size: ${c.paper} ${c.orient}; margin: ${mar}; } @page plainexam:first { size: ${c.paper} ${c.orient}; margin: ${mar}; } body.printing-plain #printAllContainer .plain-doc { zoom: ${z}; }`;
+        } else if (mode === 'single') {
+          css += ` .print-wrap { zoom: ${z}; }`;
+        } else {
+          css += ` body.printing-all #printAllContainer > :not(.wm-overlay):not(.wm-first-wrap) { zoom: ${z}; }`;
+        }
         css += ' }';
         st.textContent = css;
         document.head.appendChild(st);
       }
+      window.addEventListener('beforeprint', () => {
+        const b = document.body.classList;
+        const mode = b.contains('printing-plain') ? 'plain' : b.contains('printing-all') ? 'all' : 'single';
+        if (getPrintCfg(mode).enabled) applyPrintCfg(mode);
+        else clearPrintCfgStyle();
+      });
       function printSetupHTML(mode) {
         const c = getPrintCfg(mode);
         const opt = (v, t, cur) => `<option value="${v}"${cur === v ? ' selected' : ''}>${t}</option>`;
@@ -11692,11 +11716,17 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         const po = getPrintOpts();
         const seg = (key, items) => `<div class="po-seg" data-po="${key}">${items.map(([v, t]) => `<label><input type="radio" name="po-${key}-${mode}" value="${v}"${po[key] === v ? ' checked' : ''}><span>${t}</span></label>`).join('')}</div>`;
         return `<div class="ps-form" data-mode="${mode}">
+          <label class="v2-switch" style="margin-bottom:.75rem;padding:.55rem .7rem;border-radius:10px;border:1px solid var(--ui-border,#E2E8F0);background:var(--ui-surface-2,#F8FAFC);">
+            <span>Áp dụng thiết lập trang in của web</span>
+            <input type="checkbox" data-k="enabled"${c.enabled ? ' checked' : ''}>
+          </label>
+          <p class="po-hint" style="margin-top:-.35rem;margin-bottom:.65rem;">Bật để áp dụng khổ giấy, hướng, lề và tỷ lệ bên dưới vào bản in (trong hộp thoại in Chrome/Edge hãy để <b>Margins: Default</b> và <b>Scale: 100%</b> để không bị nhân đôi). Tắt nếu muốn chỉnh trực tiếp trong hộp thoại in của trình duyệt.</p>
           <div class="ps-sub">Ngôn ngữ bản in</div>
           ${seg('lang', [['vi', 'Tiếng Việt'], ['en', 'English']])}
           <div class="ps-sub">Nhập / xuất dữ liệu</div>
           ${seg('io', [['file', 'Tệp (MÃ.INP / MÃ.OUT)'], ['std', 'stdin / stdout']])}
           <p class="po-hint">Chỉ đổi các chữ mặc định của công cụ (Tổng quan đề thi, “Đề thi gồm … trang, … bài”, dòng “dữ liệu vào lấy từ tệp …”, tiêu đề mục, số trang…). Nội dung bạn tự soạn không bị dịch. Chọn <b>stdin / stdout</b> để đề ghi “đọc từ bàn phím / ghi ra màn hình” thay vì tên tệp.</p>
+          <div class="ps-override-fields" style="${c.enabled ? '' : 'opacity:.48;pointer-events:none;'}transition:opacity .15s;">
           <div class="ps-row">
             <label class="ps-f"><span>Khổ giấy</span><select data-k="paper">${['A4', 'A5', 'A3', 'Letter', 'Legal'].map(v => opt(v, v, c.paper)).join('')}</select></label>
             <label class="ps-f"><span>Hướng giấy</span><select data-k="orient">${opt('portrait', 'Dọc', c.orient)}${opt('landscape', 'Ngang', c.orient)}</select></label>
@@ -11713,6 +11743,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             <input type="range" class="hline" min="50" max="150" step="1" data-k="scaleRange" value="${c.scale}">
             <label><input type="number" min="30" max="200" step="1" data-k="scale" value="${c.scale}"><em>%</em></label>
           </div>
+          </div>
           <div class="ps-actions"><button type="button" data-act="psreset">↺ Khôi phục mặc định của loại này</button></div>
         </div>`;
       }
@@ -11720,6 +11751,13 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         const form = root.querySelector('.ps-form[data-mode="' + mode + '"]');
         if (!form) return;
         const q = k => form.querySelector('[data-k="' + k + '"]');
+        const overrideBox = form.querySelector('.ps-override-fields');
+        const syncEnabledUI = (on) => {
+          if (overrideBox) {
+            overrideBox.style.opacity = on ? '' : '.48';
+            overrideBox.style.pointerEvents = on ? '' : 'none';
+          }
+        };
         // ngôn ngữ bản in + chế độ nhập/xuất: lưu ngay khi đổi và vẽ lại bản xem trước
         form.querySelectorAll('.po-seg').forEach(seg => {
           const key = seg.getAttribute('data-po');
@@ -11730,15 +11768,28 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           }));
         });
         const read = () => ({
+          enabled: q('enabled') ? q('enabled').checked : true,
           paper: q('paper').value, orient: q('orient').value,
           mt: q('mt').value, mb: q('mb').value, ml: q('ml').value, mr: q('mr').value, scale: q('scale').value
         });
-        const save = () => setPrintCfg(mode, read());
+        const save = () => {
+          const next = read();
+          setPrintCfg(mode, next);
+          syncEnabledUI(next.enabled);
+        };
         const fill = c => {
+          if (q('enabled')) q('enabled').checked = c.enabled !== false;
+          syncEnabledUI(c.enabled !== false);
           q('paper').value = c.paper; q('orient').value = c.orient;
           ['mt', 'mb', 'ml', 'mr', 'scale'].forEach(k => { q(k).value = c[k]; });
           q('scaleRange').value = Math.min(150, Math.max(50, c.scale)); if (window.syncHlines) window.syncHlines(form);
         };
+        if (q('enabled')) {
+          q('enabled').addEventListener('change', () => {
+            save();
+            applyPrintCfg(mode);
+          });
+        }
         form.querySelectorAll('select, input[type=number]').forEach(el => el.addEventListener('input', () => {
           if (el.getAttribute('data-k') === 'scale') q('scaleRange').value = Math.min(150, Math.max(50, parseFloat(el.value) || 100));
           save();
@@ -12124,7 +12175,9 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         const botBoxes = `@bottom-left { ${lineBg('90deg', '.56cm')} } @bottom-right { ${lineBg('270deg', '.56cm')} }
           @bottom-center { content: ${cssStr(T('page') + ' ')} counter(page) " / " counter(pages)${ftrText ? ' "\\A " ' + cssStr(ftrText) : ''}; white-space: ${ftrText ? 'pre' : 'nowrap'}; width: ${ftrText ? wFtr : 3.4}cm; font-family: var(--font-ui, 'Fira Sans','Be Vietnam Pro',sans-serif); font-size: 10.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; line-height: 1.5; color: #334155; text-align: center; vertical-align: top; padding-top: .38cm; }`;
         const pmar = `${pc.mt}mm ${pc.mr}mm ${pc.mb}mm ${pc.ml}mm`;
-        const pageCss = `@media print { @page plainexam { size: ${pc.paper} ${pc.orient}; margin: ${pmar}; ${topBoxes} ${botBoxes} } @page plainexam:first { margin: ${pmar}; ${pc.hdrFirst ? topBoxes : topNone} ${botBoxes} } }`;
+        const psize = pc.enabled ? `size: ${pc.paper} ${pc.orient}; margin: ${pmar};` : '';
+        const pzoom = pc.enabled ? `body.printing-plain #printAllContainer .plain-doc { zoom: ${(pc.scale / 100).toFixed(3)}; }` : '';
+        const pageCss = `@media print { @page plainexam { ${psize} ${topBoxes} ${botBoxes} } @page plainexam:first { ${psize} ${pc.hdrFirst ? topBoxes : topNone} ${botBoxes} } ${pzoom} }`;
         let pst = document.getElementById('plainPageStyle');
         if (!pst) { pst = document.createElement('style'); pst.id = 'plainPageStyle'; document.head.appendChild(pst); }
         pst.textContent = pageCss;
