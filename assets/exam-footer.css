@@ -1,0 +1,214 @@
+/* =====================================================================
+ * Exam End Mark ("— HẾT —" with elegant tapered lines on both sides)
+ * + Optional closing notice ("- Thí sinh không được sử dụng tài liệu.")
+ * + Date picker & Auto/Manual page count helper controls
+ * ===================================================================== */
+
+/* ---------- End-of-exam block (Visible on preview & printed PDF) ---------- */
+.ef-end-block {
+  margin-top: 2.2rem;
+  padding-top: .8rem;
+  text-align: center;
+  break-inside: avoid;
+  page-break-inside: avoid;
+  font-family: var(--font-doc, 'Source Serif 4', 'Times New Roman', serif);
+  color: #000000;
+}
+
+.ef-end-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .75rem;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+.ef-end-line::before,
+.ef-end-line::after {
+  content: "";
+  flex: 1 1 auto;
+  height: 1.5px;
+  border-radius: 999px;
+}
+
+.ef-end-line::before {
+  background: linear-gradient(90deg, transparent 0%, #94A3B8 45%, #0F172A 100%);
+}
+
+.ef-end-line::after {
+  background: linear-gradient(90deg, #0F172A 0%, #94A3B8 55%, transparent 100%);
+}
+
+.ef-end-word {
+  display: inline-flex;
+  align-items: center;
+  gap: .4rem;
+  font-weight: 800;
+  font-size: .96rem;
+  letter-spacing: .22em;
+  text-transform: uppercase;
+  color: #0F172A;
+  white-space: nowrap;
+}
+
+.ef-end-word::before,
+.ef-end-word::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  background: #0F172A;
+  transform: rotate(45deg);
+  display: inline-block;
+  opacity: .85;
+}
+
+/* Pure black & white crisp lines for plain text print mode */
+#plainPreview .ef-end-line::before,
+body.printing-plain .ef-end-line::before {
+  background: linear-gradient(90deg, transparent 0%, #475569 40%, #000000 100%);
+}
+#plainPreview .ef-end-line::after,
+body.printing-plain .ef-end-line::after {
+  background: linear-gradient(90deg, #000000 0%, #475569 60%, transparent 100%);
+}
+#plainPreview .ef-end-word,
+body.printing-plain .ef-end-word {
+  color: #000000;
+}
+#plainPreview .ef-end-word::before,
+#plainPreview .ef-end-word::after,
+body.printing-plain .ef-end-word::before,
+body.printing-plain .ef-end-word::after {
+  background: #000000;
+}
+
+.ef-end-note {
+  margin-top: .65rem;
+  font-size: .88rem;
+  line-height: 1.55;
+  font-style: italic;
+  color: #1E293B;
+  white-space: pre-line;
+  text-align: center;
+}
+
+#plainPreview .ef-end-note,
+body.printing-plain .ef-end-note {
+  color: #000000;
+}
+
+/* ---------- Screen-only controls inside Setting & Header box ---------- */
+@media screen {
+  .ef-inline-tools {
+    display: flex;
+    align-items: center;
+    gap: .35rem;
+    margin-top: .35rem;
+    flex-wrap: wrap;
+  }
+
+  .ef-mini-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .28rem;
+    height: 26px;
+    padding: 0 .55rem;
+    border-radius: 7px;
+    border: 1px solid var(--ui-border-strong, #CBD5E1);
+    background: var(--ui-surface, #FFFFFF);
+    color: var(--ui-text, #334155);
+    font-size: .7rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .14s ease;
+  }
+
+  .ef-mini-btn:hover {
+    border-color: var(--ui-accent, #2563EB);
+    background: var(--ui-accent-soft, #EFF6FF);
+    color: var(--ui-accent, #2563EB);
+  }
+
+  .ef-mini-btn.on {
+    border-color: var(--ui-accent, #2563EB);
+    background: var(--ui-accent-soft, #EFF6FF);
+    color: var(--ui-accent, #2563EB);
+  }
+
+  .ef-date-native {
+    position: relative;
+    width: 28px;
+    height: 26px;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 7px;
+    border: 1px solid var(--ui-border-strong, #CBD5E1);
+    background: var(--ui-surface, #FFFFFF);
+    color: var(--ui-text, #334155);
+    cursor: pointer;
+    font-size: .75rem;
+  }
+
+  .ef-date-native:hover {
+    border-color: var(--ui-accent, #2563EB);
+    color: var(--ui-accent, #2563EB);
+  }
+
+  .ef-date-native input[type="date"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .ef-preview-sample {
+    margin-top: .65rem;
+    padding: .75rem .9rem;
+    border-radius: 10px;
+    border: 1px dashed var(--ui-border-strong, #CBD5E1);
+    background: #FFFFFF;
+    color: #000000;
+  }
+
+  .ef-preview-sample .ef-end-block {
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .ef-note-ta {
+    width: 100%;
+    margin-top: .4rem;
+    border-radius: 9px;
+    border: 1px solid var(--ui-border-strong, #CBD5E1);
+    background: var(--ui-surface, #FFFFFF);
+    color: var(--ui-ink, #0F172A);
+    padding: .48rem .65rem;
+    font-size: .78rem;
+    line-height: 1.5;
+    resize: vertical;
+  }
+
+  .ef-note-ta:focus {
+    outline: none;
+    border-color: var(--ui-accent, #2563EB);
+    box-shadow: 0 0 0 3px var(--ui-accent-soft, rgba(37, 99, 235, .14));
+  }
+}
+
+@media print {
+  .ef-inline-tools,
+  .ef-preview-sample {
+    display: none !important;
+  }
+  .ef-end-block {
+    margin-top: 1.8rem !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+}
