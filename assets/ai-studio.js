@@ -1182,7 +1182,24 @@
           renderResult();
         };
       });
-      if (state.previewTab === 'preview') bindPreviewEdits(p);
+      if (state.previewTab === 'preview') {
+        bindPreviewEdits(p);
+        if (typeof window.renderMathInElement === 'function') {
+          elResult.querySelectorAll('.ais-pv-section').forEach((sec) => {
+            try {
+              window.renderMathInElement(sec, {
+                delimiters: [
+                  { left: '$$', right: '$$', display: true },
+                  { left: '$', right: '$', display: false },
+                ],
+                throwOnError: false,
+              });
+            } catch {
+              // ignore malformed math inside preview
+            }
+          });
+        }
+      }
 
       const pushTextBtn = elResult.querySelector('#aisPushText');
       if (pushTextBtn) {

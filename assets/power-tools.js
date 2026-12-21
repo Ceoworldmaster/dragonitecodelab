@@ -1,0 +1,564 @@
+/* =====================================================================
+ * Power Tools Suite for Trình soạn đề thi Tin học
+ * Includes:
+ *   1. Exam Linter ("Kiểm tra nhanh lỗi đề thi")
+ *   2. Ctrl+K Global Command Palette & Problem Search
+ *   3. Exam-level Undo / Redo (Ctrl+Z / Ctrl+Y outside text inputs)
+ *   4. Orphan "— HẾT —" page-break warning badge
+ *   5. Lite / Projector Mode toggle (disables heavy animations/cursor)
+ *   6. Copy problem metadata for Sinh Test
+ *   7. 7-day Auto-backup reminder toast
+ * ===================================================================== */
+(function () {
+  'use strict';
+
+  const LITE_KEY = 'printpdf_lite_mode_v1';
+  const BACKUP_AT_KEY = 'printpdf_last_backup_at';
+  const BACKUP_REMIND_MS = 7 * 24 * 60 * 60 * 1000;
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function normVi(s) {
+    return String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .toLowerCase();
+  }
+
+  function getBridgeState() {
+    try {
+      const b = window.__aiStudioBridge;
+      return b && b.getCurrentState ? b.getCurrentState() : null;
+    } catch {
+      return null;
+    }
+  }
+
+  // ---------- 1. Lite / Projector Mode ----------
+  function isLiteMode() {
+    try { return localStorage.getItem(LITE_KEY) === '1'; } catch { return false; }
+  }
+
+  function applyLiteMode(on) {
+    document.body.classList.toggle('ui-lite-mode', !!on);
+    try { localStorage.setItem(LITE_KEY, on ? '1' : '0'); } catch {}
+    const btn = document.getElementById('ptLiteBtn');
+    if (btn) {
+      btn.classList.toggle('on', !!on);
+      btn.innerHTML = on ? '<span>⚡ Nhẹ</span>' : '<span>✨ FX</span>';
+      btn.title = on ? 'Đang bật chế độ nhẹ (tắt nền động & con trỏ Pokémon)' : 'Bật chế độ nhẹ cho máy yếu / máy chiếu';
+    }
+  }
+
+  // ---------- 2. Exam Linter ----------
+  function countUnmatchedDollar(text) {
+    if (!text) return 0;
+    // Strip escaped \$ and code fences ```...```
+    const cleaned = String(text)
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/\\\$/g, '')
+      .replace(/\$\$/g, '');
+    const m = cleaned.match(/\$/g);
+    return m ? m.length % 2 : 0;
+  }
+
+  function runExamLinter() {
+    const st = getBridgeState();
+    const val = (id) => {
+      const el = document.getElementById(id);
+      return el ? String(el.value || '').trim() : '';
+    };
+    const meta = (st && st.meta) || {};
+    const body = (st && st.body) || {};
+    const subs = (st && Array.isArray(st.sub) ? st.sub : []);
+    const ios = (st && Array.isArray(st.io) ? st.io : []);
+
+    const title = meta['f-title'] || val('f-title');
+    const file = meta['f-file'] || val('f-file');
+    const code = meta['f-code'] || val('f-code');
+    const time = meta['f-time'] || val('f-time');
+    const mem = meta['f-mem'] || val('f-mem');
+
+    const issues = [];
+    const add = (level, msg, targetId, detail) => issues.push({ level, msg, targetId, detail: detail || '' });
+
+    if (!title) add('err', 'Thiêu tiêu đề bài', 'f-title', 'Hãy nhập tên bài thi.');
+    else add('ok', `Tiêu đề: ${title}`, 'f-title');
+
+    if (!code) add('warn', 'Thiếu mã bài (code)', 'f-code', 'Nên điền mã bài viết hoa, vd: WAVEDASH.');
+    if (!file) add('warn', 'Thiếu tên file dữ liệu (.INP/.OUT)', 'f-file', 'Vd: BAI1.* hoặc BAI1.INP / BAI1.OUT.');
+    if (!time) add('warn', 'Thiếu giới hạn thời gian', 'f-time', 'Vd: 1 giây / test.');
+    if (!mem) add('warn', 'Thiếu giới hạn bộ nhớ', 'f-mem', 'Vd: 256 MB.');
+
+    const fieldsToCheck = [
+      ['Mô tả', 'f-desc', body['f-desc'] || val('f-desc')],
+      ['Yêu cầu', 'f-requirement', body['f-requirement'] || val('f-requirement')],
+      ['Định dạng Input', 'f-input-req', body['f-input-req'] || val('f-input-req')],
+      ['Định dạng Output', 'f-output-req', body['f-output-req'] || val('f-output-req')],
+      ['Ràng buộc chung', 'f-gcons', body['f-gcons'] || val('f-gcons')],
+      ['Ghi chú', 'f-note', (st && st.note && st.note['f-note']) || val('f-note')],
+    ];
+
+    fieldsToCheck.forEach(([label, id, txt]) => {
+      if (countUnmatchedDollar(txt)) {
+        add('err', `Dấu $ bị lẻ ở "${label}"`, id, 'Có thể bạn quên đóng công thức LaTeX $...$');
+      }
+    });
+
+    if (!(body['f-desc'] || val('f-desc')) && !(body['f-requirement'] || val('f-requirement'))) {
+      add('warn', 'Cả Mô tả và Yêu cầu đều đang trống', 'f-desc');
+    }
+
+    // Subtask check
+    if (subs.length) {
+      let sum = 0;
+      let numericCount = 0;
+      let badMath = false;
+      subs.forEach((s) => {
+        if (countUnmatchedDollar(s.cond) || countUnmatchedDollar(s.desc)) badMath = true;
+        const pct = String(s.desc || '').match(/(\d+(?:[.,]\d+)?)\s*%/);
+        if (pct) {
+          sum += parseFloat(pct[1].replace(',', '.'));
+          numericCount++;
+        }
+      });
+      if (badMath) add('err', 'Dấu $ bị lẻ trong phần Subtask', null, 'Kiểm tra lại công thức ràng buộc subtask.');
+      if (numericCount === subs.length && numericCount > 0) {
+        if (Math.abs(sum - 100) > 0.01) {
+          add('warn', `Tổng % các subtask là ${sum}% (khác 100%)`, null, 'Hãy kiểm tra lại phân bổ điểm.');
+        } else {
+          add('ok', `Tổng điểm ${subs.length} subtask = 100%`, null);
+        }
+      }
+    }
+
+    // Sample test check
+    const validIO = ios.filter((t) => String(t.input || '').trim() || String(t.output || '').trim());
+    if (!validIO.length) {
+      add('warn', 'Chưa có test mẫu nào', null, 'Nên thêm ít nhất 1 cặp Input / Output mẫu.');
+    } else {
+      const half = validIO.filter((t) => !String(t.input || '').trim() || !String(t.output || '').trim());
+      if (half.length) {
+        add('warn', `Có ${half.length} test mẫu thiếu Input hoặc Output`, null);
+      } else {
+        add('ok', `Có ${validIO.length} test mẫu đầy đủ`, null);
+      }
+    }
+
+    return issues;
+  }
+
+  // ---------- 3. Shared Modal Helper ----------
+  function ensureBackdrop() {
+    let bd = document.getElementById('ptBackdrop');
+    if (bd) return bd;
+    bd = document.createElement('div');
+    bd.id = 'ptBackdrop';
+    bd.className = 'pt-backdrop no-print';
+    bd.innerHTML = '<div class="pt-modal" id="ptModal" role="dialog" aria-modal="true"></div>';
+    document.body.appendChild(bd);
+    bd.addEventListener('click', (e) => {
+      if (e.target === bd) closeModal();
+    });
+    return bd;
+  }
+
+  function closeModal() {
+    const bd = document.getElementById('ptBackdrop');
+    if (bd) bd.classList.remove('open');
+  }
+
+  function openLinterModal() {
+    const bd = ensureBackdrop();
+    const modal = bd.querySelector('#ptModal');
+    const issues = runExamLinter();
+    const errs = issues.filter((x) => x.level === 'err').length;
+    const warns = issues.filter((x) => x.level === 'warn').length;
+
+    modal.innerHTML = `
+      <div class="pt-head">
+        <span>🩺 Kiểm tra nhanh lỗi đề thi (${errs} lỗi · ${warns} cảnh báo)</span>
+        <button type="button" class="pt-close" id="ptCloseBtn" aria-label="Đóng">✕</button>
+      </div>
+      <div class="pt-list">
+        ${issues
+          .map((it) => {
+            const label = it.level === 'err' ? 'LỖI' : it.level === 'warn' ? 'CHÚ Ý' : 'ỔN';
+            return `
+              <button type="button" class="pt-item" data-jump="${esc(it.targetId || '')}">
+                <div style="min-width:0">
+                  <div style="font-weight:700">${esc(it.msg)}</div>
+                  ${it.detail ? `<div style="font-size:.72rem;opacity:.75;margin-top:2px">${esc(it.detail)}</div>` : ''}
+                </div>
+                <span class="pt-badge ${it.level}">${label}</span>
+              </button>
+            `;
+          })
+          .join('')}
+      </div>
+      <div class="pt-foot">
+        <span>Bấm vào dòng có lỗi để nhảy tới ô nhập tương ứng</span>
+        <button type="button" class="pt-top-btn" id="ptCopySinhtest">📋 Copy thông số Sinh Test</button>
+      </div>
+    `;
+
+    modal.querySelector('#ptCloseBtn').onclick = closeModal;
+    modal.querySelector('#ptCopySinhtest').onclick = copySinhtestMeta;
+    modal.querySelectorAll('[data-jump]').forEach((btn) => {
+      btn.onclick = () => {
+        const id = btn.dataset.jump;
+        if (!id) return;
+        const target = document.getElementById(id);
+        closeModal();
+        if (target) {
+          target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setTimeout(() => target.focus(), 200);
+        }
+      };
+    });
+
+    bd.classList.add('open');
+  }
+
+  // ---------- 4. Copy Problem Metadata for Sinh Test ----------
+  async function copySinhtestMeta() {
+    const st = getBridgeState();
+    const meta = (st && st.meta) || {};
+    const title = meta['f-title'] || (document.getElementById('f-title') || {}).value || '';
+    const code = meta['f-code'] || (document.getElementById('f-code') || {}).value || '';
+    const file = meta['f-file'] || (document.getElementById('f-file') || {}).value || '';
+    const time = meta['f-time'] || (document.getElementById('f-time') || {}).value || '';
+    const mem = meta['f-mem'] || (document.getElementById('f-mem') || {}).value || '';
+    const summary = `Bài: ${title || '(chưa tên)'} | Mã: ${code || '—'} | File: ${file || '—'} | TL: ${time || '—'} | ML: ${mem || '—'}`;
+    try {
+      await navigator.clipboard.writeText(summary);
+      showMiniToast(`Đã copy thông số Sinh Test: ${esc(code || title || 'OK')}`);
+    } catch {
+      alert(summary);
+    }
+  }
+
+  function showMiniToast(msg) {
+    let t = document.getElementById('ptToast');
+    if (!t) {
+      t = document.createElement('div');
+      t.id = 'ptToast';
+      t.className = 'no-print';
+      t.style.cssText = 'position:fixed;right:20px;bottom:84px;z-index:130;background:#0F172A;color:#F8FAFC;padding:.55rem .9rem;border-radius:10px;font-size:.78rem;font-weight:600;box-shadow:0 12px 28px -8px rgba(15,23,42,.5);max-width:340px';
+      document.body.appendChild(t);
+    }
+    t.innerHTML = msg;
+    t.style.opacity = '1';
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => { t.style.opacity = '0'; }, 2800);
+  }
+
+  // ---------- 5. Exam-level Undo / Redo Stack ----------
+  const undoStack = [];
+  const redoStack = [];
+  let lastSnapStr = '';
+  const MAX_SNAPS = 25;
+
+  function captureSnapshot() {
+    const st = getBridgeState();
+    if (!st) return;
+    const str = JSON.stringify(st);
+    if (str === lastSnapStr) return;
+    if (lastSnapStr) {
+      undoStack.push(lastSnapStr);
+      if (undoStack.length > MAX_SNAPS) undoStack.shift();
+      redoStack.length = 0;
+    }
+    lastSnapStr = str;
+  }
+
+  function applySnapshot(str, label) {
+    const b = window.__aiStudioBridge;
+    if (!b || !b.applyToCurrent) return;
+    try {
+      const obj = JSON.parse(str);
+      lastSnapStr = str;
+      b.applyToCurrent(obj, (obj.meta && obj.meta['f-title']) || 'Bài đang mở');
+      showMiniToast(label);
+    } catch {
+      // ignore
+    }
+  }
+
+  function doUndo() {
+    if (!undoStack.length) {
+      showMiniToast('Không còn bước để hoàn tác (Undo).');
+      return;
+    }
+    if (lastSnapStr) redoStack.push(lastSnapStr);
+    applySnapshot(undoStack.pop(), '↩ Đã hoàn tác đề thi (Undo)');
+  }
+
+  function doRedo() {
+    if (!redoStack.length) {
+      showMiniToast('Không còn bước để làm lại (Redo).');
+      return;
+    }
+    if (lastSnapStr) undoStack.push(lastSnapStr);
+    applySnapshot(redoStack.pop(), '↪ Đã làm lại đề thi (Redo)');
+  }
+
+  // ---------- 6. Ctrl+K Command Palette & Global Search ----------
+  function gatherProblems() {
+    const out = [];
+    // Harvest clickable problem items in the sidebar/library list
+    document.querySelectorAll('#dirList [data-fi][data-pi], #fileList [data-pi], .prob-item, .file-item').forEach((el) => {
+      const text = (el.textContent || '').trim().replace(/\s+/g, ' ');
+      if (!text || text.length > 140) return;
+      out.push({ label: text, el });
+    });
+    return out;
+  }
+
+  function openPaletteModal() {
+    const bd = ensureBackdrop();
+    const modal = bd.querySelector('#ptModal');
+
+    const actions = [
+      { id: 'lint', label: '🩺 Kiểm tra nhanh lỗi đề thi (Exam Linter)', run: () => openLinterModal() },
+      { id: 'undo', label: '↩ Hoàn tác đề thi (Undo)', run: () => { closeModal(); doUndo(); } },
+      { id: 'redo', label: '↪ Làm lại đề thi (Redo)', run: () => { closeModal(); doRedo(); } },
+      { id: 'ai', label: '✨ Mở khung AI Studio', run: () => { closeModal(); const fab = document.getElementById('aisFab'); if (fab) fab.click(); } },
+      { id: 'st', label: '🧪 Mở Phòng Sinh Test', run: () => { closeModal(); const b = document.getElementById('btnOpenSinhtest'); if (b) b.click(); } },
+      { id: 'copy', label: '📋 Copy thông số đề cho Sinh Test', run: () => { closeModal(); copySinhtestMeta(); } },
+      { id: 'bk', label: '⬇ Sao lưu toàn bộ dữ liệu (.json)', run: () => { closeModal(); const b = document.getElementById('sgBackupBtn'); if (b) b.click(); } },
+      { id: 'lite', label: isLiteMode() ? '✨ Bật lại hiệu ứng Pokémon' : '⚡ Bật chế độ nhẹ (tắt nền/con trỏ Pokémon)', run: () => { closeModal(); applyLiteMode(!isLiteMode()); } },
+    ];
+    const probs = gatherProblems();
+
+    modal.innerHTML = `
+      <div class="pt-head">
+        <span>⌘ Tìm nhanh &amp; Lệnh (Ctrl+K)</span>
+        <button type="button" class="pt-close" id="ptCloseBtn" aria-label="Đóng">✕</button>
+      </div>
+      <div class="pt-search-wrap">
+        <input type="search" class="pt-search" id="ptSearch" placeholder="Gõ tên bài, lệnh, kiểm tra lỗi, sao lưu…">
+      </div>
+      <div class="pt-list" id="ptPaletteList"></div>
+      <div class="pt-foot">
+        <span>↑ ↓ để chọn · Enter để chạy · Esc để đóng</span>
+        <span>${probs.length ? `${probs.length} bài` : 'Tất cả lệnh nhanh'}</span>
+      </div>
+    `;
+
+    const inp = modal.querySelector('#ptSearch');
+    const listEl = modal.querySelector('#ptPaletteList');
+    modal.querySelector('#ptCloseBtn').onclick = closeModal;
+
+    let visibleItems = [];
+    let activeIdx = 0;
+
+    function renderList() {
+      const q = normVi(inp.value.trim());
+      const aMatch = actions.filter((a) => !q || normVi(a.label).includes(q));
+      const pMatch = probs.filter((p) => !q || normVi(p.label).includes(q)).slice(0, 12);
+
+      visibleItems = [];
+      let html = '';
+      if (aMatch.length) {
+        html += '<div class="pt-sec-lbl">Lệnh nhanh</div>';
+        aMatch.forEach((a) => {
+          const i = visibleItems.length;
+          visibleItems.push({ kind: 'act', item: a });
+          html += `<button type="button" class="pt-item ${i === activeIdx ? 'active' : ''}" data-idx="${i}"><span>${esc(a.label)}</span></button>`;
+        });
+      }
+      if (pMatch.length) {
+        html += '<div class="pt-sec-lbl">Bài thi trong kho</div>';
+        pMatch.forEach((p) => {
+          const i = visibleItems.length;
+          visibleItems.push({ kind: 'prob', item: p });
+          html += `<button type="button" class="pt-item ${i === activeIdx ? 'active' : ''}" data-idx="${i}"><span>📄 ${esc(p.label)}</span><span class="pt-badge ok">Mở</span></button>`;
+        });
+      }
+      if (!visibleItems.length) {
+        html = '<div style="padding:1rem;text-align:center;font-size:.8rem;color:#64748B">Không tìm thấy kết quả phù hợp.</div>';
+      }
+      listEl.innerHTML = html;
+      listEl.querySelectorAll('[data-idx]').forEach((btn) => {
+        btn.onclick = () => runEntry(+btn.dataset.idx);
+      });
+    }
+
+    function runEntry(idx) {
+      const entry = visibleItems[idx];
+      if (!entry) return;
+      if (entry.kind === 'act') entry.item.run();
+      else {
+        closeModal();
+        entry.item.el.click();
+      }
+    }
+
+    inp.addEventListener('input', () => { activeIdx = 0; renderList(); });
+    inp.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        activeIdx = Math.min(Math.max(0, visibleItems.length - 1), activeIdx + 1);
+        renderList();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        activeIdx = Math.max(0, activeIdx - 1);
+        renderList();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        runEntry(activeIdx);
+      }
+    });
+
+    renderList();
+    bd.classList.add('open');
+    setTimeout(() => inp.focus(), 40);
+  }
+
+  // ---------- 7. Orphan "— HẾT —" Page-Break Warning ----------
+  function checkOrphanFooter() {
+    const badge = document.getElementById('v2Pages');
+    if (!badge || !badge.parentElement) return;
+
+    let pill = document.getElementById('ptOrphanPill');
+    const sheet = document.getElementById('printSheet');
+    const endMark = document.getElementById('efEndSingle');
+    const pagesText = (badge.textContent || '').match(/\d+/);
+    const pages = pagesText ? parseInt(pagesText[0], 10) : 1;
+
+    let isOrphan = false;
+    if (sheet && endMark && pages > 1) {
+      // Approximate A4 height at 96 DPI (~1122px)
+      const h = sheet.scrollHeight || 0;
+      const rem = h % 1122;
+      if (rem > 0 && rem < 115) isOrphan = true;
+    }
+
+    if (isOrphan) {
+      if (!pill) {
+        pill = document.createElement('span');
+        pill.id = 'ptOrphanPill';
+        pill.className = 'pt-orphan-pill no-print';
+        pill.textContent = '⚠ — HẾT — có thể rớt lẻ';
+        pill.title = 'Dòng cuối đề (— HẾT —) có thể bị đẩy lẻ sang đầu trang cuối. Hãy giảm nhẹ cỡ chữ hoặc lề trên/dưới.';
+        badge.after(pill);
+      }
+    } else if (pill) {
+      pill.remove();
+    }
+  }
+
+  // ---------- 8. 7-day Auto-Backup Reminder ----------
+  function checkBackupReminder() {
+    try {
+      if (sessionStorage.getItem('pt_bk_reminded') === '1') return;
+      const hasData = localStorage.length > 2;
+      if (!hasData) return;
+      const last = Number(localStorage.getItem(BACKUP_AT_KEY) || 0);
+      if (Date.now() - last < BACKUP_REMIND_MS) return;
+
+      sessionStorage.setItem('pt_bk_reminded', '1');
+      const toast = document.createElement('div');
+      toast.className = 'no-print';
+      toast.style.cssText = 'position:fixed;left:18px;bottom:18px;z-index:92;max-width:350px;background:#EFF6FF;color:#1E3A8A;border:1px solid #BFDBFE;border-radius:12px;padding:.65rem .9rem;font-size:.77rem;line-height:1.45;box-shadow:0 12px 28px -10px rgba(37,99,235,.32);display:flex;align-items:center;gap:.6rem';
+      toast.innerHTML =
+        '<span style="flex:1">Đã hơn 7 ngày bạn chưa sao lưu kho đề thi. Lưu 1 bản JSON dự phòng nhé?</span>' +
+        '<button type="button" id="ptBkNow" style="background:#2563EB;color:#fff;border:0;border-radius:8px;padding:.3rem .6rem;font-size:.72rem;font-weight:700;cursor:pointer;white-space:nowrap">Sao lưu</button>' +
+        '<button type="button" id="ptBkDismiss" style="background:none;border:0;color:inherit;font-weight:800;cursor:pointer">✕</button>';
+      document.body.appendChild(toast);
+      toast.querySelector('#ptBkNow').onclick = () => {
+        const btn = document.getElementById('sgBackupBtn');
+        if (btn) btn.click();
+        toast.remove();
+      };
+      toast.querySelector('#ptBkDismiss').onclick = () => toast.remove();
+    } catch {
+      // ignore
+    }
+  }
+
+  // ---------- Mount Topbar Quick Buttons ----------
+  function mountTopbarButtons() {
+    const anchor = document.getElementById('btnOpenSinhtest') || document.getElementById('btnStartTour') || document.getElementById('btnThemeToggle');
+    if (!anchor || !anchor.parentElement) return;
+
+    if (!document.getElementById('ptSearchBtn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'ptSearchBtn';
+      btn.className = 'pt-top-btn';
+      btn.title = 'Tìm nhanh & Lệnh (Ctrl+K)';
+      btn.innerHTML = '<span>⌘</span><span class="pt-kbd">Ctrl+K</span>';
+      btn.onclick = openPaletteModal;
+      anchor.parentElement.insertBefore(btn, anchor);
+    }
+
+    if (!document.getElementById('ptLintBtn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'ptLintBtn';
+      btn.className = 'pt-top-btn';
+      btn.title = 'Kiểm tra nhanh lỗi đề thi trước khi in';
+      btn.innerHTML = '<span>🩺 Kiểm lỗi</span>';
+      btn.onclick = openLinterModal;
+      anchor.parentElement.insertBefore(btn, anchor);
+    }
+
+    if (!document.getElementById('ptLiteBtn')) {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.id = 'ptLiteBtn';
+      btn.className = 'pt-top-btn';
+      btn.onclick = () => applyLiteMode(!isLiteMode());
+      anchor.parentElement.insertBefore(btn, anchor);
+      applyLiteMode(isLiteMode());
+    }
+  }
+
+  function boot() {
+    applyLiteMode(isLiteMode());
+    mountTopbarButtons();
+    setTimeout(mountTopbarButtons, 350);
+    setTimeout(captureSnapshot, 600);
+    setInterval(captureSnapshot, 3500);
+    setTimeout(checkOrphanFooter, 700);
+    setInterval(checkOrphanFooter, 2500);
+    setTimeout(checkBackupReminder, 2500);
+
+    document.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        openPaletteModal();
+        return;
+      }
+      if (e.key === 'Escape') {
+        closeModal();
+        return;
+      }
+      const tag = (e.target && e.target.tagName || '').toLowerCase();
+      const editingText = tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable);
+      if (!editingText && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey) {
+        e.preventDefault();
+        doUndo();
+      } else if (!editingText && (e.ctrlKey || e.metaKey) && (e.key.toLowerCase() === 'y' || (e.shiftKey && e.key.toLowerCase() === 'z'))) {
+        e.preventDefault();
+        doRedo();
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 160));
+  } else {
+    setTimeout(boot, 160);
+  }
+})();

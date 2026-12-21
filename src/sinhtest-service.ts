@@ -20,6 +20,9 @@ const INTERNAL_PORT = Number(process.env.SINHTEST_PORT) || 9999;
 const INTERNAL_TOKEN = crypto.randomBytes(16).toString('hex');
 const INTERNAL_ORIGIN = `http://127.0.0.1:${INTERNAL_PORT}`;
 
+const MAX_CONCURRENT_ADDS = Math.max(1, Number(process.env.SINHTEST_MAX_CONCURRENT) || 2);
+let activeAddJobs = 0;
+
 let pyProc: ChildProcess | null = null;
 let startPromise: Promise<void> | null = null;
 
@@ -191,6 +194,15 @@ export function mountSinhtestRoutes(app: Express) {
       return;
     }
 
+    if (action === 'add' && activeAddJobs >= MAX_CONCURRENT_ADDS) {
+      res
+        .status(429)
+        .type('text/plain; charset=utf-8')
+        .send(`Máy chủ đang xử lý tối đa ${MAX_CONCURRENT_ADDS} yêu cầu sinh test cùng lúc để bảo vệ RAM. Vui lòng thử lại sau vài giây.`);
+      return;
+    }
+
+    if (action === 'add') activeAddJobs += 1;
     try {
       await ensureWorkerRunning();
       const sidHeader = String(req.headers['x-session'] || req.body?.sid || '').trim();
@@ -219,6 +231,8 @@ export function mountSinhtestRoutes(app: Express) {
         .status(502)
         .type('text/plain; charset=utf-8')
         .send(err instanceof Error ? err.message : 'Lỗi kết nối dịch vụ sinh test.');
+    } finally {
+      if (action === 'add') activeAddJobs = Math.max(0, activeAddJobs - 1);
     }
   });
 }

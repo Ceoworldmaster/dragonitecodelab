@@ -597,7 +597,7 @@
       }
 
       const base = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
-      const targetUrl = (base || '') + '/sinhtest';
+      const targetUrl = (base || '') + '/sinhtest' + (window.location.search || '');
       const healthUrl = (base || '') + '/api/health';
 
       const directBtn = document.getElementById('directBtn');

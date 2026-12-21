@@ -283,7 +283,13 @@
       '<span>Sinh test</span>';
     btn.addEventListener('click', () => {
       const base = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
-      const url = base ? 'sinhtest-loading.html' : '/sinhtest';
+      const qs = new URLSearchParams();
+      const code = (document.getElementById('f-code') || {}).value || '';
+      const file = (document.getElementById('f-file') || {}).value || '';
+      if (code.trim()) qs.set('code', code.trim());
+      if (file.trim()) qs.set('file', file.trim());
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      const url = base ? `sinhtest-loading.html${suffix}` : `/sinhtest${suffix}`;
       window.open(url, '_blank', 'noopener');
     });
     anchor.parentElement.insertBefore(btn, anchor);

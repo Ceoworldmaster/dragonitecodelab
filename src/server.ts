@@ -33,7 +33,88 @@ const MAX_TOTAL_BYTES = MAX_TOTAL_SIZE_MB * 1024 * 1024;
 
 const app = express();
 app.disable('x-powered-by');
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '2mb' }));
+
+// ---------- Security headers cơ bản ----------
+app.use((_req: Request, res: Response, next: NextFunction) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
+
+// ---------- Sliding-window Rate Limiter (không cần thêm thư viện) ----------
+const MAX_PROMPT_CHARS = Math.max(1000, Number(process.env.MAX_PROMPT_CHARS) || 50000);
+const AI_RATE_LIMIT_PER_MIN = Math.max(1, Number(process.env.AI_RATE_LIMIT_PER_MIN) || 12);
+const SINHTEST_ADD_LIMIT_PER_MIN = Math.max(1, Number(process.env.SINHTEST_RATE_LIMIT_PER_MIN) || 15);
+
+function getClientIp(req: Request): string {
+  const fwd = req.headers['x-forwarded-for'];
+  if (typeof fwd === 'string' && fwd.trim()) {
+    return fwd.split(',')[0].trim();
+  }
+  return req.ip || req.socket.remoteAddress || 'unknown';
+}
+
+function createRateLimiter(opts: { windowMs: number; max: number; code: string; message: string }) {
+  const hits = new Map<string, number[]>();
+  const cleanup = setInterval(() => {
+    const cutoff = Date.now() - opts.windowMs;
+    for (const [ip, list] of hits.entries()) {
+      const kept = list.filter((t) => t > cutoff);
+      if (kept.length === 0) hits.delete(ip);
+      else hits.set(ip, kept);
+    }
+  }, opts.windowMs);
+  if (typeof cleanup.unref === 'function') cleanup.unref();
+
+  return (req: Request, res: Response, next: NextFunction) => {
+    if (req.method === 'OPTIONS') {
+      next();
+      return;
+    }
+    const ip = getClientIp(req);
+    const now = Date.now();
+    const cutoff = now - opts.windowMs;
+    const list = (hits.get(ip) || []).filter((t) => t > cutoff);
+    if (list.length >= opts.max) {
+      const retrySec = Math.max(1, Math.ceil((list[0] + opts.windowMs - now) / 1000));
+      res.setHeader('Retry-After', String(retrySec));
+      res.status(429).json({
+        ok: false,
+        code: opts.code,
+        error: `${opts.message} Vui lòng thử lại sau ${retrySec} giây.`,
+      } satisfies CompileErrorResponse);
+      return;
+    }
+    list.push(now);
+    hits.set(ip, list);
+    next();
+  };
+}
+
+const aiRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: AI_RATE_LIMIT_PER_MIN,
+  code: 'RATE_LIMITED',
+  message: `Bạn đã gửi quá ${AI_RATE_LIMIT_PER_MIN} yêu cầu biên dịch AI trong 1 phút.`,
+});
+
+const sinhtestAddLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: SINHTEST_ADD_LIMIT_PER_MIN,
+  code: 'SINHTEST_RATE_LIMITED',
+  message: `Bạn đã gửi quá ${SINHTEST_ADD_LIMIT_PER_MIN} yêu cầu sinh test trong 1 phút.`,
+});
+
+const sinhtestGeneralLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: 120,
+  code: 'SINHTEST_RATE_LIMITED',
+  message: 'Quá nhiều yêu cầu tới Phòng Sinh Test trong 1 phút.',
+});
 
 // ---------- CORS cho mô hình tách Frontend (Vercel/Netlify) + Backend (Render/Railway) ----------
 const ALLOWED_ORIGINS = (process.env.ALLOWED_ORIGINS || '')
@@ -55,7 +136,8 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   }
 
   if (req.method === 'OPTIONS') {
-    res.status(isAllowed || !ALLOWED_ORIGINS.length ? 204 : 403).end();
+    const ok = !ALLOWED_ORIGINS.length || Boolean(isAllowed);
+    res.status(ok ? 204 : 403).end();
     return;
   }
   next();
@@ -141,6 +223,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
 // ---------- API Biên dịch đa phương thức -> JSON cấu trúc web ----------
 app.post(
   '/api/compile-post',
+  aiRateLimiter,
   (req: Request, res: Response, next: NextFunction) => {
     upload.array('files', MAX_FILES)(req, res, (err: unknown) => {
       if (!err) return next();
@@ -186,6 +269,14 @@ app.post(
     }
 
     const prompt = typeof req.body?.prompt === 'string' ? req.body.prompt.trim() : '';
+    if (prompt.length > MAX_PROMPT_CHARS) {
+      return sendError(
+        res,
+        400,
+        'PROMPT_TOO_LONG',
+        `Nội dung nhập quá dài (${prompt.length} ký tự). Giới hạn tối đa là ${MAX_PROMPT_CHARS} ký tự.`,
+      );
+    }
     if (!prompt && files.length === 0) {
       return sendError(
         res,
@@ -231,13 +322,36 @@ app.post(
 );
 
 // ---------- API Phòng Sinh Test (Python + Linux g++ qua sinhtest.py) ----------
+app.post('/api/sinhtest/add', sinhtestAddLimiter);
+app.use('/api/sinhtest', sinhtestGeneralLimiter);
 mountSinhtestRoutes(app);
 
-// ---------- Chặn truy cập tệp nhạy cảm / mã nguồn server ----------
-const BLOCKED_PREFIXES = ['/src/', '/dist/', '/node_modules/', '/.env', '/.git', '/package', '/tsconfig', '/sinhtest.py', '/dockerfile'];
+// ---------- Chặn truy cập tệp nhạy cảm / mã nguồn server / rác test ----------
+const BLOCKED_PREFIXES = [
+  '/src/',
+  '/dist/',
+  '/node_modules/',
+  '/api/',
+  '/scripts/',
+  '/.env',
+  '/.git',
+  '/.vscode/',
+  '/.vercel/',
+  '/package',
+  '/tsconfig',
+  '/sinhtest.py',
+  '/dockerfile',
+  '/render.yaml',
+  '/vercel.json',
+  '/skill.md',
+];
+const BLOCKED_EXTS = ['.inp', '.out', '.ts', '.py', '.md', '.yaml', '.yml', '.map', '.log'];
 app.use((req: Request, res: Response, next: NextFunction) => {
   const lower = req.path.toLowerCase();
-  if (BLOCKED_PREFIXES.some((p) => lower === p || lower.startsWith(p))) {
+  if (
+    BLOCKED_PREFIXES.some((p) => lower === p || lower.startsWith(p)) ||
+    BLOCKED_EXTS.some((ext) => lower.endsWith(ext))
+  ) {
     res.status(404).end();
     return;
   }
