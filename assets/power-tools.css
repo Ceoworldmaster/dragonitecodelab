@@ -396,6 +396,275 @@
     border-top-color: rgba(148, 163, 184, .18);
   }
 
+  #colorMultiPreview {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+    width: 100%;
+  }
+  #colorMultiPreview .pt-cm-page {
+    position: relative;
+    border-radius: 10px;
+    box-shadow: 0 12px 28px -14px rgba(15, 23, 42, .24);
+  }
+  #colorMultiPreview .pt-cm-page > .print-sheet,
+  #colorMultiPreview .pt-cm-page > div {
+    margin: 0 auto;
+  }
+
+  /* ---------- Canva-style Slide Grid Organizer Modal ---------- */
+  .pt-grid-modal {
+    width: min(1080px, 95vw);
+    max-height: 88vh;
+  }
+  .pt-grid-folders {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .6rem 1rem;
+    border-bottom: 1px solid #E2E8F0;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+  html[data-theme="dark"] .pt-grid-folders {
+    border-bottom-color: rgba(148, 163, 184, .18);
+  }
+  .pt-gfolder {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    padding: .42rem .78rem;
+    border-radius: 10px;
+    border: 1.5px solid #CBD5E1;
+    background: #F8FAFC;
+    color: #334155;
+    font-size: .78rem;
+    font-weight: 700;
+    cursor: grab;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: all .14s ease;
+  }
+  .pt-gfolder.active {
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
+  }
+  .pt-gfolder.drag-over {
+    border-color: #F59E0B;
+    box-shadow: 0 0 0 3px rgba(245, 158, 11, .35);
+  }
+  html[data-theme="dark"] .pt-gfolder {
+    background: #1E293B;
+    border-color: rgba(148, 163, 184, .28);
+    color: #E2E8F0;
+  }
+  html[data-theme="dark"] .pt-gfolder.active {
+    background: #3B82F6;
+    border-color: #3B82F6;
+    color: #FFFFFF;
+  }
+  .pt-grid-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: 1rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    gap: .9rem;
+    align-content: start;
+  }
+  .pt-slide {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    aspect-ratio: 1 / 1.05;
+    border-radius: 14px;
+    border: 1.5px solid #CBD5E1;
+    background: #FFFFFF;
+    color: #0F172A;
+    padding: .75rem;
+    cursor: grab;
+    box-shadow: 0 6px 18px -10px rgba(15, 23, 42, .18);
+    transition: transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+    overflow: hidden;
+    user-select: none;
+  }
+  .pt-slide::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 4px;
+    background: linear-gradient(90deg, #3B82F6, #6366F1);
+  }
+  .pt-slide:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 24px -10px rgba(37, 99, 235, .28);
+    border-color: #60A5FA;
+  }
+  .pt-slide.active {
+    border-color: #2563EB;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .22), 0 12px 24px -10px rgba(37, 99, 235, .3);
+  }
+  .pt-slide.dragging {
+    opacity: .42;
+    transform: scale(.96);
+  }
+  .pt-slide.drag-over {
+    border: 2px dashed #2563EB;
+    background: #EFF6FF;
+  }
+  html[data-theme="dark"] .pt-slide {
+    background: #1E293B;
+    border-color: rgba(148, 163, 184, .28);
+    color: #F1F5F9;
+  }
+  html[data-theme="dark"] .pt-slide.drag-over {
+    background: rgba(59, 130, 246, .2);
+    border-color: #60A5FA;
+  }
+  .pt-slide-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 6px;
+    border-radius: 6px;
+    font-size: .7rem;
+    font-weight: 800;
+    background: #EFF6FF;
+    color: #1D4ED8;
+  }
+  html[data-theme="dark"] .pt-slide-num {
+    background: rgba(59, 130, 246, .24);
+    color: #93C5FD;
+  }
+  .pt-slide-title {
+    margin-top: .5rem;
+    font-size: .84rem;
+    font-weight: 800;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .pt-slide-meta {
+    font-size: .68rem;
+    color: #64748B;
+    margin-top: .18rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  html[data-theme="dark"] .pt-slide-meta {
+    color: #94A3B8;
+  }
+  .pt-slide-pv {
+    margin-top: .45rem;
+    flex: 1 1 auto;
+    min-height: 46px;
+    max-height: 82px;
+    overflow: hidden;
+    border-radius: 7px;
+    border: 1px solid #E2E8F0;
+    background: #F8FAFC;
+    padding: .35rem .42rem;
+    font-size: .63rem;
+    line-height: 1.38;
+    color: #475569;
+    position: relative;
+  }
+  .pt-slide-pv::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 18px;
+    background: linear-gradient(transparent, #F8FAFC);
+    pointer-events: none;
+  }
+  html[data-theme="dark"] .pt-slide-pv {
+    background: #0F172A;
+    border-color: rgba(148, 163, 184, .18);
+    color: #94A3B8;
+  }
+  html[data-theme="dark"] .pt-slide-pv::after {
+    background: linear-gradient(transparent, #0F172A);
+  }
+  .pt-nav-grid-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 100%;
+    padding: .48rem .2rem;
+    margin-top: .25rem;
+    border-radius: 10px;
+    border: 1px dashed rgba(59, 130, 246, .45);
+    background: rgba(59, 130, 246, .08);
+    color: #2563EB;
+    font-size: .62rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .pt-nav-grid-btn:hover {
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
+  }
+  html[data-theme="dark"] .pt-nav-grid-btn {
+    background: rgba(59, 130, 246, .16);
+    border-color: rgba(96, 165, 250, .45);
+    color: #93C5FD;
+  }
+  html[data-theme="dark"] .pt-nav-grid-btn:hover {
+    background: #3B82F6;
+    color: #FFFFFF;
+  }
+  .pt-slide-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .3rem;
+    padding-top: .45rem;
+    border-top: 1px solid #F1F5F9;
+    font-size: .66rem;
+    color: #64748B;
+  }
+  html[data-theme="dark"] .pt-slide-foot {
+    border-top-color: rgba(148, 163, 184, .16);
+    color: #94A3B8;
+  }
+  .pt-slide-mv {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 1px solid #CBD5E1;
+    background: #F8FAFC;
+    color: #334155;
+    font-size: .72rem;
+    font-weight: 800;
+    cursor: pointer;
+    padding: 0;
+  }
+  .pt-slide-mv:hover:not(:disabled) {
+    background: #EFF6FF;
+    border-color: #60A5FA;
+    color: #1D4ED8;
+  }
+  .pt-slide-mv:disabled {
+    opacity: .3;
+    cursor: default;
+  }
+  html[data-theme="dark"] .pt-slide-mv {
+    background: #0F172A;
+    border-color: rgba(148, 163, 184, .28);
+    color: #E2E8F0;
+  }
+
   /* ---------- Floating Multitask Quick-Connect Hub (above AI FAB) ---------- */
   .pt-hub-fab {
     position: fixed;

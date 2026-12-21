@@ -328,6 +328,7 @@
     const modal = bd.querySelector('#ptModal');
 
     const actions = [
+      { id: 'grid', label: '🗂 Lưới bài & thư mục (kéo thả giống Canva)', run: () => openSlideOrganizer() },
       { id: 'lint', label: '🩺 Kiểm tra nhanh lỗi đề thi (Exam Linter)', run: () => openLinterModal() },
       { id: 'multi', label: '👁 Xem trước nhiều bài cùng lúc (cả thư mục)', run: () => { closeModal(); toggleMultiPreview(); } },
       { id: 'printplain', label: '🖨 In thuần văn bản nhiều đề (Ctrl+Shift+P)', run: () => { closeModal(); triggerMultiPlainPrint(); } },
@@ -560,13 +561,23 @@
     const colorAllBtn = document.createElement('button');
     colorAllBtn.type = 'button';
     colorAllBtn.className = 'pt-pm-item';
-    colorAllBtn.innerHTML = '<span>🗂 In gộp bản màu (chọn bài)</span>';
+    colorAllBtn.innerHTML = '<span>🗂 Sắp xếp lưới bài (Canva)</span>';
     colorAllBtn.onclick = () => {
+      dd.classList.remove('open');
+      openSlideOrganizer();
+    };
+    menu.appendChild(colorAllBtn);
+
+    const printColorAllBtn = document.createElement('button');
+    printColorAllBtn.type = 'button';
+    printColorAllBtn.className = 'pt-pm-item';
+    printColorAllBtn.innerHTML = '<span>🖨 In gộp bản màu (chọn bài)</span>';
+    printColorAllBtn.onclick = () => {
       dd.classList.remove('open');
       const b = document.getElementById('btnPrintAll');
       if (b) b.click();
     };
-    menu.appendChild(colorAllBtn);
+    menu.appendChild(printColorAllBtn);
 
     const plainAllBtn = document.createElement('button');
     plainAllBtn.type = 'button';
@@ -628,6 +639,7 @@
           <span>⚙️ Tiện ích ▾</span>
         </button>
         <div class="pt-util-menu" role="menu">
+          <button type="button" class="pt-util-item" id="ptUtilGrid"><span>🗂 Lưới bài &amp; thư mục (Canva)</span></button>
           <button type="button" class="pt-util-item" id="ptUtilLint"><span>🩺 Kiểm tra lỗi đề thi</span></button>
           <div class="pt-util-div"></div>
           <button type="button" class="pt-util-item" id="ptUtilCursor">
@@ -654,6 +666,7 @@
         if (!wrap.contains(e.target)) wrap.classList.remove('open');
       });
 
+      wrap.querySelector('#ptUtilGrid').onclick = () => { wrap.classList.remove('open'); openSlideOrganizer(); };
       wrap.querySelector('#ptUtilLint').onclick = () => { wrap.classList.remove('open'); openLinterModal(); };
       wrap.querySelector('#ptUtilCursor').onclick = () => togglePokemonCursor();
       wrap.querySelector('#ptUtilFx').onclick = () => { applyLiteMode(!isLiteMode()); syncUtilStates(); };
@@ -824,11 +837,185 @@
     renderHub();
   }
 
+  // ---------- 10. Canva-style Slide Grid Organizer (Problems & Folders) ----------
+  function openSlideOrganizer() {
+    const bridge = window.__slideOrganizerBridge;
+    if (!bridge) {
+      showMiniToast('Chưa sẵn sàng dữ liệu thư mục — thử lại sau 1 giây.');
+      return;
+    }
+    const bd = ensureBackdrop();
+    const modal = bd.querySelector('#ptModal');
+    modal.classList.add('pt-grid-modal');
+
+    let dragKind = '';
+    let dragFrom = -1;
+
+    function renderGrid() {
+      const snap = bridge.getAll();
+      const fi = snap.activeFolderIdx;
+      const curFolder = snap.folders[fi] || { name: '', problems: [], activeProblemIdx: 0 };
+
+      modal.innerHTML = `
+        <div class="pt-head">
+          <span>🗂 Lưới bài &amp; thư mục (kéo thả đổi thứ tự giống Canva)</span>
+          <button type="button" class="pt-close" id="ptCloseBtn" aria-label="Đóng">✕</button>
+        </div>
+        <div class="pt-grid-folders" id="ptGridFolders">
+          ${snap.folders
+            .map(
+              (f) => `
+            <button type="button" class="pt-gfolder ${f.fi === fi ? 'active' : ''}" draggable="true" data-fi="${f.fi}">
+              <span>📁 ${esc(f.name)}</span>
+              <span style="opacity:.75;font-size:.68rem">(${f.problems.length})</span>
+            </button>`,
+            )
+            .join('')}
+        </div>
+        <div class="pt-grid-body" id="ptGridBody">
+          ${curFolder.problems
+            .map(
+              (p) => `
+            <div class="pt-slide ${p.pi === curFolder.activeProblemIdx ? 'active' : ''}" draggable="true" data-pi="${p.pi}">
+              <div style="display:flex;flex-direction:column;min-height:0;flex:1">
+                <div style="display:flex;align-items:center;justify-content:space-between">
+                  <span class="pt-slide-num">#${p.pi + 1}</span>
+                  <span style="font-size:.62rem;font-weight:700;color:#64748B">${esc(p.code || '')}</span>
+                </div>
+                <div class="pt-slide-title">${esc(p.name)}</div>
+                <div class="pt-slide-meta">${esc(p.file || 'Chưa đặt tên file')}${p.time ? ` · ${esc(p.time)}` : ''}</div>
+                <div class="pt-slide-pv">${p.snippet ? esc(p.snippet) : '<span style="opacity:.55;font-style:italic">Chưa có nội dung mô tả…</span>'}</div>
+              </div>
+              <div class="pt-slide-foot">
+                <span>${p.subs} sub · ${p.ios} test</span>
+                <span style="display:inline-flex;gap:3px">
+                  <button type="button" class="pt-slide-mv" data-mv="-1" data-idx="${p.pi}" ${p.pi === 0 ? 'disabled' : ''} title="Chuyển sang trái">←</button>
+                  <button type="button" class="pt-slide-mv" data-mv="1" data-idx="${p.pi}" ${p.pi === curFolder.problems.length - 1 ? 'disabled' : ''} title="Chuyển sang phải">→</button>
+                </span>
+              </div>
+            </div>`,
+            )
+            .join('')}
+        </div>
+        <div class="pt-foot">
+          <span>Kéo thả ô vuông hoặc bấm ← → để đổi thứ tự nhanh · Bấm vào ô để mở bài</span>
+          <span>Thư mục: <b>${esc(curFolder.name)}</b> (${curFolder.problems.length} bài)</span>
+        </div>
+      `;
+
+      modal.querySelector('#ptCloseBtn').onclick = () => {
+        modal.classList.remove('pt-grid-modal');
+        closeModal();
+      };
+
+      // Folder click & drag reorder
+      modal.querySelectorAll('.pt-gfolder').forEach((el) => {
+        const fIdx = +el.dataset.fi;
+        el.onclick = () => {
+          bridge.switchFolder(fIdx);
+          renderGrid();
+        };
+        el.addEventListener('dragstart', (e) => {
+          dragKind = 'folder';
+          dragFrom = fIdx;
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        el.addEventListener('dragover', (e) => {
+          if (dragKind !== 'folder') return;
+          e.preventDefault();
+          el.classList.add('drag-over');
+        });
+        el.addEventListener('dragleave', () => el.classList.remove('drag-over'));
+        el.addEventListener('drop', (e) => {
+          if (dragKind !== 'folder') return;
+          e.preventDefault();
+          el.classList.remove('drag-over');
+          if (dragFrom !== -1 && dragFrom !== fIdx) {
+            bridge.reorderFolder(dragFrom, fIdx);
+            renderGrid();
+          }
+          dragKind = '';
+          dragFrom = -1;
+        });
+      });
+
+      // Slide cards click, move buttons & drag reorder
+      modal.querySelectorAll('.pt-slide-mv').forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const idx = +btn.dataset.idx;
+          const dir = +btn.dataset.mv;
+          bridge.reorderProblem(fi, idx, idx + dir);
+          renderGrid();
+        };
+      });
+
+      modal.querySelectorAll('.pt-slide').forEach((card) => {
+        const pIdx = +card.dataset.pi;
+        card.onclick = () => {
+          bridge.openProblem(fi, pIdx);
+          modal.classList.remove('pt-grid-modal');
+          closeModal();
+        };
+        card.addEventListener('dragstart', (e) => {
+          dragKind = 'prob';
+          dragFrom = pIdx;
+          card.classList.add('dragging');
+          e.dataTransfer.effectAllowed = 'move';
+        });
+        card.addEventListener('dragend', () => {
+          card.classList.remove('dragging');
+          modal.querySelectorAll('.drag-over').forEach((x) => x.classList.remove('drag-over'));
+        });
+        card.addEventListener('dragover', (e) => {
+          if (dragKind !== 'prob') return;
+          e.preventDefault();
+          card.classList.add('drag-over');
+        });
+        card.addEventListener('dragleave', () => card.classList.remove('drag-over'));
+        card.addEventListener('drop', (e) => {
+          if (dragKind !== 'prob') return;
+          e.preventDefault();
+          card.classList.remove('drag-over');
+          if (dragFrom !== -1 && dragFrom !== pIdx) {
+            bridge.reorderProblem(fi, dragFrom, pIdx);
+            renderGrid();
+          }
+          dragKind = '';
+          dragFrom = -1;
+        });
+      });
+    }
+
+    bd.addEventListener('click', (e) => {
+      if (e.target === bd) modal.classList.remove('pt-grid-modal');
+    }, { once: true });
+
+    renderGrid();
+    bd.classList.add('open');
+  }
+
+  function mountLeftNavGridBtn() {
+    if (document.getElementById('ptNavGridBtn')) return;
+    const dock = document.getElementById('navDock');
+    if (!dock) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'ptNavGridBtn';
+    btn.className = 'pt-nav-grid-btn no-print';
+    btn.title = 'Lưới bài & thư mục (kéo thả giống Canva)';
+    btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Lưới</span>';
+    btn.onclick = openSlideOrganizer;
+    dock.appendChild(btn);
+  }
+
   function boot() {
     applyLiteMode(isLiteMode());
     mountTopbarButtons();
     mountQuickHub();
+    mountLeftNavGridBtn();
     setTimeout(mountTopbarButtons, 350);
+    setTimeout(mountLeftNavGridBtn, 450);
     setTimeout(mountIntoPrintDropdown, 600);
     setTimeout(mountIntoPrintDropdown, 1200);
     setTimeout(captureSnapshot, 600);

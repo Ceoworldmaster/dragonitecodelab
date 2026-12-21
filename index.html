@@ -5316,7 +5316,7 @@ input[type=range].hline::-moz-range-thumb{width:14px;height:22px;border:0;border
         <button type="button" id="navCollapse" class="nav-ico-btn" title="Thu gọn / mở rộng"><i class="fa-solid fa-angles-left"></i></button>
         <div class="nav-title nav-text"><b>Cấu trúc đề</b><small id="navSummary"></small></div>
         <button type="button" id="navKeys" class="nav-ico-btn nav-text" style="margin-left:auto" title="Phím tắt (Ctrl + /)"><i class="fa-solid fa-keyboard"></i></button>
-        <a class='nav-ico-btn nav-text' href='/huong-dan' rel='noopener' target='_blank' title='Trang hướng dẫn sử dụng'><i class="fa-solid fa-circle-question"></i></a>
+        <a class='nav-ico-btn nav-text' href='huong-dan.html' rel='noopener' target='_blank' title='Trang hướng dẫn sử dụng'><i class="fa-solid fa-circle-question"></i></a>
       </div>
       <button type="button" id="navNew" class="nav-new" title="Thêm bài vào thư mục đang mở"><i class="fa-solid fa-plus"></i><span class="nav-text">Thêm bài</span></button>
       <input id="navFilter" class="nav-filter nav-text" type="search" placeholder="Tìm bài…" style="display:none" autocomplete="off">
@@ -12554,8 +12554,59 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             <button type="button" class="v2-pbtn pri" id="v2PrintPlain" title="In bài đang mở dạng đề thi giấy: đen trắng, không trang trí">${ic('text')}In văn bản thuần</button>`;
           sec.insertBefore(bar, frame);
           const host = document.createElement('div'); host.id = 'plainPreview'; host.className = 'no-print'; frame.after(host);
+          const colorMultiHost = document.createElement('div'); colorMultiHost.id = 'colorMultiPreview'; colorMultiHost.className = 'no-print hidden';
+          const origSheet = document.getElementById('printSheet');
+          if (origSheet && origSheet.parentElement) origSheet.after(colorMultiHost);
           let timer = null;
           let multiPreviewOn = false;
+          let renderingColorMulti = false;
+          const drawColorMulti = () => {
+            if (renderingColorMulti || !multiPreviewOn || document.body.classList.contains('v2-plain-view')) return;
+            renderingColorMulti = true;
+            const liveSheet = document.getElementById('printSheet');
+            const savedIdx = activeProblemIdx;
+            const savedState = collectState();
+            if (problems[savedIdx]) problems[savedIdx].state = savedState;
+            const chunks = [];
+            try {
+              const items = problems.map((_, i) => ({ fi: activeFolderIdx, pi: i }));
+              if (coverActive(examMeta)) chunks.push(`<div class="pt-cm-page">${buildCoverPage(examMeta)}</div>`);
+              if (examMeta.overviewEnabled) chunks.push(`<div class="pt-cm-page">${buildOverviewHTML(items, examMeta)}</div>`);
+              if (storyActive(examMeta) && !storyOnCover(examMeta) && (examMeta.storySeparatePage || !examMeta.overviewEnabled)) {
+                chunks.push(`<div class="pt-cm-page">${buildStoryPage(examMeta)}</div>`);
+              }
+              problems.forEach((pr, i) => {
+                applyState(pr.state || blankState());
+                const html = liveSheet.outerHTML
+                  .replace('id="printSheet"', `id="printSheet-mp-${i}"`)
+                  .replace('<span class="footer-page-count"></span>', `<span class="footer-page-count">${esc(T('problemOf', i + 1, problems.length))}</span>`);
+                chunks.push(`<div class="pt-cm-page">${html}</div>`);
+              });
+            } catch (e) {
+              chunks.push(`<div style="padding:1rem;color:#DC2626">Không dựng được bản màu nhiều bài: ${esc(e.message)}</div>`);
+            } finally {
+              activeProblemIdx = savedIdx;
+              applyState(savedState);
+              renderingColorMulti = false;
+            }
+            colorMultiHost.innerHTML = chunks.join('');
+            if (liveSheet) liveSheet.classList.add('hidden');
+            colorMultiHost.classList.remove('hidden');
+            if (window.renderMathInElement) {
+              renderMathInElement(colorMultiHost, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+            }
+          };
+          const syncMultiVisibility = () => {
+            const liveSheet = document.getElementById('printSheet');
+            const isPlain = document.body.classList.contains('v2-plain-view');
+            if (multiPreviewOn && !isPlain) {
+              drawColorMulti();
+            } else {
+              colorMultiHost.classList.add('hidden');
+              if (liveSheet) liveSheet.classList.remove('hidden');
+            }
+            if (multiPreviewOn && isPlain) drawPlain();
+          };
           const drawPlain = () => {
             if (!document.body.classList.contains('v2-plain-view')) return;
             try {
@@ -12578,17 +12629,98 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           };
           window.__previewMultiPlain = (force) => {
             multiPreviewOn = typeof force === 'boolean' ? force : !multiPreviewOn;
-            if (multiPreviewOn) setMode('plain');
-            else drawPlain();
+            syncMultiVisibility();
+            if (!multiPreviewOn && document.body.classList.contains('v2-plain-view')) drawPlain();
             return multiPreviewOn;
           };
           window.__getFolderProblemCount = () => problems.length;
+          window.__slideOrganizerBridge = {
+            getAll: () => {
+              if (problems[activeProblemIdx]) problems[activeProblemIdx].state = collectState();
+              syncCurrentIntoFolder();
+              return {
+                activeFolderIdx,
+                folders: folders.map((f, fi) => ({
+                  fi,
+                  name: f.name,
+                  activeProblemIdx: f.activeProblemIdx || 0,
+                  problems: (f.problems || []).map((p, pi) => {
+                    const meta = (p.state && p.state.meta) || {};
+                    const body = (p.state && p.state.body) || {};
+                    const rawSnip = String(body['f-desc'] || body['f-requirement'] || '').replace(/\[[^\]]+\]/g, ' ').replace(/\s+/g, ' ').trim();
+                    const subs = (p.state && Array.isArray(p.state.sub) ? p.state.sub.length : 0);
+                    const ios = (p.state && Array.isArray(p.state.io) ? p.state.io.filter(t => (t.input || '').trim() || (t.output || '').trim()).length : 0);
+                    return {
+                      pi,
+                      name: meta['f-title'] || p.name || `Bài ${pi + 1}`,
+                      code: meta['f-code'] || '',
+                      file: meta['f-file'] || '',
+                      time: meta['f-time'] || '',
+                      snippet: rawSnip.slice(0, 140),
+                      subs,
+                      ios,
+                    };
+                  }),
+                })),
+              };
+            },
+            switchFolder: (fi) => {
+              if (!folders[fi]) return;
+              if (problems[activeProblemIdx]) problems[activeProblemIdx].state = collectState();
+              syncCurrentIntoFolder();
+              loadFolderIntoCurrent(fi);
+              renderFolderTabs();
+              renderProblemTabs();
+              applyState(problems[activeProblemIdx] ? problems[activeProblemIdx].state : blankState());
+              syncMultiVisibility();
+            },
+            openProblem: (fi, pi) => {
+              if (!folders[fi]) return;
+              if (fi !== activeFolderIdx) {
+                if (problems[activeProblemIdx]) problems[activeProblemIdx].state = collectState();
+                syncCurrentIntoFolder();
+                loadFolderIntoCurrent(fi);
+                renderFolderTabs();
+              }
+              if (problems[pi]) {
+                activeProblemIdx = pi;
+                renderProblemTabs();
+                applyState(problems[pi].state || blankState());
+                syncMultiVisibility();
+              }
+            },
+            reorderFolder: (from, to) => {
+              if (from === to || !folders[from] || !folders[to]) return;
+              reorderFolders(from, to);
+            },
+            reorderProblem: (fi, from, to) => {
+              if (!folders[fi] || from === to) return;
+              if (fi !== activeFolderIdx) {
+                if (problems[activeProblemIdx]) problems[activeProblemIdx].state = collectState();
+                syncCurrentIntoFolder();
+                loadFolderIntoCurrent(fi);
+              }
+              reorderProblems(from, to);
+              syncMultiVisibility();
+            },
+          };
           const _rp = renderPreview;
-          renderPreview = function () { const r = _rp.apply(this, arguments); clearTimeout(timer); timer = setTimeout(drawPlain, 200); return r; };
+          renderPreview = function () {
+            const r = _rp.apply(this, arguments);
+            if (!renderingColorMulti) {
+              clearTimeout(timer);
+              timer = setTimeout(() => {
+                if (document.body.classList.contains('v2-plain-view')) drawPlain();
+                else if (multiPreviewOn) drawColorMulti();
+              }, 220);
+            }
+            return r;
+          };
           const setMode = m => {
             document.body.classList.toggle('v2-plain-view', m === 'plain');
             bar.querySelectorAll('#v2ModeSeg button').forEach(b => b.classList.toggle('on', b.getAttribute('data-m') === m));
             try { localStorage.setItem('examBuilder_prevmode', m); } catch (e) { /* bỏ qua */ }
+            syncMultiVisibility();
             if (m === 'plain') drawPlain();
           };
           bar.querySelectorAll('#v2ModeSeg button').forEach(b => b.addEventListener('click', () => setMode(b.getAttribute('data-m'))));

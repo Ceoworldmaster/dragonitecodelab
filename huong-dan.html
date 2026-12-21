@@ -154,7 +154,11 @@ footer .ball{width:26px;height:26px;border-width:2.5px;vertical-align:middle;mar
   <a href="#nhap-nhanh" style="--d:#EAB308"><i></i>Nhập nhanh cả đề</a>
   <a href="#tai-skill" style="--d:#D946EF"><i></i>Tải skill cho AI</a>
   <a href="#in-xuat" style="--d:#2563EB"><i></i>In và xuất PDF</a>
-  <a href="#luu-tru" style="--d:#0EA5E9"><i></i>Lưu trữ dữ liệu</a>
+  <a href="#ai-studio" style="--d:#6366F1"><i></i>Pokédex AI Studio</a>
+  <a href="#sinh-test" style="--d:#F59E0B"><i></i>Sinh Test (PokéLab)</a>
+  <a href="#luoi-canva" style="--d:#0D9488"><i></i>Lưới bài kiểu Canva</a>
+  <a href="#tien-ich" style="--d:#EC4899"><i></i>Tiện ích &amp; Đa nhiệm</a>
+  <a href="#luu-tru" style="--d:#0EA5E9"><i></i>Lưu trữ &amp; Sao lưu</a>
   <a href="#phim-tat" style="--d:#8B5CF6"><i></i>Phím tắt</a>
   <a href="#luu-y" style="--d:#14B8A6"><i></i>Lưu ý</a>
 </nav>
@@ -320,26 +324,77 @@ có 3 subtask (30/30/40 điểm), 2 test mẫu có giải thích, thêm bảng c
   <h2>In và xuất PDF</h2>
   <div class="tw"><table>
     <tr><th>Nút</th><th>Kết quả</th></tr>
-    <tr><td>Xuất PDF bài này</td><td>Bản in của bài đang mở theo đúng giao diện trang A4 bên phải.</td></tr>
-    <tr><td>Lề / tỷ lệ in</td><td>Chọn khổ giấy, lề và tỷ lệ in cho bản in bài đang mở. Cài đặt được ghi nhớ.</td></tr>
-    <tr><td>In gộp cả đề</td><td>Chọn thư mục và khoảng bài cần in, ví dụ <code>1-3</code>, <code>2-6</code> hoặc <code>1,3,5</code>.</td></tr>
-    <tr><td>In đề thuần văn bản</td><td>Dạng đề thi giấy: không hình ảnh, không màu sắc hay hiệu ứng, các bài viết liền nhau như một đề PDF thật.</td></tr>
-    <tr><td>Xuất PDF Đáp án</td><td>Gồm đề bài, lời giải và code mẫu của các bài được chọn, bất kể tuỳ chọn hiển thị đặt riêng cho từng bài.</td></tr>
-    <tr><td>Tổng quan tự do</td><td>Trang tổng quan đề thi tự lập: nhập tên bài, mã bài (tệp <code>.INP</code>/<code>.OUT</code> tự sinh theo mã), thời gian, bộ nhớ, điểm. Hộp thoại toàn màn hình, có thể bật tiêu đề đầu đề thi và ghi chú chung. Dữ liệu được lưu cho lần sau.</td></tr>
+    <tr><td>In / Xuất ▾ (thanh preview)</td><td>Gom toàn bộ tùy chọn in vào 1 menu gọn ngay dưới khung xem trước: <b>In bản màu</b>, <b>In văn bản thuần</b>, <b>Xem nhiều bài</b> (công tắc <code>1 BÀI</code> / <code>CẢ THƯ MỤC</code>), <b>Sắp xếp lưới bài (Canva)</b>, <b>In gộp bản màu</b>, <b>In thuần nhiều đề</b> (<kbd>Ctrl+Shift+P</kbd>), <b>Xuất PDF đáp án</b>, <b>Lề / tỷ lệ trang in</b>.</td></tr>
+    <tr><td>Xem nhiều bài (Bản màu &amp; Thuần)</td><td>Hỗ trợ xem trước liên tiếp toàn bộ bài trong thư mục đang mở trên <b>cả Bản màu và Văn bản thuần</b> (kèm trang bìa, tổng quan, cốt truyện nếu bật và công thức KaTeX).</td></tr>
+    <tr><td>Ngày thi &amp; Số trang tự động</td><td>Trong khối Đầu đề thi: chọn ngày từ lịch + nút <b>Hôm nay</b>; chuyển nhanh giữa <b>Tự điền số trang</b> (tự đếm từ đề) và <b>Nhập tay</b>.</td></tr>
+    <tr><td>Cuối đề — HẾT — &amp; Lưu ý</td><td>Trong tab <b>Setting</b>: bật/tắt dòng kẻ <b>— HẾT —</b> kèm lưu ý mặc định (<i>Thí sinh không được sử dụng tài liệu / Giám thị không giải thích gì thêm</i>). Tự động theo font đang chọn, kể cả <b>Computer Modern</b>.</td></tr>
+    <tr><td>Bảng chấm điểm bản màu nâng cấp</td><td>Bo góc, viền xanh tinh tế, tiêu đề gradient, sọc zebra, cột điểm cuối nổi bật màu hổ phách và dòng tổng kết in màu sắc nét (<code>print-color-adjust: exact</code>).</td></tr>
+    <tr><td>Cảnh báo rớt lẻ — HẾT —</td><td>Tự hiện nhãn vàng cạnh số trang ước tính nếu dòng cuối đề có nguy cơ bị đẩy lẻ sang đầu trang A4 cuối.</td></tr>
+    <tr><td>Tổng quan tự do</td><td>Trang tổng quan đề thi tự lập: nhập tên bài, mã bài (tệp <code>.INP</code>/<code>.OUT</code> tự sinh theo mã), thời gian, bộ nhớ, điểm. Hộp thoại toàn màn hình, có thể bật tiêu đề đầu đề thi và ghi chú chung.</td></tr>
+  </table></div>
+</section>
+
+<section id="ai-studio" style="--c:#6366F1">
+  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/479.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
+  <h2>Pokédex AI Studio (Gemini)</h2>
+  <p>Bấm nút tròn <b>Pokéball AI</b> góc dưới bên phải hoặc mở tab <b>Nhập AI</b> để biên dịch đề từ <b>văn bản chat, ảnh chụp (Ctrl+V), PDF hoặc DOCX</b> thành cấu trúc JSON chuẩn.</p>
+  <ul>
+    <li><b>Chế độ phóng to thông minh (Split View):</b> khi phóng to cửa sổ AI sẽ nằm <b>chính giữa màn hình</b>; khi bấm vào 1 câu trả lời để xem chi tiết, khung AI <b>trượt mượt sang trái</b> và <b>bảng Chi tiết bài</b> mở ra bên phải (có nút <b>Đóng</b> để đưa về giữa).</li>
+    <li><b>Xem trước công thức toán KaTeX:</b> bảng Chi tiết bài tự render công thức <code>$...$</code> và <code>$$...$$</code> ở Subtask, Bảng điểm, Giải thích test và Lời giải.</li>
+    <li><b>Thanh thao tác ghim gọn:</b> ngay trên ô nhập prompt cho phép chọn nơi đặt bài (<i>Tự động / + Bài mới / + Thư mục mới</i>), <b>Áp dụng</b>, <b>Góp ý biên dịch lại</b>, <b>Lưu nháp</b> và <b>Copy JSON</b>.</li>
+    <li><b>Bảo vệ thông minh:</b> tự giới hạn số request/phút và độ dài prompt trên backend Render.</li>
+  </ul>
+</section>
+
+<section id="sinh-test" style="--c:#F59E0B">
+  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
+  <h2>Phòng Sinh Test (PokéLab)</h2>
+  <p>Bấm nút <b>⚡ Sinh test</b> trên thanh trên cùng để mở công cụ sinh bộ test bằng <b>Python3 + Linux g++</b> chạy trực tiếp trên máy chủ Render.</p>
+  <ul>
+    <li><b>Màn hình Pokémon Loading:</b> khi server Render đang ngủ, trang loading 14 Pokémon bay quanh sẽ hiện tức thì (ẩn hoàn toàn màn hình chờ của Render) và tự chuyển thẳng vào PokéLab ngay khi server thức dậy.</li>
+    <li><b>Truyền nhanh thông tin bài:</b> tự gắn <code>?code=...&amp;file=...</code> của bài đang mở; hoặc dùng nút <b>Copy thông số Sinh Test</b> trong hộp Kiểm lỗi / <kbd>Ctrl</kbd><kbd>K</kbd>.</li>
+    <li><b>Tách riêng từng phiên &amp; giải phóng RAM:</b> mỗi tab trình duyệt có danh sách test riêng biệt; khi tải lại/đóng trang hệ thống tự giải phóng RAM ngay.</li>
+  </ul>
+</section>
+
+<section id="luoi-canva" style="--c:#0D9488">
+  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
+  <h2>Lưới bài &amp; thư mục kiểu Canva</h2>
+  <p>Mở từ nút <b>Lưới</b> trên <b>thanh nav bên trái</b>, từ menu <b>In / Xuất ▾</b>, menu <b>⚙️ Tiện ích ▾</b> hoặc nhấn <kbd>Ctrl</kbd><kbd>K</kbd>.</p>
+  <ul>
+    <li><b>Thư mục phía trên:</b> bấm để chuyển nhanh, <b>kéo thả</b> để đổi thứ tự thư mục.</li>
+    <li><b>Ô vuông slide bài thi:</b> hiển thị <code>#số thứ tự</code>, mã bài, tiêu đề, tên file, giới hạn thời gian, số subtask/test và <b>1 phần nội dung xem trước (mini preview)</b>.</li>
+    <li><b>Sắp xếp siêu nhanh:</b> kéo thả trực tiếp giữa các ô vuông hoặc bấm nút <b>← / →</b> để đổi thứ tự và tự lưu ngay. Bấm vào ô để nhảy thẳng tới bài đó.</li>
+  </ul>
+</section>
+
+<section id="tien-ich" style="--c:#EC4899">
+  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/700.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
+  <h2>Tiện ích, Kiểm lỗi &amp; Nút đa nhiệm</h2>
+  <div class="tw"><table>
+    <tr><th>Tính năng</th><th>Cách mở &amp; công dụng</th></tr>
+    <tr><td>⌘ Tìm nhanh &amp; Lệnh</td><td>Nhấn <kbd>Ctrl</kbd><kbd>K</kbd> để tìm bài tiếng Việt <b>không dấu</b>, nhảy nhanh tới mọi lệnh (Kiểm lỗi, Lưới Canva, Undo/Redo, AI Studio, Sinh Test, Sao lưu JSON...).</td></tr>
+    <tr><td>🩺 Kiểm lỗi đề thi (Exam Linter)</td><td>Trong <b>⚙️ Tiện ích ▾</b>: tự phát hiện thiếu tiêu đề/mã/file/TL/ML, <b>dấu <code>$</code> LaTeX bị lẻ</b>, tổng <code>%</code> subtask ≠ 100%, test mẫu thiếu Input/Output. Bấm vào dòng lỗi để nhảy thẳng tới ô cần sửa.</td></tr>
+    <tr><td>Undo / Redo cấp đề thi</td><td>Nhấn <kbd>Ctrl</kbd><kbd>Z</kbd> / <kbd>Ctrl</kbd><kbd>Y</kbd> (khi không gõ trong ô nhập) để hoàn tác/làm lại tối đa 25 trạng thái bài đang mở.</td></tr>
+    <tr><td>🐭 Chuột Pokémon</td><td>Công tắc <b>BẬT / TẮT</b> độc lập ngay trong <b>⚙️ Tiện ích ▾</b> (dùng chuột Pokémon ngẫu nhiên kèm vệt lấp lánh hoặc trở về chuột hệ thống).</td></tr>
+    <tr><td>✨ Hiệu ứng nền động (Chế độ nhẹ)</td><td>Bật/tắt nhanh nền động &amp; animation trong <b>⚙️ Tiện ích ▾</b> — cực hữu ích cho máy yếu hoặc khi trình chiếu trên máy chiếu lớp học.</td></tr>
+    <tr><td>🌐 Nút đa nhiệm (trên nút AI)</td><td>Nút tròn xanh ngay phía trên nút Pokéball AI giúp mở nhanh các web hữu ích (<b>Yuantiji</b>, <b>Dragonite Library</b>, Codeforces, CSES, VNOJ...). Tự động lấy <b>favicon thật</b> của mỗi web và cho phép thêm/xoá liên kết riêng.</td></tr>
   </table></div>
 </section>
 
 <section id="luu-tru" style="--c:#0EA5E9">
   <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Lưu trữ dữ liệu</h2>
+  <h2>Lưu trữ &amp; Sao lưu dữ liệu</h2>
   <ul>
-    <li><b>Tự lưu:</b> mọi thay đổi được ghi vào bộ nhớ của trình duyệt; chỉ báo “Đã lưu tự động” xác nhận điều đó. Mở lại trang trên cùng trình duyệt, đề vẫn còn.</li>
-    <li><b>Lưu .json:</b> tải về file <code>de-thi-tên-thư-mục-ngày.json</code> chứa <u>thư mục đang mở</u> (các thư mục khác không bị gộp vào).</li>
-    <li><b>Sao lưu nhanh:</b> bấm <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>S</kbd> để chụp lại toàn bộ thư mục và bài hiện có vào bộ nhớ trình duyệt (giữ 10 bản gần nhất, bản cũ nhất tự bị thay). Bấm <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>R</kbd> để xem danh sách, khôi phục hoặc xoá từng bản. Trước mỗi lần khôi phục, trạng thái hiện tại cũng được sao lưu lại để bạn quay về được.</li>
-    <li><b>Lưu nhanh:</b> bấm <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd> để lưu toàn bộ đề vào một ô riêng trong trình duyệt; mỗi lần bấm sẽ xoá bản cũ và ghi bản mới. Bản này hiện đầu danh sách khi mở <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>R</kbd>, tách biệt với 10 bản sao lưu ở trên.</li>
+    <li><b>Tự lưu:</b> mọi thay đổi được ghi vào bộ nhớ trình duyệt; chỉ báo “Đã lưu tự động” xác nhận điều đó.</li>
+    <li><b>Theo dõi dung lượng localStorage:</b> trong tab <b>Setting</b> có thẻ <b>Dung lượng &amp; Sao lưu dữ liệu</b> hiển thị thanh % / 5 MB, riêng phần lịch sử AI, nút <b>Sao lưu JSON</b>, <b>Dọn lịch sử AI</b> và <b>Đo lại</b>.</li>
+    <li><b>Nhắc sao lưu mỗi 7 ngày:</b> tự nhắc nhẹ nếu quá 7 ngày bạn chưa tải bản dự phòng <code>.json</code>.</li>
+    <li><b>Lưu .json:</b> tải về file <code>de-thi-tên-thư-mục-ngày.json</code> chứa <u>thư mục đang mở</u>.</li>
+    <li><b>Sao lưu nhanh:</b> bấm <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>S</kbd> để chụp lại toàn bộ thư mục và bài hiện có vào bộ nhớ trình duyệt (giữ 10 bản gần nhất). Bấm <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>R</kbd> để khôi phục.</li>
+    <li><b>Lưu nhanh:</b> bấm <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd> để lưu toàn bộ đề vào ô riêng ghi đè bản cũ.</li>
     <li><b>Mở lại:</b> dùng “Chọn nhanh file .json…” hoặc “Nhập nhiều đề từ JSON”.</li>
   </ul>
-  <div class="tip">Dữ liệu tự lưu và các bản sao lưu nhanh đều gắn với trình duyệt và máy này. Xoá dữ liệu duyệt web hoặc đổi máy là mất, nên hãy Lưu .json để sao lưu và chuyển máy.</div>
+  <div class="tip">Dữ liệu tự lưu gắn với trình duyệt và máy này. Xoá cache hoặc đổi máy là mất, nên hãy thường xuyên bấm <b>Sao lưu JSON</b> trong tab Setting!</div>
 </section>
 
 <section id="phim-tat" style="--c:#8B5CF6">
@@ -364,8 +419,10 @@ có 3 subtask (30/30/40 điểm), 2 test mẫu có giải thích, thêm bảng c
     <div class="r"><span>Sao lưu nhanh vào trình duyệt</span><span><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>S</kbd></span></div>
     <div class="r"><span>Lưu nhanh, ghi đè bản cũ</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd></span></div>
     <div class="r"><span>Mở danh sách khôi phục</span><span><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>R</kbd></span></div>
+        <div class="r"><span>Tìm nhanh &amp; Bảng lệnh</span><span><kbd>Ctrl</kbd> <kbd>K</kbd></span></div>
+        <div class="r"><span>Hoàn tác / Làm lại đề thi</span><span><kbd>Ctrl</kbd> <kbd>Z</kbd> / <kbd>Ctrl</kbd> <kbd>Y</kbd></span></div>
         <div class="r"><span>In bài đang mở</span><span><kbd>Ctrl</kbd> <kbd>P</kbd></span></div>
-    <div class="r"><span>In gộp</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd></span></div>
+    <div class="r"><span>In thuần nhiều đề</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd></span></div>
   </div>
   <p>Phím soạn thảo (đậm, nghiêng, công thức, ảnh, bảng, code...) xem ở mục “Định dạng văn bản”. Khi một hộp thoại đang mở, các phím tắt toàn trang tạm tắt.</p>
   <div class="tip">Trình duyệt không cho trang web bắt <kbd>Ctrl</kbd> <kbd>N</kbd>, <kbd>T</kbd>, <kbd>W</kbd>, nên “bài mới” và “thư mục mới” dùng thêm phím <kbd>Alt</kbd>.</div>
