@@ -668,9 +668,150 @@
     mountIntoPrintDropdown();
   }
 
+  // ---------- 9. Floating Multitask Quick-Connect Hub (above AI FAB) ----------
+  const HUB_KEY = 'printpdf_hub_links_v1';
+  const DEFAULT_HUB_LINKS = [
+    { name: 'Yuantiji', url: 'https://yuantiji.ac/', ico: '📘', builtin: true },
+    { name: 'Dragonite Library', url: 'https://dragonitelibrary.vercel.app/', ico: '🐉', builtin: true },
+    { name: 'Codeforces', url: 'https://codeforces.com/', ico: '🏆', builtin: true },
+    { name: 'CSES Problem Set', url: 'https://cses.fi/problemset/', ico: '📚', builtin: true },
+    { name: 'VNOJ', url: 'https://oj.vnoi.info/', ico: '🇻🇳', builtin: true },
+  ];
+
+  function loadHubLinks() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(HUB_KEY) || 'null');
+      if (Array.isArray(saved) && saved.length) return saved;
+    } catch {
+      // ignore
+    }
+    return DEFAULT_HUB_LINKS.slice();
+  }
+
+  function saveHubLinks(list) {
+    try {
+      localStorage.setItem(HUB_KEY, JSON.stringify(list));
+    } catch {
+      // ignore
+    }
+  }
+
+  function mountQuickHub() {
+    if (document.getElementById('ptHubFab')) return;
+
+    const fab = document.createElement('button');
+    fab.type = 'button';
+    fab.id = 'ptHubFab';
+    fab.className = 'pt-hub-fab no-print';
+    fab.title = 'Kết nối nhanh đa nhiệm (Yuantiji, Dragonite Library, ...)';
+    fab.setAttribute('aria-label', 'Mở menu kết nối nhanh');
+    fab.innerHTML = '<i class="fa-solid fa-grid-2" aria-hidden="true"></i><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>';
+
+    const pop = document.createElement('div');
+    pop.id = 'ptHubPop';
+    pop.className = 'pt-hub-pop no-print';
+    pop.innerHTML = `
+      <div class="pt-hub-head">
+        <span>🌐 Kết nối nhanh</span>
+        <button type="button" class="pt-close" id="ptHubReset" title="Khôi phục danh sách mặc định" style="width:auto;padding:0 6px;font-size:.68rem">↺ Mặc định</button>
+      </div>
+      <div class="pt-hub-list" id="ptHubList"></div>
+      <form class="pt-hub-add" id="ptHubForm">
+        <input type="text" id="ptHubName" placeholder="Tên web (vd: AtCoder)" maxlength="40" required>
+        <input type="url" id="ptHubUrl" placeholder="https://..." required>
+        <button type="submit" class="pt-hub-add-btn">+ Thêm liên kết</button>
+      </form>
+    `;
+
+    document.body.appendChild(fab);
+    document.body.appendChild(pop);
+
+    // Ensure only the crisp inline SVG shows (in case FontAwesome lacks fa-grid-2)
+    const oldIco = fab.querySelector('i');
+    if (oldIco) oldIco.remove();
+
+    const listEl = pop.querySelector('#ptHubList');
+    const formEl = pop.querySelector('#ptHubForm');
+    const nameInp = pop.querySelector('#ptHubName');
+    const urlInp = pop.querySelector('#ptHubUrl');
+
+    function renderHub() {
+      const links = loadHubLinks();
+      listEl.innerHTML = links
+        .map(
+          (item, i) => `
+          <div style="display:flex;align-items:center;gap:2px">
+            <a class="pt-hub-link" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" style="flex:1;min-width:0">
+              <span class="pt-hub-link-main">
+                <span style="font-size:1rem;line-height:1">${esc(item.ico || '🔗')}</span>
+                <span style="min-width:0;overflow:hidden">
+                  <span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(item.name)}</span>
+                  <span class="pt-hub-link-url">${esc(String(item.url).replace(/^https?:\/\//, ''))}</span>
+                </span>
+              </span>
+            </a>
+            <button type="button" class="pt-hub-del" data-del="${i}" title="Xoá liên kết">✕</button>
+          </div>`,
+        )
+        .join('');
+
+      listEl.querySelectorAll('[data-del]').forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const idx = +btn.dataset.del;
+          const next = loadHubLinks().filter((_, j) => j !== idx);
+          saveHubLinks(next);
+          renderHub();
+        };
+      });
+    }
+
+    function closeHub() {
+      pop.classList.remove('open');
+      fab.classList.remove('open');
+    }
+
+    fab.onclick = (e) => {
+      e.stopPropagation();
+      const willOpen = !pop.classList.contains('open');
+      pop.classList.toggle('open', willOpen);
+      fab.classList.toggle('open', willOpen);
+    };
+
+    document.addEventListener('click', (e) => {
+      if (!pop.contains(e.target) && !fab.contains(e.target)) closeHub();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeHub();
+    });
+
+    formEl.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = nameInp.value.trim();
+      let url = urlInp.value.trim();
+      if (!name || !url) return;
+      if (!/^https?:\/\//i.test(url)) url = `https://${url}`;
+      const list = loadHubLinks();
+      list.push({ name, url, ico: '🔗' });
+      saveHubLinks(list);
+      nameInp.value = '';
+      urlInp.value = '';
+      renderHub();
+    });
+
+    pop.querySelector('#ptHubReset').onclick = () => {
+      saveHubLinks(DEFAULT_HUB_LINKS.slice());
+      renderHub();
+    };
+
+    renderHub();
+  }
+
   function boot() {
     applyLiteMode(isLiteMode());
     mountTopbarButtons();
+    mountQuickHub();
     setTimeout(mountTopbarButtons, 350);
     setTimeout(mountIntoPrintDropdown, 600);
     setTimeout(mountIntoPrintDropdown, 1200);
