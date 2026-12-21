@@ -506,8 +506,11 @@
   function toggleMultiPreview() {
     if (typeof window.__previewMultiPlain !== 'function') return;
     const on = window.__previewMultiPlain();
-    const btn = document.getElementById('ptMultiPrevBtn');
-    if (btn) btn.classList.toggle('on', on);
+    const stateEl = document.getElementById('ptPmMultiState');
+    if (stateEl) {
+      stateEl.textContent = on ? 'CẢ THƯ MỤC' : '1 BÀI';
+      stateEl.classList.toggle('on', on);
+    }
     syncUtilStates();
     showMiniToast(on ? '👁 Đang xem trước toàn bộ bài trong thư mục' : '📄 Đã quay lại xem trước 1 bài');
   }
@@ -532,18 +535,72 @@
     }
   }
 
-  function mountMultiPreviewButton() {
-    if (document.getElementById('ptMultiPrevBtn')) return;
-    const seg = document.getElementById('v2ModeSeg');
-    if (!seg || !seg.parentElement) return;
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'ptMultiPrevBtn';
-    btn.className = 'pt-multi-btn no-print';
-    btn.title = 'Xem trước toàn bộ bài trong thư mục đang mở';
-    btn.innerHTML = '<span>👁 Xem nhiều bài</span>';
-    btn.onclick = toggleMultiPreview;
-    seg.after(btn);
+  function mountIntoPrintDropdown() {
+    const dd = document.getElementById('v2PrintDD');
+    const menu = dd && dd.querySelector('.v2-print-menu');
+    if (!menu || document.getElementById('ptPmMultiBtn')) return;
+
+    const div = document.createElement('div');
+    div.className = 'pt-pm-div';
+    menu.appendChild(div);
+
+    const multiBtn = document.createElement('button');
+    multiBtn.type = 'button';
+    multiBtn.id = 'ptPmMultiBtn';
+    multiBtn.className = 'pt-pm-item';
+    multiBtn.innerHTML =
+      '<span>👁 Xem nhiều bài</span>' +
+      '<span class="pt-util-state" id="ptPmMultiState">1 BÀI</span>';
+    multiBtn.onclick = () => {
+      toggleMultiPreview();
+      dd.classList.remove('open');
+    };
+    menu.appendChild(multiBtn);
+
+    const colorAllBtn = document.createElement('button');
+    colorAllBtn.type = 'button';
+    colorAllBtn.className = 'pt-pm-item';
+    colorAllBtn.innerHTML = '<span>🗂 In gộp bản màu (chọn bài)</span>';
+    colorAllBtn.onclick = () => {
+      dd.classList.remove('open');
+      const b = document.getElementById('btnPrintAll');
+      if (b) b.click();
+    };
+    menu.appendChild(colorAllBtn);
+
+    const plainAllBtn = document.createElement('button');
+    plainAllBtn.type = 'button';
+    plainAllBtn.className = 'pt-pm-item';
+    plainAllBtn.innerHTML =
+      '<span>🖨 In thuần nhiều đề</span>' +
+      '<span class="pt-kbd">Ctrl+Shift+P</span>';
+    plainAllBtn.onclick = () => {
+      dd.classList.remove('open');
+      triggerMultiPlainPrint();
+    };
+    menu.appendChild(plainAllBtn);
+
+    const ansBtn = document.createElement('button');
+    ansBtn.type = 'button';
+    ansBtn.className = 'pt-pm-item';
+    ansBtn.innerHTML = '<span>💡 Xuất PDF đáp án</span>';
+    ansBtn.onclick = () => {
+      dd.classList.remove('open');
+      const b = document.getElementById('btnPrintAnswerKey');
+      if (b) b.click();
+    };
+    menu.appendChild(ansBtn);
+
+    const setupBtn = document.createElement('button');
+    setupBtn.type = 'button';
+    setupBtn.className = 'pt-pm-item';
+    setupBtn.innerHTML = '<span>⚙ Lề / tỷ lệ trang in…</span>';
+    setupBtn.onclick = () => {
+      dd.classList.remove('open');
+      const b = document.getElementById('btnPrintSetup');
+      if (b) b.click();
+    };
+    menu.appendChild(setupBtn);
   }
 
   // ---------- Mount Smart Compact Topbar (⌘ Ctrl+K + Tiện ích ▾) ----------
@@ -572,11 +629,6 @@
         </button>
         <div class="pt-util-menu" role="menu">
           <button type="button" class="pt-util-item" id="ptUtilLint"><span>🩺 Kiểm tra lỗi đề thi</span></button>
-          <button type="button" class="pt-util-item" id="ptUtilMulti"><span>👁 Xem trước nhiều bài</span></button>
-          <button type="button" class="pt-util-item" id="ptUtilPlainPrint">
-            <span>🖨 In thuần nhiều đề</span>
-            <span class="pt-kbd">Ctrl+Shift+P</span>
-          </button>
           <div class="pt-util-div"></div>
           <button type="button" class="pt-util-item" id="ptUtilCursor">
             <span>🐭 Chuột Pokémon</span>
@@ -603,8 +655,6 @@
       });
 
       wrap.querySelector('#ptUtilLint').onclick = () => { wrap.classList.remove('open'); openLinterModal(); };
-      wrap.querySelector('#ptUtilMulti').onclick = () => { wrap.classList.remove('open'); toggleMultiPreview(); };
-      wrap.querySelector('#ptUtilPlainPrint').onclick = () => { wrap.classList.remove('open'); triggerMultiPlainPrint(); };
       wrap.querySelector('#ptUtilCursor').onclick = () => togglePokemonCursor();
       wrap.querySelector('#ptUtilFx').onclick = () => { applyLiteMode(!isLiteMode()); syncUtilStates(); };
       wrap.querySelector('#ptUtilTour').onclick = () => {
@@ -615,14 +665,15 @@
       syncUtilStates();
     }
 
-    mountMultiPreviewButton();
+    mountIntoPrintDropdown();
   }
 
   function boot() {
     applyLiteMode(isLiteMode());
     mountTopbarButtons();
     setTimeout(mountTopbarButtons, 350);
-    setTimeout(mountMultiPreviewButton, 600);
+    setTimeout(mountIntoPrintDropdown, 600);
+    setTimeout(mountIntoPrintDropdown, 1200);
     setTimeout(captureSnapshot, 600);
     setInterval(captureSnapshot, 3500);
     setTimeout(checkOrphanFooter, 700);

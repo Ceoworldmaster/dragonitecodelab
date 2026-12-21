@@ -91,40 +91,45 @@
     color: #34D399;
   }
 
-  /* Multi-problem preview button inside .v2-prevbar */
-  .pt-multi-btn {
-    display: inline-flex;
+  /* Keep every button in .v2-prevbar crisp on 1 line — prevents "In lời giải" wrapping */
+  .v2-prevbar button,
+  .v2-prevbar .v2-print-trigger,
+  .v2-prevbar .v2-pbtn {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  .v2-print-menu .pt-pm-div {
+    height: 1px;
+    margin: .22rem .35rem;
+    background: #E2E8F0;
+  }
+  html[data-theme="dark"] .v2-print-menu .pt-pm-div {
+    background: rgba(148, 163, 184, .2);
+  }
+  .v2-print-menu .pt-pm-item {
+    display: flex;
     align-items: center;
-    gap: .3rem;
-    padding: .34rem .62rem;
+    justify-content: space-between;
+    gap: .55rem;
+    width: 100%;
+    padding: .46rem .65rem;
     border-radius: 8px;
-    border: 1px solid var(--v2-line, #CBD5E1);
-    background: #FFFFFF;
-    color: #334155;
-    font-size: .74rem;
-    font-weight: 700;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: .78rem;
+    font-weight: 600;
     cursor: pointer;
+    text-align: left;
     white-space: nowrap;
-    transition: all .14s ease;
   }
-  .pt-multi-btn:hover {
-    border-color: #3B82F6;
-    color: #2563EB;
+  .v2-print-menu .pt-pm-item:hover {
+    background: #EFF6FF;
+    color: #1D4ED8;
   }
-  .pt-multi-btn.on {
-    background: #2563EB;
-    border-color: #2563EB;
-    color: #FFFFFF;
-  }
-  html[data-theme="dark"] .pt-multi-btn {
-    background: rgba(30, 41, 59, .85);
-    border-color: rgba(148, 163, 184, .28);
-    color: #E2E8F0;
-  }
-  html[data-theme="dark"] .pt-multi-btn.on {
-    background: #3B82F6;
-    border-color: #3B82F6;
-    color: #FFFFFF;
+  html[data-theme="dark"] .v2-print-menu .pt-pm-item:hover {
+    background: rgba(59, 130, 246, .2);
+    color: #93C5FD;
   }
 
   /* ---------- Lite / Projector Mode ---------- */
