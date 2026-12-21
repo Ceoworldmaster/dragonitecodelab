@@ -735,15 +735,30 @@
     const nameInp = pop.querySelector('#ptHubName');
     const urlInp = pop.querySelector('#ptHubUrl');
 
+    function getFaviconUrl(rawUrl) {
+      try {
+        const u = new URL(rawUrl);
+        return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(u.hostname)}&sz=64`;
+      } catch {
+        return '';
+      }
+    }
+
     function renderHub() {
       const links = loadHubLinks();
       listEl.innerHTML = links
         .map(
-          (item, i) => `
+          (item, i) => {
+            const fav = getFaviconUrl(item.url);
+            const fallback = esc(item.ico || '🔗');
+            const icoHtml = fav
+              ? `<img class="pt-hub-fav" src="${esc(fav)}" alt="" loading="lazy" onerror="this.remove();this.parentElement.textContent='${fallback}'">`
+              : fallback;
+            return `
           <div style="display:flex;align-items:center;gap:2px">
             <a class="pt-hub-link" href="${esc(item.url)}" target="_blank" rel="noopener noreferrer" style="flex:1;min-width:0">
               <span class="pt-hub-link-main">
-                <span style="font-size:1rem;line-height:1">${esc(item.ico || '🔗')}</span>
+                <span class="pt-hub-ico-box">${icoHtml}</span>
                 <span style="min-width:0;overflow:hidden">
                   <span style="display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(item.name)}</span>
                   <span class="pt-hub-link-url">${esc(String(item.url).replace(/^https?:\/\//, ''))}</span>
@@ -751,7 +766,8 @@
               </span>
             </a>
             <button type="button" class="pt-hub-del" data-del="${i}" title="Xoá liên kết">✕</button>
-          </div>`,
+          </div>`;
+          },
         )
         .join('');
 

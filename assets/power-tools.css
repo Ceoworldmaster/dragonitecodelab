@@ -509,6 +509,30 @@
     min-width: 0;
     flex: 1;
   }
+  .pt-hub-ico-box {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #F1F5F9;
+    border: 1px solid #E2E8F0;
+    flex-shrink: 0;
+    overflow: hidden;
+    font-size: .9rem;
+  }
+  html[data-theme="dark"] .pt-hub-ico-box {
+    background: rgba(30, 41, 59, .9);
+    border-color: rgba(148, 163, 184, .22);
+  }
+  .pt-hub-fav {
+    width: 18px;
+    height: 18px;
+    object-fit: contain;
+    display: block;
+    border-radius: 3px;
+  }
   .pt-hub-link-url {
     display: block;
     font-size: .64rem;
