@@ -1719,14 +1719,51 @@
     }
 
     .score-table-wrap {
-      margin: .8rem 0;
+      margin: .95rem 0;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1.25px solid #BFDBFE;
+      box-shadow: 0 4px 14px -8px rgba(30, 64, 175, .25);
+      background: #FFFFFF;
       break-inside: avoid;
       page-break-inside: avoid;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .score-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .92em;
+    }
+
+    .score-table thead th {
+      padding: .65rem .95rem;
+      background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 55%, #3B82F6 100%);
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: .88em;
+      letter-spacing: .02em;
+      border-bottom: 1.5px solid #1E40AF;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
     }
 
     .score-table td,
     .score-table th {
       overflow-wrap: anywhere;
+      padding: .58rem .95rem;
+      border-bottom: 1px solid #E2E8F0;
+    }
+
+    .score-table tbody tr:nth-child(even) td {
+      background: #F8FAFC;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .score-table tbody tr:last-child td {
+      border-bottom: 0;
     }
 
     .score-table thead th.score-col-last,
@@ -1734,26 +1771,31 @@
     .score-table tfoot td.score-col-last {
       text-align: center;
       white-space: nowrap;
-      width: 6rem;
+      width: 6.5rem;
     }
 
     .score-table tbody td.score-col-last {
       font-weight: 800;
-      color: var(--amber-deep);
+      color: #B45309;
+      background: #FFFBEB;
+      border-left: 1px solid #FDE68A;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
     }
 
     .score-table tfoot td {
-      padding: .6rem .95rem;
+      padding: .65rem .95rem;
       font-weight: 800;
-      background: var(--teal-pale);
-      color: var(--teal);
-      border-top: 1.5px solid #C7DDFB;
+      background: #EFF6FF;
+      color: #1E3A8A;
+      border-top: 1.5px solid #93C5FD;
       -webkit-print-color-adjust: exact;
       print-color-adjust: exact;
     }
 
     .score-table tfoot td.score-total-label {
       text-align: right;
+      letter-spacing: .01em;
     }
 
     /* ---------- toolbar: căn lề / chèn bảng / chèn ảnh (cú pháp [align=]/[table]/[img:]) ---------- */
@@ -9933,17 +9975,6 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             builtins: S('println print printf readLine nextInt nextLong nextDouble next nextLine parseInt parseLong parseDouble valueOf length size get put add remove contains sort append toString equals hashCode substring charAt split trim format max min abs sqrt pow flush close')
           },
           js: {
-            ctrl: S('if else for while do switch case default break continue return throw try catch finally yield await'),
-            decl: S('var let const function class extends new delete typeof instanceof void async static get set import export from as of in interface type enum implements package private protected public readonly'),
-            self: S('this super'),
-            types: S('Array Object String Number Boolean Map Set WeakMap WeakSet Promise Math JSON Date RegExp Symbol BigInt Error Buffer'),
-            consts: S('true false null undefined NaN Infinity'),
-            builtins: S('console log require module exports parseInt parseFloat setTimeout setInterval isNaN process document window push pop shift unshift slice splice map filter reduce forEach join split indexOf includes keys values entries readFileSync readline')
-          },
-          py: {
-            ctrl: S('if elif else for while break continue return try except finally raise with assert yield pass match case await async and or not in is'),
-            decl: S('def class import from as global nonlocal lambda del'),
-            self: S('self cls'),
             types: S('int float str list dict set tuple bool bytes bytearray complex range object type frozenset deque defaultdict Counter OrderedDict'),
             consts: S('True False None Ellipsis NotImplemented __name__ __main__'),
             builtins: S('print input len sum min max abs sorted reversed enumerate zip map filter open isinstance any all round pow divmod chr ord hex bin oct id hash iter next sys stdin stdout readline split strip join append extend pop sort reverse heappush heappop heapify bisect_left bisect_right gcd sqrt floor ceil log')
@@ -12524,19 +12555,34 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           sec.insertBefore(bar, frame);
           const host = document.createElement('div'); host.id = 'plainPreview'; host.className = 'no-print'; frame.after(host);
           let timer = null;
+          let multiPreviewOn = false;
           const drawPlain = () => {
             if (!document.body.classList.contains('v2-plain-view')) return;
             try {
-              const p = problems[activeProblemIdx], st = collectState();
+              const cur = problems[activeProblemIdx], st = collectState();
+              if (cur) cur.state = st;
               let pre = '';
               if (coverActive(examMeta)) pre += buildPlainCover(examMeta);
               if (examMeta.examHeaderEnabled) pre += buildPlainHeader(examMeta, problems.length);
-              if (examMeta.overviewEnabled) { p.state = st; pre += buildPlainOverview([{ fi: activeFolderIdx, pi: activeProblemIdx }], examMeta, true); }
+              const itemsForOv = multiPreviewOn
+                ? problems.map((_, i) => ({ fi: activeFolderIdx, pi: i }))
+                : [{ fi: activeFolderIdx, pi: activeProblemIdx }];
+              if (examMeta.overviewEnabled) pre += buildPlainOverview(itemsForOv, examMeta, true);
               if (storyActive(examMeta) && !storyOnCover(examMeta)) pre += buildPlainStory(examMeta);
-              host.innerHTML = '<div class="plain-doc' + (getPlainFontCm() ? ' cm-all' : '') + (getPlainCodeColor() ? ' pl-cc' : '') + '"><div class="pl-zoom">' + pre + buildPlainProblem(st, activeProblemIdx + 1, { first: true, flow: false, showLimits: true, expMode: p.plainExpMode || 'col3', hideExp: p.plainExpHide || [], pts: plainPtsOf(p) }) + '</div></div>';
+              const bodyHtml = multiPreviewOn
+                ? problems.map((pr, i) => buildPlainProblem(pr.state || collectState(), i + 1, { first: i === 0, flow: true, showLimits: true, expMode: pr.plainExpMode || 'col3', hideExp: pr.plainExpHide || [], pts: plainPtsOf(pr) })).join('<hr class="pl-sep" style="border:0;border-top:1px dashed #CBD5E1;margin:1.6rem 0">')
+                : buildPlainProblem(st, activeProblemIdx + 1, { first: true, flow: false, showLimits: true, expMode: cur.plainExpMode || 'col3', hideExp: cur.plainExpHide || [], pts: plainPtsOf(cur) });
+              host.innerHTML = '<div class="plain-doc' + (getPlainFontCm() ? ' cm-all' : '') + (getPlainCodeColor() ? ' pl-cc' : '') + '"><div class="pl-zoom">' + pre + bodyHtml + '</div></div>';
               if (window.renderMathInElement) renderMathInElement(host, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
             } catch (e) { host.textContent = 'Không dựng được bản thuần văn bản: ' + e.message; }
           };
+          window.__previewMultiPlain = (force) => {
+            multiPreviewOn = typeof force === 'boolean' ? force : !multiPreviewOn;
+            if (multiPreviewOn) setMode('plain');
+            else drawPlain();
+            return multiPreviewOn;
+          };
+          window.__getFolderProblemCount = () => problems.length;
           const _rp = renderPreview;
           renderPreview = function () { const r = _rp.apply(this, arguments); clearTimeout(timer); timer = setTimeout(drawPlain, 200); return r; };
           const setMode = m => {

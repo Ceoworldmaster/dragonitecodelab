@@ -329,13 +329,16 @@
 
     const actions = [
       { id: 'lint', label: '🩺 Kiểm tra nhanh lỗi đề thi (Exam Linter)', run: () => openLinterModal() },
+      { id: 'multi', label: '👁 Xem trước nhiều bài cùng lúc (cả thư mục)', run: () => { closeModal(); toggleMultiPreview(); } },
+      { id: 'printplain', label: '🖨 In thuần văn bản nhiều đề (Ctrl+Shift+P)', run: () => { closeModal(); triggerMultiPlainPrint(); } },
       { id: 'undo', label: '↩ Hoàn tác đề thi (Undo)', run: () => { closeModal(); doUndo(); } },
       { id: 'redo', label: '↪ Làm lại đề thi (Redo)', run: () => { closeModal(); doRedo(); } },
       { id: 'ai', label: '✨ Mở khung AI Studio', run: () => { closeModal(); const fab = document.getElementById('aisFab'); if (fab) fab.click(); } },
       { id: 'st', label: '🧪 Mở Phòng Sinh Test', run: () => { closeModal(); const b = document.getElementById('btnOpenSinhtest'); if (b) b.click(); } },
       { id: 'copy', label: '📋 Copy thông số đề cho Sinh Test', run: () => { closeModal(); copySinhtestMeta(); } },
       { id: 'bk', label: '⬇ Sao lưu toàn bộ dữ liệu (.json)', run: () => { closeModal(); const b = document.getElementById('sgBackupBtn'); if (b) b.click(); } },
-      { id: 'lite', label: isLiteMode() ? '✨ Bật lại hiệu ứng Pokémon' : '⚡ Bật chế độ nhẹ (tắt nền/con trỏ Pokémon)', run: () => { closeModal(); applyLiteMode(!isLiteMode()); } },
+      { id: 'cursor', label: '🐭 Bật / tắt chuột Pokémon', run: () => { closeModal(); togglePokemonCursor(); } },
+      { id: 'lite', label: isLiteMode() ? '✨ Bật lại hiệu ứng nền Pokémon' : '⚡ Bật chế độ nhẹ (tắt nền động)', run: () => { closeModal(); applyLiteMode(!isLiteMode()); } },
     ];
     const probs = gatherProblems();
 
@@ -486,7 +489,64 @@
     }
   }
 
-  // ---------- Mount Topbar Quick Buttons ----------
+  function isCursorOn() {
+    return window.__pokeCursor && window.__pokeCursor.isEnabled
+      ? window.__pokeCursor.isEnabled()
+      : localStorage.getItem('printpdf_poke_cursor_off') !== '1';
+  }
+
+  function togglePokemonCursor() {
+    if (window.__pokeCursor && window.__pokeCursor.toggle) {
+      const on = window.__pokeCursor.toggle();
+      showMiniToast(on ? '🐭 Đã bật chuột Pokémon' : '🖱️ Đã tắt chuột Pokémon (dùng chuột hệ thống)');
+      syncUtilStates();
+    }
+  }
+
+  function toggleMultiPreview() {
+    if (typeof window.__previewMultiPlain !== 'function') return;
+    const on = window.__previewMultiPlain();
+    const btn = document.getElementById('ptMultiPrevBtn');
+    if (btn) btn.classList.toggle('on', on);
+    syncUtilStates();
+    showMiniToast(on ? '👁 Đang xem trước toàn bộ bài trong thư mục' : '📄 Đã quay lại xem trước 1 bài');
+  }
+
+  function triggerMultiPlainPrint() {
+    const b = document.getElementById('btnPrintPlain');
+    if (b) b.click();
+  }
+
+  function syncUtilStates() {
+    const curState = document.getElementById('ptUtilCursorState');
+    if (curState) {
+      const on = isCursorOn();
+      curState.textContent = on ? 'BẬT' : 'TẮT';
+      curState.classList.toggle('on', on);
+    }
+    const fxState = document.getElementById('ptUtilFxState');
+    if (fxState) {
+      const on = !isLiteMode();
+      fxState.textContent = on ? 'BẬT' : 'TẮT';
+      fxState.classList.toggle('on', on);
+    }
+  }
+
+  function mountMultiPreviewButton() {
+    if (document.getElementById('ptMultiPrevBtn')) return;
+    const seg = document.getElementById('v2ModeSeg');
+    if (!seg || !seg.parentElement) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'ptMultiPrevBtn';
+    btn.className = 'pt-multi-btn no-print';
+    btn.title = 'Xem trước toàn bộ bài trong thư mục đang mở';
+    btn.innerHTML = '<span>👁 Xem nhiều bài</span>';
+    btn.onclick = toggleMultiPreview;
+    seg.after(btn);
+  }
+
+  // ---------- Mount Smart Compact Topbar (⌘ Ctrl+K + Tiện ích ▾) ----------
   function mountTopbarButtons() {
     const anchor = document.getElementById('btnOpenSinhtest') || document.getElementById('btnStartTour') || document.getElementById('btnThemeToggle');
     if (!anchor || !anchor.parentElement) return;
@@ -502,32 +562,67 @@
       anchor.parentElement.insertBefore(btn, anchor);
     }
 
-    if (!document.getElementById('ptLintBtn')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'ptLintBtn';
-      btn.className = 'pt-top-btn';
-      btn.title = 'Kiểm tra nhanh lỗi đề thi trước khi in';
-      btn.innerHTML = '<span>🩺 Kiểm lỗi</span>';
-      btn.onclick = openLinterModal;
-      anchor.parentElement.insertBefore(btn, anchor);
+    if (!document.getElementById('ptUtilWrap')) {
+      const wrap = document.createElement('div');
+      wrap.id = 'ptUtilWrap';
+      wrap.className = 'pt-util-wrap';
+      wrap.innerHTML = `
+        <button type="button" class="pt-top-btn" id="ptUtilToggle" title="Mở menu tiện ích">
+          <span>⚙️ Tiện ích ▾</span>
+        </button>
+        <div class="pt-util-menu" role="menu">
+          <button type="button" class="pt-util-item" id="ptUtilLint"><span>🩺 Kiểm tra lỗi đề thi</span></button>
+          <button type="button" class="pt-util-item" id="ptUtilMulti"><span>👁 Xem trước nhiều bài</span></button>
+          <button type="button" class="pt-util-item" id="ptUtilPlainPrint">
+            <span>🖨 In thuần nhiều đề</span>
+            <span class="pt-kbd">Ctrl+Shift+P</span>
+          </button>
+          <div class="pt-util-div"></div>
+          <button type="button" class="pt-util-item" id="ptUtilCursor">
+            <span>🐭 Chuột Pokémon</span>
+            <span class="pt-util-state" id="ptUtilCursorState">BẬT</span>
+          </button>
+          <button type="button" class="pt-util-item" id="ptUtilFx">
+            <span>✨ Hiệu ứng nền động</span>
+            <span class="pt-util-state" id="ptUtilFxState">BẬT</span>
+          </button>
+          <div class="pt-util-div"></div>
+          <button type="button" class="pt-util-item" id="ptUtilTour"><span>❓ Hướng dẫn Tour</span></button>
+        </div>
+      `;
+      anchor.parentElement.insertBefore(wrap, anchor);
+
+      const toggle = wrap.querySelector('#ptUtilToggle');
+      toggle.onclick = (e) => {
+        e.stopPropagation();
+        syncUtilStates();
+        wrap.classList.toggle('open');
+      };
+      document.addEventListener('click', (e) => {
+        if (!wrap.contains(e.target)) wrap.classList.remove('open');
+      });
+
+      wrap.querySelector('#ptUtilLint').onclick = () => { wrap.classList.remove('open'); openLinterModal(); };
+      wrap.querySelector('#ptUtilMulti').onclick = () => { wrap.classList.remove('open'); toggleMultiPreview(); };
+      wrap.querySelector('#ptUtilPlainPrint').onclick = () => { wrap.classList.remove('open'); triggerMultiPlainPrint(); };
+      wrap.querySelector('#ptUtilCursor').onclick = () => togglePokemonCursor();
+      wrap.querySelector('#ptUtilFx').onclick = () => { applyLiteMode(!isLiteMode()); syncUtilStates(); };
+      wrap.querySelector('#ptUtilTour').onclick = () => {
+        wrap.classList.remove('open');
+        const t = document.getElementById('btnStartTour');
+        if (t) t.click();
+      };
+      syncUtilStates();
     }
 
-    if (!document.getElementById('ptLiteBtn')) {
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.id = 'ptLiteBtn';
-      btn.className = 'pt-top-btn';
-      btn.onclick = () => applyLiteMode(!isLiteMode());
-      anchor.parentElement.insertBefore(btn, anchor);
-      applyLiteMode(isLiteMode());
-    }
+    mountMultiPreviewButton();
   }
 
   function boot() {
     applyLiteMode(isLiteMode());
     mountTopbarButtons();
     setTimeout(mountTopbarButtons, 350);
+    setTimeout(mountMultiPreviewButton, 600);
     setTimeout(captureSnapshot, 600);
     setInterval(captureSnapshot, 3500);
     setTimeout(checkOrphanFooter, 700);
@@ -540,8 +635,15 @@
         openPaletteModal();
         return;
       }
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        triggerMultiPlainPrint();
+        return;
+      }
       if (e.key === 'Escape') {
         closeModal();
+        const uw = document.getElementById('ptUtilWrap');
+        if (uw) uw.classList.remove('open');
         return;
       }
       const tag = (e.target && e.target.tagName || '').toLowerCase();

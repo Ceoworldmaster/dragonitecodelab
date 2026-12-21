@@ -5,6 +5,128 @@
  * ===================================================================== */
 
 @media screen {
+  /* ---------- Declutter Topbar: Print moved down to .v2-prevbar, Tour moved into Tiện ích ▾ ---------- */
+  .poke-topbar #v2PrintDropdown,
+  .poke-topbar #btnStartTour {
+    display: none !important;
+  }
+
+  /* ---------- Utilities Dropdown ("Tiện ích ▾") ---------- */
+  .pt-util-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+  .pt-util-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 245px;
+    padding: .38rem;
+    border-radius: 14px;
+    background: #FFFFFF;
+    color: #0F172A;
+    border: 1px solid #E2E8F0;
+    box-shadow: 0 20px 44px -12px rgba(15, 23, 42, .28);
+    display: none;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 60;
+  }
+  .pt-util-wrap.open .pt-util-menu {
+    display: flex;
+  }
+  html[data-theme="dark"] .pt-util-menu {
+    background: #0F172A;
+    color: #F1F5F9;
+    border-color: rgba(148, 163, 184, .24);
+    box-shadow: 0 20px 48px -12px rgba(0, 0, 0, .7);
+  }
+  .pt-util-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem;
+    padding: .48rem .68rem;
+    border-radius: 9px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: .78rem;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    transition: background .12s ease;
+  }
+  .pt-util-item:hover {
+    background: #EFF6FF;
+    color: #1D4ED8;
+  }
+  html[data-theme="dark"] .pt-util-item:hover {
+    background: rgba(59, 130, 246, .18);
+    color: #93C5FD;
+  }
+  .pt-util-div {
+    height: 1px;
+    margin: .22rem .35rem;
+    background: #E2E8F0;
+  }
+  html[data-theme="dark"] .pt-util-div {
+    background: rgba(148, 163, 184, .18);
+  }
+  .pt-util-state {
+    font-size: .66rem;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(148, 163, 184, .18);
+    color: #64748B;
+  }
+  .pt-util-state.on {
+    background: #DCFCE7;
+    color: #15803D;
+  }
+  html[data-theme="dark"] .pt-util-state.on {
+    background: rgba(16, 185, 129, .2);
+    color: #34D399;
+  }
+
+  /* Multi-problem preview button inside .v2-prevbar */
+  .pt-multi-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+    padding: .34rem .62rem;
+    border-radius: 8px;
+    border: 1px solid var(--v2-line, #CBD5E1);
+    background: #FFFFFF;
+    color: #334155;
+    font-size: .74rem;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all .14s ease;
+  }
+  .pt-multi-btn:hover {
+    border-color: #3B82F6;
+    color: #2563EB;
+  }
+  .pt-multi-btn.on {
+    background: #2563EB;
+    border-color: #2563EB;
+    color: #FFFFFF;
+  }
+  html[data-theme="dark"] .pt-multi-btn {
+    background: rgba(30, 41, 59, .85);
+    border-color: rgba(148, 163, 184, .28);
+    color: #E2E8F0;
+  }
+  html[data-theme="dark"] .pt-multi-btn.on {
+    background: #3B82F6;
+    border-color: #3B82F6;
+    color: #FFFFFF;
+  }
+
   /* ---------- Lite / Projector Mode ---------- */
   body.ui-lite-mode .poke-bg-layer,
   body.ui-lite-mode .poke-bg-blob,

@@ -40,7 +40,13 @@
   const chosen = ROSTER[Math.floor(Math.random() * ROSTER.length)];
   const spriteUrl = `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${chosen.id}.png`;
 
+  const CURSOR_OFF_KEY = 'printpdf_poke_cursor_off';
   let enabled = true;
+  try {
+    enabled = localStorage.getItem(CURSOR_OFF_KEY) !== '1';
+  } catch {
+    enabled = true;
+  }
   let layer = null;
   let lastSparkAt = 0;
 
@@ -153,6 +159,7 @@
     layer = document.createElement('div');
     layer.className = 'pkc-layer no-print';
     layer.setAttribute('aria-hidden', 'true');
+    if (!enabled) layer.style.display = 'none';
     document.body.appendChild(layer);
 
     window.addEventListener('pointermove', (e) => {
@@ -169,14 +176,23 @@
     }, { passive: true, capture: true });
   }
 
+  function setCursorEnabled(next) {
+    enabled = !!next;
+    try {
+      localStorage.setItem(CURSOR_OFF_KEY, enabled ? '0' : '1');
+    } catch {
+      // ignore
+    }
+    document.documentElement.classList.toggle('pkc-native', enabled);
+    if (layer) layer.style.display = enabled ? '' : 'none';
+    return enabled;
+  }
+
   window.__pokeCursor = {
     pokemon: chosen,
-    toggle: () => {
-      enabled = !enabled;
-      document.documentElement.classList.toggle('pkc-native', enabled);
-      if (layer) layer.style.display = enabled ? '' : 'none';
-      return enabled;
-    },
+    isEnabled: () => enabled,
+    setEnabled: setCursorEnabled,
+    toggle: () => setCursorEnabled(!enabled),
     destroy: () => {
       document.documentElement.classList.remove('pkc-native');
       if (layer) layer.remove();
