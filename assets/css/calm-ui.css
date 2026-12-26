@@ -1,0 +1,96 @@
+/* ===== Giao diện gọn, trung tính (CHỈ màn hình — không đụng tới bản in / tờ xem trước) =====
+   Nguyên tắc: 1 màu nhấn (xanh), nền phẳng, viền mảnh thay cho bóng đổ, bỏ gradient/đốm màu/cầu vồng, chữ thường thay chữ HOA. */
+@media screen{
+  :root{
+    --cx-bg:#F4F5F7; --cx-card:#fff; --cx-line:#E5E7EB; --cx-line2:#D1D5DB;
+    --cx-ink:#111827; --cx-text:#374151; --cx-mute:#6B7280;
+    --cx-acc:#2563EB; --cx-acc-soft:#EFF4FF; --cx-acc-line:#C7D7FE;
+    --v2-line:var(--cx-line); --v2-soft:#F3F4F6; --v2-ink:var(--cx-ink); --v2-mute:var(--cx-mute); --v2-accent:var(--cx-acc);
+  }
+
+  /* --- nền: phẳng, bỏ ảnh + gradient + đốm màu --- */
+  html,body{background:var(--cx-bg)!important}
+  body{background-image:none!important}
+  .poke-bg-blob{display:none!important}
+  .tech-grid{background-image:none!important}
+
+  /* --- thanh trên cùng --- */
+  .poke-topbar{background:#fff!important;box-shadow:none!important;border-bottom:1px solid var(--cx-line)}
+  .poke-topbar::after{display:none!important}
+  .poke-topbar h1,.poke-topbar [class*="title"]{letter-spacing:0}
+  #autosaveIndicator{color:var(--cx-mute)!important}
+
+  /* --- 3 khung chính: viền mảnh, góc vừa phải, không bóng/blur --- */
+  #navSidebar,#formPanel,.v2-prevbar{
+    border:1px solid var(--cx-line)!important; border-radius:12px!important; box-shadow:none!important;
+    background:var(--cx-card)!important; -webkit-backdrop-filter:none!important; backdrop-filter:none!important}
+  #formPanel::before,#formPanel::after{display:none!important}
+  #formPanel .poke-tabbar{border-radius:12px 12px 0 0!important;background:#fff!important;border-bottom:1px solid var(--cx-line)!important}
+  #fpHead{background:#fff!important;-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:12px 12px 0 0}
+
+  /* --- tab chính: icon xám, chỉ tab đang chọn có màu --- */
+  #formPanel .poke-tab-icon{color:var(--cx-mute)!important}
+  #formPanel .poke-tab:hover .poke-tab-icon{color:var(--cx-ink)!important}
+  #formPanel .poke-tab.active{background:var(--cx-acc-soft)!important;box-shadow:none!important}
+  #formPanel .poke-tab.active .poke-tab-icon,#formPanel .poke-tab.active .poke-tab-label{color:var(--cx-acc)!important}
+  #formPanel .poke-tab.active::before{background:var(--cx-acc)!important}
+  #formPanel .poke-tab-smart{background:transparent!important;box-shadow:none!important}
+  #formPanel .poke-tab-smart.active{background:var(--cx-acc-soft)!important}
+
+  /* --- nhóm con trong Cài đặt: 1 màu nhấn --- */
+  .sn-wrap{background:none!important}
+  .sn-bar{background:#F3F4F6!important;box-shadow:none!important}
+  .sn-btn.on{color:var(--cx-acc)!important;box-shadow:0 0 0 1px var(--cx-line)!important}
+  .sn-btn.on svg{opacity:1}
+
+  /* --- tiêu đề panel / nhãn: bớt màu, bớt chữ HOA --- */
+  #formPanel .panel-heading{border-bottom:1px solid var(--cx-line)!important;font-size:1rem!important}
+  #formPanel .panel-heading-icon{background:var(--cx-acc-soft)!important;color:var(--cx-acc)!important}
+  #formPanel .field-label{text-transform:none!important;letter-spacing:0!important;font-size:.8rem!important;font-weight:600!important;color:var(--cx-text)!important}
+  #formPanel .field-input,#formPanel .field-textarea,#formPanel .formula-input,#formPanel select{border-radius:8px!important;background:#fff!important;border-color:var(--cx-line2)!important}
+  #formPanel .field-input:focus,#formPanel .field-textarea:focus,#formPanel .formula-input:focus{border-color:var(--cx-acc)!important;box-shadow:0 0 0 3px rgba(37,99,235,.14)!important}
+  .v2-card{background:#fff!important;border-radius:10px!important;border-color:var(--cx-line)!important}
+  .v2-card-t .v2-ic{color:var(--cx-mute)!important}
+  .v2-hint{color:var(--cx-mute)}
+
+  /* --- nút: phẳng, 1 kiểu --- */
+  .chip-btn,#formPanel .chip-btn,.poke-topbar .chip-btn,.poke-topbar .icon-btn,.btn-ghost{border-radius:8px!important;box-shadow:none!important;border:1px solid var(--cx-line2)!important;background:#fff!important;color:var(--cx-text)}
+  .chip-btn:hover,.poke-topbar .chip-btn:hover,.poke-topbar .icon-btn:hover,.btn-ghost:hover{border-color:var(--cx-acc)!important;color:var(--cx-acc)!important;background:var(--cx-acc-soft)!important;transform:none!important}
+  .btn-primary-teal,.pokewin-btn-primary,.sol-btn.pri,.v2-pbtn.pri{background:var(--cx-acc)!important;border:1px solid var(--cx-acc)!important;color:#fff!important;box-shadow:none!important;border-radius:8px!important}
+  .btn-primary-teal:hover,.pokewin-btn-primary:hover,.sol-btn.pri:hover,.v2-pbtn.pri:hover{background:#1D4ED8!important;filter:none!important;transform:none!important}
+  .btn-primary-teal:disabled{background:#9CA3AF!important;border-color:#9CA3AF!important}
+
+  /* --- cột trái (cấu trúc đề): trung tính, mục đang chọn là xanh nhạt --- */
+  .nav-title b{font-family:inherit!important;font-weight:700!important;color:var(--cx-ink)}
+  .nav-ico-btn{background:#F3F4F6!important;border-radius:8px!important}
+  .nav-new{background:var(--cx-acc)!important;box-shadow:none!important;border-radius:8px!important;font-family:inherit!important;height:38px!important}
+  .nav-new:hover{transform:none!important;filter:none!important;background:#1D4ED8!important}
+  .nav-filter{border-radius:8px!important}
+  .folder-chip,.poke-chip{border-radius:8px!important}
+  .folder-chip:hover,.poke-chip:hover{background:#F3F4F6!important}
+  .folder-chip.active,.poke-chip.active{background:var(--cx-acc-soft)!important;border-color:var(--cx-acc-line)!important}
+  .folder-chip-icon{background:#F3F4F6!important;color:var(--cx-mute)!important;border-radius:6px!important}
+  .folder-chip.active .folder-chip-icon{background:var(--cx-acc)!important;color:#fff!important}
+  .folder-chip-count{background:#F3F4F6!important;color:var(--cx-mute)!important}
+  .folder-chip.active .folder-chip-count{background:var(--cx-acc)!important;color:#fff!important}
+  .poke-chip-avatar{background:#F3F4F6!important}
+  .poke-chip-name{color:var(--cx-ink)!important;font-weight:700!important}
+  .poke-chip.active .poke-chip-name{color:var(--cx-acc)!important}
+  .poke-chip,.poke-chip.active,.folder-chip.active{box-shadow:none!important}
+  .poke-topbar .poke-title,.poke-topbar h1,.poke-topbar h1 *{color:var(--cx-ink)!important;font-family:inherit!important}
+  .nav-children{border-left:1px solid var(--cx-line2)!important}
+  .poke-chip::before{border-top:1px solid var(--cx-line2)!important}
+  .folder-add-btn{border-radius:8px!important;border:1px dashed var(--cx-line2)!important;color:var(--cx-mute)!important}
+  .folder-add-btn:hover{border-color:var(--cx-acc)!important;color:var(--cx-acc)!important;background:var(--cx-acc-soft)!important}
+  .nav-actions .poke-tool-btn{border-radius:8px!important;border:1px solid var(--cx-line2)!important}
+
+  /* --- thanh xem trước (không đụng tờ giấy) --- */
+  .v2-prevbar{max-width:794px}
+  .v2-seg{background:#F3F4F6!important;border-radius:8px!important;box-shadow:none!important}
+  .v2-seg button{border-radius:6px!important}
+  .v2-seg button.on{color:var(--cx-acc)!important;box-shadow:0 0 0 1px var(--cx-line)!important}
+
+  /* --- hộp thoại: bỏ đầu gradient --- */
+  .ps-modal-head{background:#fff!important;border-bottom:1px solid var(--cx-line)}
+  .hdr-dropdown-menu{border-radius:10px!important;box-shadow:0 8px 24px -8px rgba(17,24,39,.18)!important;border:1px solid var(--cx-line)!important}
+}

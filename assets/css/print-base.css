@@ -1,0 +1,27 @@
+    /* Dùng font STIX Two Text đẹp hơn cho chữ số & chữ cái thường trong công thức KaTeX,
+     giữ nguyên font gốc của KaTeX cho các ký hiệu đặc biệt (căn, phân số, dấu ngoặc lớn...) */
+    /* LƯU Ý: KHÔNG áp STIX cho biến in nghiêng (.mathnormal/.mathdefault) và các font toán học
+       riêng (mathbb, mathcal, mathbf, ...). Nếu ép STIX, chữ "l" mất nét cong ở đầu, trông như
+       gạch xiên "/" hoặc giống số 1 / chữ I, đồng thời bị khít với chỉ số/số mũ vì KaTeX tính
+       khoảng cách theo số đo của font KaTeX_Math. Các biến này giữ font KaTeX_Math gốc. */
+    .katex .mord:not(.mathnormal):not(.mathit):not(.mathbf):not(.mathbb):not(.mathcal):not(.mathscr):not(.mathfrak):not(.mathsf):not(.mathtt):not(.boldsymbol):not(.amsrm):not(.textit):not(.textbf):not(.textsf):not(.texttt),
+    .katex .mathrm,
+    .katex .mop {
+      font-family: 'STIX Two Text', KaTeX_Main, serif;
+    }
+
+    /* Các ký hiệu "phủ định" ghép từ 2 lớp chồng lên nhau (≠, ∉, ⊄, ≁, ⊉, u ≠ v...) được
+       KaTeX dựng bằng \mathrlap/\mathllap (class "vbox" — CHỈ dùng riêng cho kỹ thuật
+       chồng lớp này, không dùng cho phân số/ma trận/... nên an toàn khi ép font ở đây).
+       Nét gạch chéo nằm ở một glyph riêng trong vùng Private Use Area của font KaTeX.
+       Rule .katex .mord ở trên vô tình áp STIX Two Text cho lớp này -> trình duyệt vẫn
+       "tìm thấy" một glyph khác (không liên quan) tại đúng mã đó trong STIX Two Text,
+       nên hiển thị sai hẳn hình dạng (trông như ô vuông có gạch) thay vì báo lỗi rõ ràng.
+       Trước đây chỉ ép lại font cho đúng 1 cấp lồng (.vbox .mord) nên vẫn sót các trường
+       hợp lồng sâu hơn hoặc atom-class khác (mrel, mbin, mopen...). Ép font cho TOÀN BỘ
+       nội dung bên trong .vbox (và !important để thắng mọi rule khác) để chắc chắn luôn
+       hiển thị đúng nét gạch chồng lên ký hiệu gốc như thiết kế ban đầu của KaTeX. */
+    .katex .vbox,
+    .katex .vbox * {
+      font-family: KaTeX_Main, KaTeX_AMS !important;
+    }

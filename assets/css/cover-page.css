@@ -1,0 +1,61 @@
+/* ===== TRANG BÌA GIỚI THIỆU KỲ THI ===== */
+.cv-cm, .cv-cm :where(p,li,div,h1,h2,span,b,i,em,strong,ul,tt):not(.katex *) { font-family: 'CMU Serif', 'Latin Modern Roman', 'Computer Modern Serif', 'Source Serif 4', 'Times New Roman', serif; }
+.cover-settings { margin-top: .9rem; padding-top: .9rem; border-top: 1px dashed var(--line); }
+.cover-fields { display: flex; flex-direction: column; gap: .65rem; margin-top: .65rem; }
+.cover-settings:not(:has(#cover-enabled:checked)) .cover-fields { display: none; }
+.cover-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; }
+.cover-logo-row { display: flex; gap: .45rem; align-items: center; flex-wrap: wrap; margin-top: .35rem; }
+.cover-logo-row input[type=text] { flex: 1 1 10rem; min-width: 0; }
+.cover-logo-row input[type=number] { width: 5.2rem; }
+.cover-logo-prev { max-height: 2.6rem; max-width: 6rem; border: 1px solid var(--line); border-radius: .4rem; background: #fff; display: none; }
+.cover-mini-btn { border: 1px solid var(--line); background: #fff; border-radius: .5rem; padding: .3rem .6rem; font-size: .72rem; font-weight: 700; cursor: pointer; color: #57534E; }
+.cover-mini-btn:hover { background: #FFF7ED; border-color: #FDBA74; color: #C2410C; }
+.cover-card { display: flex; flex-direction: column; align-items: center; text-align: center; padding: .4rem 0 0; }
+.cover-card .cv-logo img { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+.cover-card .cv-org { font-style: italic; font-size: 1.1rem; color: #475569; margin: 1.5rem 0 2rem; }
+.cover-card .cv-title { font-family: var(--font-title, 'Playfair Display', serif); font-weight: 900; font-size: 1.7rem; line-height: 1.35; color: #0F172A; margin: 0 0 1rem; }
+.cover-card .cv-title span { display: block; }
+.cover-card .cv-sub { font-style: italic; font-size: .95rem; color: #475569; margin: 0 0 1.4rem; }
+.cover-card .cv-story { width: 100%; text-align: left; margin-bottom: 1rem; }
+.cover-card .cv-notes { width: 100%; text-align: left; margin: .4rem 0 1.2rem; padding: 1rem 1.3rem 1rem; background: #FFF7ED; border: 1.6px solid #FDBA74; border-radius: 1rem; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cover-card .cv-nt, .cover-card .cv-ct { font-weight: 800; font-size: 1rem; text-align: center; color: #9A3412; margin: 0 0 .5rem; }
+.cover-card .cv-notes ul { margin: 0 0 0 1.15rem; list-style: disc; padding: 0; }
+.cover-card .cv-notes ul ul { list-style: none; margin: .25rem 0 .25rem 1.2rem; }
+.cover-card .cv-notes ul ul li::before { content: '–'; margin-left: -1rem; margin-right: .5rem; }
+.cover-card .cv-notes li { font-size: .86rem; line-height: 1.55; margin-bottom: .35rem; color: #334155; }
+.cover-card .cv-cm { margin-top: .6rem; }
+.cover-card .cv-cm p { font-style: italic; font-size: .92rem; margin: 0; color: #334155; line-height: 1.55; }
+@media print { .print-multi-page.cover-page { display: flex; flex-direction: column; justify-content: center; min-height: 100vh; } }
+/* Computer Modern cho TOÀN BỘ đề thuần văn bản (mô tả, yêu cầu, tiêu đề, bảng…); code/tệp dùng CMU Typewriter như \ttfamily */
+.plain-doc.cm-all, .plain-doc.cm-all :not(.katex):not(.katex *):not(.pl-mono):not(pre):not(pre *):not(.pl-sample th) { font-family: 'CMU Serif', 'Latin Modern Roman', 'Computer Modern Serif', 'Source Serif 4', 'Times New Roman', serif !important; }
+.plain-doc.cm-all .pl-mono, .plain-doc.cm-all pre, .plain-doc.cm-all pre *, .plain-doc.cm-all .pl-sample th { font-family: 'CMU Typewriter Text', 'Latin Modern Mono', 'Courier New', monospace !important; }
+.plain-doc.cm-all .pl-head > span:first-child, .plain-doc.cm-all .pl-ov-title, .plain-doc.cm-all .pl-story-title { font-weight: 700; }
+.pl-fsbox { border: 1.5px solid var(--line); border-radius: .9rem; background: #F8FAFC; padding: .6rem .9rem; }
+.pl-fsbox summary { cursor: pointer; font-weight: 800; color: var(--ink); }
+.pl-fsbox summary em { font-style: normal; font-weight: 400; color: #64748B; font-size: .76rem; }
+.pl-fsgrid { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem .9rem; margin: .6rem 0; }
+.pl-fsrow { display: flex; align-items: center; justify-content: space-between; gap: .5rem; font-size: .78rem; }
+.pl-fsrow input { width: 4.6rem; border: 1.3px solid var(--line); border-radius: .5rem; padding: .25rem .4rem; font-size: .8rem; background: #fff; }
+@media (max-width: 640px) { .pl-fsgrid { grid-template-columns: 1fr; } }
+.v2-fscard .pl-fsgrid { grid-template-columns: 1fr 1fr; gap: .5rem 1.2rem; margin: .2rem 0 .6rem; }
+.v2-fscard .pl-fsrow { display: grid; grid-template-columns: 1fr; gap: .15rem; }
+.v2-fscard .pl-fsrow .fs-ctl { display: flex; align-items: center; gap: .45rem; }
+.v2-fscard .pl-fsrow input[type=range] { flex: 1; min-width: 0; accent-color: #2563EB; }
+.v2-fscard .v2-fsnote { font-size: .72rem; color: #64748B; margin: 0 0 .5rem; }
+@media (max-width: 640px) { .v2-fscard .pl-fsgrid { grid-template-columns: 1fr; } }
+/* bản văn bản thuần */
+.plain-doc .pl-cover { text-align: center; break-after: page; page-break-after: always; padding-top: .6em; }
+.plain-doc .pl-cover .pl-cv-logo { margin: 1.2em auto 1.5em; text-align: center; }
+.plain-doc .pl-cover .pl-cv-logo img { display: inline-block; max-width: 100%; height: auto; border: 0; box-shadow: none; }
+.plain-doc .pl-cover .pl-cv-org { font-style: italic; font-size: 19px; margin: 0 0 2.1em; text-align: center; }
+.plain-doc .pl-cover .pl-cv-title { font-weight: 700; font-size: 27px; line-height: 1.5; margin: 0 0 .7em; text-align: center; letter-spacing: .02em; }
+.plain-doc .pl-cover .pl-cv-title span { display: block; }
+.plain-doc .pl-cover .pl-cv-sub { font-style: italic; font-size: 15.5px; margin: 0 0 1.8em; text-align: center; }
+.plain-doc .pl-cover .pl-cv-nt, .plain-doc .pl-cover .pl-cv-ct { font-weight: 700; font-size: 16px; text-align: center; margin: 1.3em 0 .6em; }
+.plain-doc .pl-cover .pl-cv-notes { text-align: justify; font-style: italic; font-size: 14.6px; line-height: 1.55; }
+.plain-doc .pl-cover .pl-cv-notes ul { margin: 0 0 0 1.2em; padding: 0; list-style: disc; }
+.plain-doc .pl-cover .pl-cv-notes ul ul { list-style: none; margin: .3em 0 .3em 1.4em; }
+.plain-doc .pl-cover .pl-cv-notes ul ul li::before { content: '–'; margin-left: -1.1em; margin-right: .55em; }
+.plain-doc .pl-cover .pl-cv-notes li { margin: 0 0 .45em; padding-left: .2em; }
+.plain-doc .pl-cover .pl-cv-cm p { font-style: italic; font-size: 15px; margin: 0; text-align: center; line-height: 1.5; }
+.plain-doc .pl-cover .pl-story { text-align: left; margin: .8em 0 1em; }

@@ -1,0 +1,252 @@
+/* ===== v2 UI upgrade ===== */
+:root{--v2-line:#E2E8F0;--v2-soft:#F1F5F9;--v2-ink:#0F172A;--v2-mute:#64748B;--v2-accent:#2563EB}
+.v2-ic{width:16px;height:16px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* --- Thanh trên cùng: gọn, đồng nhất --- */
+.poke-topbar .chip-btn,.poke-topbar .icon-btn{height:34px;display:inline-flex;align-items:center;gap:.4rem;padding:0 .8rem;border-radius:10px;background:#fff;border:1px solid var(--v2-line);color:#334155;font-size:.78rem;font-weight:600;box-shadow:none;transition:.15s}
+.poke-topbar .icon-btn{width:34px;padding:0;justify-content:center}
+.poke-topbar .chip-btn:hover,.poke-topbar .icon-btn:hover{border-color:var(--v2-accent);color:var(--v2-accent);background:#F8FAFF;transform:none}
+.v2-hide{display:none!important}
+/* Nút "Xuất PDF bài này" ở thanh trên cùng đã trùng với nút "In bản màu" ở khung xem trước → ẩn đi.
+   Vẫn giữ phần tử trong DOM để phím tắt Ctrl+P và nút "In bản màu" tiếp tục gọi được. */
+#btnPrint{display:none!important}
+.v2-sep{width:1px;height:20px;background:var(--v2-line);margin:0 .2rem}
+.hdr-dropdown-menu .hdr-dropdown-item{display:flex;align-items:center;gap:.6rem}
+.hdr-dropdown-menu .hdr-dropdown-item .v2-ic{color:var(--v2-mute)}
+.hdr-dropdown-menu .hdr-dropdown-item:hover .v2-ic{color:var(--v2-accent)}
+
+/* --- Bảng chỉnh sửa --- */
+#formPanel{border-radius:20px!important;padding:0!important;background:#fff!important;border:1px solid var(--v2-line)!important;box-shadow:0 10px 30px -18px rgba(15,23,42,.35)!important}
+#formPanel>[data-panel]{padding:1.25rem 1.5rem 1.75rem}
+#formPanel .poke-tabbar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:nowrap;overflow-x:auto;gap:.25rem;margin:0!important;padding:.55rem;border-radius:20px 20px 0 0;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border:0;border-bottom:1px solid var(--v2-line);scrollbar-width:none}
+#formPanel .poke-tabbar::-webkit-scrollbar{display:none}
+#formPanel .poke-tab{flex:1 0 auto;flex-direction:row;width:auto;gap:.45rem;padding:.5rem .7rem;border-radius:11px;justify-content:center;border:0;background:transparent;cursor:pointer}
+#formPanel .poke-tab:hover{background:var(--v2-soft)}
+#formPanel .poke-tab.active{background:color-mix(in srgb,var(--tab-color) 11%,#fff);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--tab-color) 30%,transparent)}
+#formPanel .poke-tab-icon{width:auto;height:auto;background:none!important;box-shadow:none!important;color:var(--tab-color);transform:none!important}
+#formPanel .poke-tab-icon .v2-ic{width:17px;height:17px}
+#formPanel .poke-tab-spark{display:none}
+#formPanel .poke-tab-label{font-family:inherit;font-size:.78rem;font-weight:600;color:var(--v2-mute)}
+#formPanel .poke-tab:not(.active) .poke-tab-label{display:none}
+#formPanel .poke-tab.active .poke-tab-label{color:var(--v2-ink);font-weight:700}
+@media(min-width:1500px){#formPanel .poke-tab:not(.active) .poke-tab-label{display:inline}}
+#formPanel .poke-tab-smart{background:linear-gradient(135deg,#F5F3FF,#EEF2FF)!important;box-shadow:inset 0 0 0 1px #DDD6FE!important}
+
+#formPanel .panel-heading{margin:0 0 1rem;padding-bottom:.8rem;border-bottom:1px dashed var(--v2-line);font-family:inherit;font-size:1.02rem;font-weight:700;color:var(--v2-ink)}
+#formPanel .panel-heading-icon{width:32px;height:32px;border-radius:10px;background:color-mix(in srgb,var(--section-color) 12%,#fff);color:var(--section-color);box-shadow:none}
+#formPanel .panel-heading-icon .v2-ic{width:17px;height:17px}
+#formPanel .field-label{font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--v2-mute)}
+#formPanel .field-label::before{display:none}
+#formPanel .field-input,#formPanel .field-textarea,#formPanel .formula-input,#formPanel select{border:1px solid var(--v2-line);border-radius:10px;background:#FAFBFC;box-shadow:none;transition:.15s}
+#formPanel .field-input:hover,#formPanel .field-textarea:hover{border-color:#CBD5E1}
+#formPanel .field-input:focus,#formPanel .field-textarea:focus,#formPanel .formula-input:focus{background:#fff;border-color:var(--v2-accent);box-shadow:0 0 0 3px rgba(37,99,235,.12);outline:0}
+#formPanel .chip-btn{height:32px;display:inline-flex;align-items:center;gap:.4rem;border-radius:9px;border:1px solid var(--v2-line);background:#fff;font-size:.76rem;font-weight:600;box-shadow:none}
+#formPanel .chip-btn:hover{border-color:var(--v2-accent);color:var(--v2-accent)}
+.v2-card{border:1px solid var(--v2-line);border-radius:14px;padding:1rem 1.1rem;background:#FCFDFE;margin-bottom:1.1rem}
+.v2-card-t{display:flex;align-items:center;gap:.5rem;font-weight:700;font-size:.9rem;color:var(--v2-ink);margin-bottom:.8rem}
+.v2-card-t .v2-ic{color:var(--v2-accent)}
+
+/* --- Điều khiển dùng chung --- */
+.v2-grid2{display:grid;grid-template-columns:1fr 1fr;gap:.7rem}
+.v2-f{display:flex;flex-direction:column;gap:.3rem;min-width:0}
+.v2-f>span{font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--v2-mute)}
+.v2-f input,.v2-f select{height:36px;padding:0 .65rem;border:1px solid var(--v2-line);border-radius:10px;background:#fff;font-size:.86rem;min-width:0;width:100%}
+.v2-f input:focus,.v2-f select:focus{outline:0;border-color:var(--v2-accent);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+.v2-seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--v2-soft);gap:2px}
+.v2-seg button{display:inline-flex;align-items:center;gap:.4rem;padding:.38rem .8rem;border-radius:8px;font-size:.78rem;font-weight:600;color:var(--v2-mute);border:0;background:transparent;cursor:pointer;transition:.15s}
+.v2-seg button.on{background:#fff;color:var(--v2-ink);box-shadow:0 1px 3px rgba(15,23,42,.14)}
+.v2-switch{display:flex;align-items:center;justify-content:space-between;gap:1rem;cursor:pointer;font-size:.86rem;font-weight:600;color:#334155}
+.v2-switch input{appearance:none;width:38px;height:22px;border-radius:99px;background:#CBD5E1;position:relative;transition:.2s;flex:none;cursor:pointer}
+.v2-switch input::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:.2s}
+.v2-switch input:checked{background:var(--v2-accent)}
+.v2-switch input:checked::after{left:19px}
+.v2-hint{font-size:.74rem;color:var(--v2-mute);line-height:1.45;margin-top:.55rem}
+.v2-pnprev{margin-top:.8rem;border:1px dashed #CBD5E1;border-radius:10px;background:#fff;padding:.7rem .9rem .5rem}
+.v2-pnprev i{display:block;height:34px;border-radius:6px;background:repeating-linear-gradient(#EEF2F7 0 6px,transparent 6px 12px);margin-bottom:.6rem}
+.v2-pnprev div{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#334155;border-top:1px solid #E2E8F0;padding-top:.4rem}
+
+/* --- Thanh công cụ xem trước --- */
+.v2-prevbar{position:sticky;top:calc(var(--hdr-h,72px) + 8px);z-index:20;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;width:100%;max-width:794px;padding:.45rem .55rem;border-radius:14px;background:rgba(255,255,255,.92);backdrop-filter:blur(10px);border:1px solid var(--v2-line);box-shadow:0 8px 24px -16px rgba(15,23,42,.4)}
+.v2-prevbar .grow{flex:1}
+.v2-pbtn{display:inline-flex;align-items:center;gap:.4rem;height:34px;padding:0 .85rem;border-radius:10px;border:1px solid var(--v2-line);background:#fff;font-size:.78rem;font-weight:700;color:#334155;cursor:pointer;transition:.15s}
+.v2-pbtn:hover{border-color:var(--v2-accent);color:var(--v2-accent)}
+.v2-pbtn.pri{background:var(--v2-ink);border-color:var(--v2-ink);color:#fff}
+.v2-pbtn.pri:hover{background:#1E293B;color:#fff}
+#plainPreview{display:none;width:100%;max-width:794px;background:#fff;border:1px solid var(--v2-line);border-radius:6px;box-shadow:0 18px 40px -24px rgba(15,23,42,.5);padding:16mm 14mm 18mm;min-height:420px}
+body.v2-plain-view #plainPreview{display:block}
+body.v2-plain-view .poke-tablet-frame{display:none}
+#plainPreview .plain-doc{background:#fff}
+@media print{.v2-prevbar,#plainPreview{display:none!important}}
+@media print{body.v2-plain-view .poke-tablet-frame{display:block!important}}
+/* ===== v4: hộp thoại in theo từng bước (stepper) ===== */
+.pasel-box[data-v2ps] .pasel-head{padding:.8rem 2rem;background:#fff;border-bottom:1px solid var(--v2-line)}
+.pasel-box[data-v2ps] .pasel-head-in{display:flex;align-items:center;gap:1.6rem;max-width:1380px}
+.pasel-box[data-v2ps] .pasel-title{font-size:1.15rem;white-space:nowrap;margin:0}
+.v2ps-steps{display:flex;gap:.35rem;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+.v2ps-step{display:inline-flex;align-items:center;gap:.5rem;padding:.35rem .85rem .35rem .4rem;border-radius:999px;border:1px solid var(--v2-line);background:#fff;font-size:.82rem;font-weight:600;color:#475569;white-space:nowrap;cursor:pointer;transition:.15s}
+.v2ps-step b{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;background:#E2E8F0;color:#475569;font-size:.74rem}
+.v2ps-step:hover{border-color:#94A3B8}
+.v2ps-step.on{border-color:#2563EB;background:#EFF6FF;color:#1E3A8A}
+.v2ps-step.on b{background:#2563EB;color:#fff}
+.v2ps-step.done b{background:#10B981;color:#fff}
+.v2ps-step.warn b{background:#EF4444;color:#fff}
+.pasel-box[data-v2ps] .pasel-body{padding:1.1rem 2rem;overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.v2ps-panels{flex:1;min-height:0;width:100%;max-width:1380px;margin:0 auto}
+.v2ps-panel{display:none;height:100%;min-height:0;gap:1rem;align-content:start}
+.v2ps-panel.on{display:grid}
+.v2ps-panel.c1{grid-template-columns:minmax(0,1fr)}
+.v2ps-panel.narrow{max-width:900px;margin:0 auto}
+.v2ps-panel.c2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.v2ps-panel.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.v2ps-panel>.pasel-card,.v2ps-col{min-height:0;max-height:100%;overflow:auto}
+.v2ps-col{display:flex;flex-direction:column;gap:1rem}
+.v2ps-panel .pasel-card{margin:0}
+.v2ps-panel .pasel-card-pick{position:static}
+.v2ps-panel .pasel-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:.7rem;max-height:none}
+.v2ps-panel .pl-ptslist,.v2ps-panel .pl-explist{max-height:none}
+.v2ps-row{display:flex;gap:.8rem;align-items:flex-start;justify-content:space-between;padding:.55rem 0;border-bottom:1px dashed var(--v2-line);font-size:.86rem}
+.v2ps-row:last-child{border:0}
+.v2ps-row>span{color:var(--v2-mute);flex:none;width:7.5rem;font-weight:600}
+.v2ps-row>div{flex:1;min-width:0;color:#0F172A;line-height:1.5}
+.v2ps-edit{flex:none;border:0;background:none;color:#2563EB;font-weight:700;font-size:.78rem;cursor:pointer}
+.v2ps-edit:hover{text-decoration:underline}
+.v2ps-tag{display:inline-block;padding:.05rem .5rem;border-radius:99px;font-size:.72rem;font-weight:700;background:#F1F5F9;color:#475569;margin-right:.25rem}
+.v2ps-tag.on{background:#DCFCE7;color:#166534}
+.v2ps-nav{border:1.5px solid #2563EB!important;color:#2563EB!important;background:#fff!important}
+.v2ps-nav:disabled{opacity:.4;border-color:#CBD5E1!important;color:#64748B!important}
+.v2ps-ico{display:inline-grid;place-items:center}
+.v2ps-ico svg{width:17px;height:17px;stroke:#2563EB;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media(max-width:1100px){.v2ps-panel.c2,.v2ps-panel.c3{grid-template-columns:minmax(0,1fr);overflow:auto}.v2ps-step span{display:none}.v2ps-step.on span{display:inline}.pasel-box[data-v2ps] .pasel-body{overflow:auto}}
+/* ===== v5: đầu đề to hơn · khoảng cách tổng quan ↔ bài 1 · preview đúng cỡ giấy ===== */
+.exam-header-line{font-size:16px}
+.exam-header-line-sub{font-size:14.5px}
+.exam-header-title-line{font-size:17.5px}
+.exam-header-examtype-box{font-size:15px;border-width:2.5px;padding:4px 22px}
+.exam-header-details p{font-size:15.5px;line-height:1.7}
+.ov-page h1,.fov-print-page h1{font-size:30px!important;line-height:1.2!important;margin-bottom:1.4rem!important}
+@media print{.print-multi-page.fov-print-page .exam-header,.print-multi-page.ov-page .exam-header{zoom:1.25}}
+.plain-doc .pl-header{margin-bottom:1.1em;gap:0 1.6em}
+.plain-doc .pl-header .pl-b{font-size:17.5px}
+.plain-doc .pl-header p{font-size:15.5px}
+.plain-doc .pl-header .pl-small,.plain-doc .pl-header .pl-sub{font-size:14px}
+.plain-doc .pl-header .pl-rule{width:4.2cm}
+.plain-doc .pl-header{grid-template-rows:repeat(5,auto);align-items:stretch}
+.plain-doc .pl-header > .pl-col-l,.plain-doc .pl-header > .pl-col-r{display:grid;grid-row:1 / span 5;grid-template-rows:subgrid;grid-template-columns:minmax(0,1fr);align-items:center;position:relative}
+.plain-doc .pl-header .pl-details{display:contents}
+.plain-doc .pl-header .pl-typebox .pl-rule{margin:.25em auto 0}
+.plain-doc .pl-header .pl-col-l > p,.plain-doc .pl-header .pl-col-r > p{margin:0}
+.plain-doc .pl-ov-title{font-size:30px;margin:1em 0 .6em}
+.plain-doc .pl-ov ~ .pl-prob.pl-first,.plain-doc .pl-header ~ .pl-prob.pl-first{margin-top:2.8em}
+@media screen{
+  #layoutGrid>section.flex{min-width:0}
+  #printSheet,#plainPreview{border-radius:2px!important}
+}
+.v2-prevbar .v2-mini{display:inline-flex;align-items:center;gap:.4rem;font-size:.74rem;font-weight:600;color:#475569}
+.v2-prevbar .v2-mini select{height:30px;border:1px solid var(--v2-line);border-radius:8px;padding:0 .4rem;background:#fff;font-size:.74rem}
+.v2-prevbar .v2-mini input{accent-color:#2563EB}
+.v2-pages{font-size:.74rem;font-weight:700;color:#0F172A;background:#F1F5F9;border-radius:99px;padding:.2rem .65rem}
+/* ===== v6: icon-only + tooltip, cố định thanh công cụ, đầu đề trong Cài đặt ===== */
+[data-tip]{position:relative}
+[data-tip]:hover::after{content:attr(data-tip);position:absolute;top:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#0F172A;color:#fff;font:600 .72rem/1.2 'Fira Sans',sans-serif;letter-spacing:0;text-transform:none;padding:.35rem .6rem;border-radius:7px;white-space:nowrap;z-index:200;pointer-events:none;box-shadow:0 6px 16px -6px rgba(15,23,42,.5)}
+.poke-topbar .hdr-dropdown ~ [data-tip]:nth-last-child(-n+3):hover::after,.poke-topbar>div>[data-tip]:nth-last-child(-n+2):hover::after{left:auto;right:0;transform:none}
+.hdr-dropdown.open [data-tip]::after{display:none!important}
+.v2-ionly .v2-lbl{display:none!important}
+.poke-topbar .v2-ionly{width:36px;height:36px;padding:0!important;justify-content:center;gap:0}
+.poke-topbar .hdr-dropdown-toggle.v2-ionly{width:auto;padding:0 .55rem!important;gap:.15rem}
+.poke-topbar #btnPrint.v2-ionly{border-radius:10px;gap:0}
+.poke-topbar #btnPrint .v2-ic{width:18px;height:18px}
+.poke-topbar .v2-ionly .v2-ic{width:17px;height:17px}
+/* tab icon-only, cố định ở đầu bảng */
+#formPanel .poke-tabbar{overflow:visible!important;justify-content:space-between}
+#formPanel .poke-tab{flex:1 1 0;padding:.6rem 0}
+#formPanel .poke-tab .poke-tab-label{display:none!important}
+#formPanel .poke-tab-icon .v2-ic{width:20px;height:20px}
+#formPanel .poke-tab.active .poke-tab-icon{transform:none!important}
+#formPanel .poke-tab.active::before{content:"";position:absolute;left:22%;right:22%;bottom:3px;height:3px;border-radius:3px;background:var(--tab-color)}
+/* thanh xem trước icon-only */
+.v2-prevbar .v2-seg button{padding:.42rem .7rem}
+.v2-prevbar .v2-ionly .v2-ic{width:17px;height:17px}
+.v2-prevbar .v2-pbtn.v2-ionly{width:36px;padding:0;justify-content:center}
+.v2-prevbar .v2-mini{display:none}
+.v2-tgl{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;border:1px solid var(--v2-line);background:#fff;color:#64748B;cursor:pointer;transition:.15s}
+.v2-tgl.on{background:#EFF6FF;border-color:#93C5FD;color:#2563EB}
+.v2-tgl:hover{border-color:#2563EB}
+.v2-prevbar{z-index:30}
+#v2Stage{width:100%;overflow-x:auto;display:flex;justify-content:safe center}
+#v2Stage>*{flex:none}
+/* dialog in: bước icon-only */
+.v2ps-steps{overflow:visible!important}
+.v2ps-step{padding:.35rem .5rem .35rem .35rem}
+.v2ps-step span{display:none}
+.v2ps-step.on span{display:inline}
+.v2ps-step b{background:#E2E8F0;color:#475569}
+.v2ps-step b svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.v2ps-nav.v2-ionly{width:40px;padding:0!important;display:inline-grid;place-items:center}
+.v2ps-nav .v2-ic{width:18px;height:18px}
+.v2ps-nav[data-tip]:hover::after{top:auto;bottom:calc(100% + 8px)}
+/* đầu đề & tổng quan nằm trong tab Cài đặt */
+#v2HdrCard{display:flex;flex-direction:column;gap:.9rem}
+#v2HdrCard #examHeaderSettingsBox{order:1}
+#v2HdrCard #ovSettingsBox{order:2;padding-top:.9rem;border-top:1px dashed var(--v2-line)}
+#v2HdrCard .v2-switch{flex-direction:row-reverse;justify-content:space-between}
+#v2HdrCard .v2-switch input{margin-top:0}
+#examHeaderSettingsBox:not(:has(#f-header-enabled:checked)) .space-y-2\.5>:not(:first-child),
+#ovSettingsBox:not(:has(#ov-enabled:checked)) .space-y-2\.5>:not(:first-child){display:none}
+
+/* ===== v7: sửa lỗi in bản màu (chữ bị cắt · watermark làm bể nét bảng · nét kẻ quá mảnh) ===== */
+@media print {
+  /* nét kẻ nhạt (#E7E5E4) mất hẳn/ bể khi in -> đậm hơn một chút */
+  :root { --line: #CBD5E1; }
+
+  /* (1) Watermark: không blend, không tạo nhóm cô lập => nội dung (bảng, chữ) vẫn là vector sắc nét */
+  .wm-overlay .wm-text, .wm-overlay .wm-img { mix-blend-mode: normal !important; }
+  #printSheet, [id^="printSheet-clone"], .print-multi-page { isolation: auto !important; }
+
+  /* (2) Chữ bị cắt ở mép trang: overflow:hidden + bo góc trên khối bị ngắt trang sẽ cắt ngang dòng chữ.
+         Bỏ overflow, bo góc thủ công cho phần đầu/cuối của từng khối. */
+  .req-pill-box, .test-card, .test-box, .test-card-head, .code-block-wrap, .code-block-head,
+  .desc-table-wrap, .ov-wrap, .callout-note, .solution-block, .subtask-row { overflow: visible !important; }
+  .req-pill-box, .ov-wrap, .desc-table-wrap, .callout-note, .code-block-wrap, .test-card, .solution-block { box-shadow: none !important; }
+  .test-card-head { border-radius: calc(1.2rem - 1.5px) calc(1.2rem - 1.5px) 0 0 !important; }
+  .code-block-head { border-radius: calc(.75rem - 1.4px) calc(.75rem - 1.4px) 0 0 !important; }
+  .req-pill-tab { border-radius: calc(.85rem - 1.4px) calc(.85rem - 1.4px) 0 0 !important; }
+  .req-pill-text { border-radius: 0 0 calc(.85rem - 1.4px) calc(.85rem - 1.4px); }
+  .test-card-head::after, .code-block-head::after { border-radius: inherit; }
+  .req-pill-text, .io-plain-body, .score-text, .solution-idea, .test-explain-rich, .print-sheet p { orphans: 2; widows: 2; }
+
+  /* (3) Bảng: nét kẻ liền, đậm, không gradient/bo góc/clip => không còn vỡ nét */
+  .desc-table-wrap { border: 0 !important; border-radius: 0 !important; background: transparent !important; }
+  .desc-table { border-collapse: collapse !important; border-spacing: 0; border: .75pt solid #64748B !important; }
+  .desc-table th, .desc-table td { border: .75pt solid #64748B !important; }
+  .desc-table thead { display: table-header-group; }
+  .desc-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .desc-table thead th { background-image: none !important; background-color: #2563EB !important; border-color: #1E40AF !important; }
+  .score-table tfoot td { border-top: .75pt solid #64748B !important; }
+
+  /* bảng tổng quan đề thi */
+  .ov-wrap { border: 0 !important; border-radius: 0 !important; }
+  .ov-table { border-collapse: collapse !important; border: .75pt solid #A8A29E; }
+  .ov-table th, .ov-table td { border: .75pt solid #A8A29E; }
+  .ov-table thead th { background-image: none !important; background-color: #EA580C !important; border-color: #C2410C !important; }
+  .ov-table tbody tr { border-bottom: 0 !important; }
+  .ov-table tr { break-inside: avoid; page-break-inside: avoid; }
+}
+
+/* ===== v8: sửa lỗi in bản màu bị CẮT chữ/đồ họa ở mép phải =====
+   Nguyên nhân: #v2Stage (vùng cuộn ngang của bản xem trước) có display:flex + overflow-x:auto và con của nó
+   là flex:none (không co lại) — các quy tắc này KHÔNG nằm trong @media screen nên vẫn chạy khi in.
+   Khung .poke-tablet-frame vì thế giữ nguyên bề rộng "max-content" (~1060px) rộng hơn vùng in (~670px),
+   phần thừa bị tràn/cắt qua mép giấy. Khi in: bỏ cơ chế cuộn, ép khung co đúng bằng bề rộng vùng in. */
+@media print {
+  #v2Stage { display: block !important; width: 100% !important; max-width: 100% !important; overflow: visible !important; }
+  #v2Stage > * { flex: none; min-width: 0 !important; }
+  #v2Stage > .poke-tablet-frame { display: block !important; width: 100% !important; max-width: 100% !important; box-sizing: border-box !important; }
+  /* tờ in luôn bó đúng trong vùng in; chữ dài/biểu thức không có chỗ ngắt thì xuống dòng thay vì tràn */
+  #printSheet, [id^="printSheet-clone"], .print-sheet, .print-multi-page { box-sizing: border-box !important; max-width: 100% !important; min-width: 0 !important; }
+  .print-sheet { overflow-wrap: break-word; }
+  .print-sheet .katex-display { max-width: 100%; overflow: visible !important; }
+  .print-sheet img, .print-sheet svg { max-width: 100%; }
+  .print-sheet pre, .print-sheet .code-block-body, .print-sheet .io-cell, .print-sheet .test-box-code { max-width: 100%; white-space: pre-wrap !important; word-break: break-word; overflow: visible !important; }
+  /* ô lưới (Input | Output...) không bị nội dung dài đẩy rộng quá khung */
+  .print-sheet [class*="grid"] > *, .print-sheet .test-card > *, .print-sheet .test-card-body > * { min-width: 0; }
+}
