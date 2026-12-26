@@ -126,6 +126,44 @@ body.printing-plain .ef-end-note {
   color: #000000;
 }
 
+/* ---------- Optional QR code at end of exam / solution ---------- */
+.ef-qr-wrap {
+  margin-top: .9rem;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: .28rem;
+  padding: .42rem .55rem;
+  border-radius: 8px;
+  border: 1px dashed #CBD5E1;
+  background: #FFFFFF;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.ef-qr-img {
+  display: block;
+  width: var(--ef-qr-sz, 76px);
+  height: var(--ef-qr-sz, 76px);
+  image-rendering: pixelated;
+  background: #FFFFFF;
+}
+.ef-qr-lbl {
+  font-size: .72rem;
+  font-weight: 700;
+  color: #334155;
+  max-width: 190px;
+  text-align: center;
+  line-height: 1.25;
+}
+#plainPreview .ef-qr-wrap,
+body.printing-plain .ef-qr-wrap {
+  border-color: #000000;
+}
+#plainPreview .ef-qr-lbl,
+body.printing-plain .ef-qr-lbl {
+  color: #000000;
+}
+
 /* ---------- Screen-only controls inside Setting & Header box ---------- */
 @media screen {
   .ef-inline-tools {

@@ -15,7 +15,7 @@ RUN npm ci
 COPY tsconfig.json ./
 COPY src ./src
 COPY sinhtest.py ./
-COPY index.html huong-dan.html trinh-soan-van-ban.html ./
+COPY index.html huong-dan.html sinhtest-loading.html trinh-soan-van-ban.html ./
 COPY assets ./assets
 COPY backround.jpg Ceoworldmaster.png daumoc.png draco.webp drain.png dranote.png draout.png logo.png ./
 

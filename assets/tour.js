@@ -1,10 +1,11 @@
 /* =====================================================================
- * Interactive Chaptered Pokédex Spotlight Tour (v2)
- * - Auto-loads a complete realistic sample Pokémon problem in its own
- *   dedicated folder (never overwrites user's existing problems!).
- * - Organized into 3 logical chapters (16 laser-precise steps).
- * - Includes LIVE interactive "Thử ngay" buttons so users see changes
- *   happen in real time on the A4 preview sheet!
+ * Interactive Sci-Fi × Pokédex Spotlight Tour (v3)
+ * - Auto-loads a complete sample Pokémon problem (WITH Tags, Difficulty
+ *   & Algorithm!) into its own dedicated folder — never touches user data.
+ * - 4 logical chapters · 18 accurate steps covering EVERY feature:
+ *   Tags/Algo, AI Studio, Settings Hub, Live Render RAM, Sinh test,
+ *   Canva Grid, Trộn mã đề, Share Link, Quick Hub, Preview & Print.
+ * - 100% Font Awesome 6.5.2 icons, smart fallback targets, live demos.
  * - Exposes window.__pokeTour = { start, stop, goTo }.
  * ===================================================================== */
 (function () {
@@ -12,13 +13,14 @@
 
   const sprite = (id) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
   const DEMO_FOLDER_NAME = 'Đề Mẫu Hướng Dẫn';
-  const TOUR_STATE_KEY = 'printpdf_tour_progress_v2';
+  const TOUR_STATE_KEY = 'printpdf_tour_progress_v3';
   let demoCreated = false;
 
   const CHAPTERS = [
-    { id: 0, label: '1. Soạn đề', startIdx: 0 },
-    { id: 1, label: '2. Test & Giải', startIdx: 5 },
-    { id: 2, label: '3. Cài đặt & In', startIdx: 10 },
+    { id: 0, label: '1. Soạn & Tag', startIdx: 0 },
+    { id: 1, label: '2. Test & Giải', startIdx: 6 },
+    { id: 2, label: '3. Cài đặt', startIdx: 11 },
+    { id: 3, label: '4. Siêu ích', startIdx: 14 },
   ];
 
   function openFormPanel() {
@@ -37,10 +39,15 @@
     if (panel) panel.scrollTop = 0;
   }
 
-  function clickSettingSub(index) {
+  function clickSettingCat(index) {
     clickTab('watermark');
-    const btns = document.querySelectorAll('.sn-wrap[data-for="watermark"] .sn-btn');
-    if (btns && btns[index]) btns[index].click();
+    const btns = document.querySelectorAll('.pk-cat');
+    if (btns && btns[index]) {
+      btns[index].click();
+      return;
+    }
+    const oldBtns = document.querySelectorAll('.sn-wrap[data-for="watermark"] .sn-btn');
+    if (oldBtns && oldBtns[index]) oldBtns[index].click();
   }
 
   function fireInput(id, value) {
@@ -61,6 +68,14 @@
         'f-code': 'DRG01',
         'f-time': '1 giây / test',
         'f-mem': '256 MB',
+      },
+      metaTags: {
+        difficulty: 'medium',
+        tags: ['Two Pointers', 'Sliding Window', 'Prefix Sum'],
+        algo: 'Cửa sổ trượt (Sliding Window) — O(n)',
+        showInColor: false,
+        showInPlain: false,
+        showInSol: true,
       },
       body: {
         'f-desc-img': '',
@@ -177,38 +192,39 @@
   }
 
   const STEPS = [
-    // ---------- CHẶNG 1: SOẠN & NHẬP ĐỀ ----------
+    // ---------- CHẶNG 1: SOẠN ĐỀ & TAG ----------
     {
       chapter: 0,
       selector: '#navSidebar',
-      title: 'Tự động nạp bài toán mẫu!',
+      title: 'Tự động nạp đề mẫu + Tag thuật toán!',
       pokeId: 149,
       pokeName: 'Dragonite',
       color: '#EA580C',
-      desc: 'Tour đã tạo riêng thư mục <b>“Đề Mẫu Hướng Dẫn”</b> chứa bài <b>Dragonite Thu Hoạch Táo</b> đầy đủ từ đầu đến cuối — <b>không đụng tới bài cũ của bạn</b>. Cây bên trái giúp bạn chuyển bài, tạo thư mục và sắp xếp thứ tự.',
-      tip: '<b>Bắt đầu theo 3 chặng:</b> Soạn đề → Test & Lời giải → Cài đặt & Xuất PDF.',
+      desc: 'Tour đã tạo riêng thư mục <b>“Đề Mẫu Hướng Dẫn”</b> chứa bài <b>Dragonite Thu Hoạch Táo</b> kèm sẵn <b>Độ khó, Tag dạng bài, Thuật toán, Test mẫu & Lời giải C++</b> — <b>không đụng tới bài cũ của bạn</b>.',
+      tip: 'Thanh lọc nhanh phía trên danh sách bài giúp bạn lọc tức thì theo <b>Độ khó</b> hoặc <b>Tag</b>!',
       beforeEnter: ensureSampleProblemLoaded,
     },
     {
       chapter: 0,
-      selector: '.poke-topbar',
-      title: 'Thanh công cụ trên cùng',
+      selector: 'header.poke-topbar',
+      title: 'Thanh Topbar & Trạng thái Render RAM',
       pokeId: 25,
       pokeName: 'Pikachu',
       color: '#D97706',
-      desc: 'Các nút dùng thường xuyên nhất: <b>Nhập đề</b> (Text/JSON), <b>Lưu .json</b> (sao lưu toàn bộ thư mục), <b>In & xuất</b> (In gộp / Tổng quan tự do), <b>Tour</b>, <b>Sáng/Tối</b> và <b>Xuất PDF bài này</b>.',
-      tip: '<b>An toàn:</b> Huy hiệu “Đã lưu tự động” luôn ghi tạm bài làm vào trình duyệt.',
+      desc: 'Theo dõi trực tiếp máy chủ <b>Online / Offline</b> cùng thanh màu <b>% RAM trống</b>, mở nhanh <b>Tìm lệnh (Ctrl+K)</b>, menu <b>Tiện ích</b>, <b>Sinh test</b> và đổi giao diện <b>Sáng / Tối</b>.',
+      tip: 'Bấm vào pill <b>Render / Local</b> bất cứ lúc nào để ping lại hoặc đánh thức máy chủ Render.',
     },
     {
       chapter: 0,
       navTab: 'import',
       selector: '#impModeAi',
+      fallbackSelector: '#formPanel [data-panel="import"]',
       title: 'Pokédex AI Studio (Gemini)',
       pokeId: 479,
       pokeName: 'Rotom',
       color: '#EF4444',
-      desc: 'Gửi cùng lúc <b>chat, ảnh chụp (Ctrl+V), PDF hoặc DOCX</b>. AI tự chuẩn hóa thành bài thi đúng cấu trúc JSON, công thức KaTeX và test mẫu. Có đủ 3 chế độ nơi đặt bài: <b>Tự động thay thế</b>, <b>Thêm bài mới</b>, <b>Tạo thư mục mới</b>.',
-      tip: '<b>Gọn màn hình:</b> Bấm vào thẻ trả lời của Pokémon để thu gọn/mở bảng xem trước.',
+      desc: 'Gửi cùng lúc <b>chat, ảnh chụp (Ctrl+V), PDF hoặc DOCX</b>. AI tự chuẩn hóa thành JSON bài thi chuẩn, công thức KaTeX và test mẫu. Cửa sổ AI phóng to nằm giữa, trượt trái khi xem chi tiết bài.',
+      tip: 'Có đủ 3 chế độ nơi đặt bài: <b>Tự động thay thế</b>, <b>Thêm bài mới</b> và <b>Tạo thư mục mới</b>.',
       beforeEnter: () => {
         clickTab('import');
         if (window.__aiStudioBridge && window.__aiStudioBridge.setImportMode) {
@@ -224,20 +240,43 @@
       pokeId: 133,
       pokeName: 'Eevee',
       color: '#B45309',
-      desc: 'Ô <b>Tiêu đề bài tập</b> đồng bộ ngay sang tên tab ở sidebar và tiêu đề lớn trên tờ A4. Bên dưới còn có <b>Tên file</b> (`APPLE.*`), <b>Mã bài</b> (`DRG01`), <b>Thời gian</b>, <b>Bộ nhớ</b> và <b>Logo đầu đề</b>.',
-      tip: '<b>Thử trực tiếp:</b> Bấm nút bên dưới để xem tờ đề đổi tiêu đề tức thì!',
+      desc: 'Ô <b>Tiêu đề bài tập</b> đồng bộ ngay sang tab ở sidebar và tiêu đề lớn trên tờ A4. Bên dưới còn có <b>Tên file</b> (<code>APPLE.*</code>), <b>Ký hiệu bài</b>, <b>Thời gian</b>, <b>Bộ nhớ</b> và <b>Logo đầu đề</b>.',
+      tip: 'Nhấn nút bên dưới để xem tiêu đề trên tờ đề A4 thay đổi theo thời gian thực!',
       demo: {
-        label: '⚡ Thử đổi tiêu đề bài mẫu',
+        icon: 'fa-solid fa-bolt',
+        label: 'Thử đổi tiêu đề bài mẫu',
         onClick: () => {
           const el = document.getElementById('f-title');
           if (!el) return;
-          const next = el.value.includes('Dragonite')
-            ? 'Pikachu Săn Táo Vàng'
-            : 'Dragonite Thu Hoạch Táo';
-          fireInput('f-title', next);
+          fireInput('f-title', el.value.includes('Dragonite') ? 'Pikachu Săn Táo Vàng' : 'Dragonite Thu Hoạch Táo');
         },
       },
       beforeEnter: () => clickTab('meta'),
+    },
+    {
+      chapter: 0,
+      navTab: 'meta',
+      selector: '#ptTagsCard',
+      fallbackSelector: '#formPanel [data-panel="meta"]',
+      title: 'MỚI! Tag, Độ khó & Thuật toán',
+      pokeId: 376,
+      pokeName: 'Metagross',
+      color: '#0EA5E9',
+      desc: 'Gắn <b>Độ khó</b> (Dễ → HSG QG), chọn nhanh từ <b>24 tag dạng bài</b> (DP, Graph, Two Pointers…) hoặc tự tạo tag riêng, và ghi chú <b>Thuật toán / Ý tưởng</b>. Tự đồng bộ sang <b>Sidebar, Lưới Canva, Markdown & Link chia sẻ</b>!',
+      tip: 'Mặc định <b>ẩn trên đề thi</b> để không lộ đáp án — bạn có thể bật hiện độc lập cho Đề màu, Thuần VB và Lời giải.',
+      demo: {
+        icon: 'fa-solid fa-tags',
+        label: 'Thử bật/tắt hiện Tag trên tờ đề A4',
+        onClick: () => {
+          const cb = document.getElementById('ptgShowColor');
+          if (cb) cb.click();
+        },
+      },
+      beforeEnter: () => {
+        clickTab('meta');
+        const card = document.getElementById('ptTagsCard');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      },
     },
     {
       chapter: 0,
@@ -247,8 +286,8 @@
       pokeId: 448,
       pokeName: 'Lucario',
       color: '#2563EB',
-      desc: 'Viết bối cảnh bài, yêu cầu, định dạng Input/Output. Hỗ trợ đầy đủ <b>$công thức$</b> (KaTeX), <b>**đậm**</b>, <b>==tô nền==</b>, danh sách <code>[ul]</code>, bảng <code>[table]</code> và dán ảnh trực tiếp (Ctrl+V).',
-      tip: '<b>Chuẩn đề thi:</b> Nên để miền giá trị biến ở tab Constraints thay vì nhét trong ngoặc ở Input.',
+      desc: 'Soạn bối cảnh bài, yêu cầu, định dạng Input/Output. Hỗ trợ đầy đủ <b>$công thức$</b> (KaTeX), <b>**đậm**</b>, <b>==tô nền==</b>, danh sách, bảng và dán ảnh trực tiếp bằng <b>Ctrl+V</b>.',
+      tip: 'Dải nút nhảy nhanh phía trên giúp cuộn ngay tới <b>Mô tả · Yêu cầu · Input · Output</b>.',
       beforeEnter: () => clickTab('body'),
     },
 
@@ -261,8 +300,8 @@
       pokeId: 7,
       pokeName: 'Squirtle',
       color: '#0284C7',
-      desc: 'Bài mẫu đã có sẵn <b>2 test</b>. Bạn có thể chuyển qua lại giữa các test bằng thanh số phía trên, sắp xếp thứ tự ▲▼, và bật tuỳ chọn <b>Đặt giải thích vào cột thứ 3</b> cho bảng test mẫu.',
-      tip: '<b>Mẹo:</b> Dữ liệu có dấu <code>#</code> (bảng mê cung) đều hiển thị chuẩn từng dòng.',
+      desc: 'Bài mẫu có sẵn <b>2 test</b>. Dễ dàng thêm/xoá, sắp xếp thứ tự ▲▼, và bật tuỳ chọn <b>Đặt giải thích vào cột thứ 3</b> cho bảng ví dụ chuẩn thi.',
+      tip: 'Mọi ký tự đặc biệt như dấu <code>#</code> (mê cung / bản đồ) đều giữ nguyên từng dòng.',
       beforeEnter: () => clickTab('io'),
     },
     {
@@ -273,8 +312,8 @@
       pokeId: 1,
       pokeName: 'Bulbasaur',
       color: '#059669',
-      desc: 'Mỗi dòng là <b>một gạch đầu dòng ràng buộc chung</b> áp dụng cho cả bài (vd: <code>$1 \\le k \\le n \\le 10^5$</code>). Subtask ở bên dưới chỉ ghi điều kiện thu hẹp thêm, không lặp lại phần này.',
-      tip: '<b>Gọn rõ:</b> Bản in màu sẽ đóng khung nổi bật; bản thuần văn bản tự thêm chấm tròn gọn gàng.',
+      desc: 'Mỗi dòng là một gạch đầu dòng ràng buộc chung cho cả bài (vd: <code>$1 \\le k \\le n \\le 10^5$</code>). Subtask bên dưới chỉ ghi điều kiện thu hẹp thêm.',
+      tip: 'Bản màu đóng khung nổi bật; bản thuần văn bản tự định dạng chấm tròn gọn gàng.',
       beforeEnter: () => clickTab('sub'),
     },
     {
@@ -285,109 +324,132 @@
       pokeId: 143,
       pokeName: 'Snorlax',
       color: '#0D9488',
-      desc: 'Khai báo các subtask tăng dần độ khó (40 điểm, 60 điểm…). Bài mẫu còn bật sẵn <b>Bảng chấm điểm</b> minh họa quy tắc <i>“chỉ tính điểm khi đúng toàn bộ test của subtask”</i>.',
-      tip: '<b>Logic AI thông minh:</b> AI Studio chỉ tự tạo bảng Scoring khi đề thực sự có checker hoặc quy tắc chấm riêng.',
+      desc: 'Khai báo từng subtask kèm điểm (40đ, 60đ…). Có thể bật <b>Bảng chấm điểm</b> riêng cho bài có quy tắc checker đặc biệt hoặc cộng dồn điểm.',
+      tip: 'Dùng nút <b>Kiểm lỗi đề</b> trong menu Tiện ích để tự phát hiện tổng điểm khác 100!',
       beforeEnter: () => clickTab('sub'),
     },
     {
       chapter: 1,
       navTab: 'solution',
       selector: '#formPanel [data-panel="solution"]',
-      title: 'Ghi chú (Hiện cho thí sinh)',
+      title: 'Ghi chú (In cho thí sinh)',
       pokeId: 175,
       pokeName: 'Togepi',
       color: '#7C3AED',
-      desc: 'Ô này dùng cho lưu ý ngắn in ngay <b>dưới đề bài</b> cho thí sinh đọc (khác hoàn toàn với <b>Lời giải</b> ở tab kế bên vốn là đáp án có thể ẩn khi phát đề).',
-      tip: '<b>Gợi ý:</b> Dùng để nhắc tràn số, thứ tự in, hoặc giải thích ký hiệu đặc biệt.',
+      desc: 'Dùng cho lưu ý ngắn in ngay <b>dưới đề bài</b> cho thí sinh (nhắc tràn số, thứ tự in, giải thích ký hiệu) — tách biệt hoàn toàn với tab Lời giải.',
+      tip: 'Rất hữu ích khi muốn ghi nhắc nhở nhỏ mà không làm rối phần Yêu cầu.',
       beforeEnter: () => clickTab('solution'),
     },
     {
       chapter: 1,
       navTab: 'solx',
       selector: '#formPanel [data-panel="solx"]',
-      title: 'Lời giải — Nhận xét, Subtask & Code C++',
+      title: 'Lời giải — Cửa sổ riêng & Code C++',
       pokeId: 94,
       pokeName: 'Gengar',
       color: '#6D28D9',
-      desc: 'Bài mẫu đã kèm sẵn <b>Nhận xét chung</b>, phân tích <b>Subtask 2 (Cửa sổ trượt)</b> và khối <b>Code C++ có tô màu</b>. Bạn có thể chèn xen kẽ ý giải thích & code, hoặc dán nhanh cả lời giải bằng <code>###</code>.',
-      tip: '<b>Xem thử ngay:</b> Bấm nút ở bước Xem trước để xem riêng phần Đáp án / Lời giải.',
+      desc: 'Bài mẫu có sẵn <b>Nhận xét chung</b>, phân tích <b>Subtask 2</b> và <b>Code C++ tô màu</b>. Hỗ trợ mở <b>cửa sổ soạn thảo riêng</b> cực rộng để gõ lời giải thoải mái.',
+      tip: 'Khi in chế độ <b>Lời giải</b>, Tag & Thuật toán sẽ tự hiển thị gọn đẹp (có thể tắt nếu muốn).',
       beforeEnter: () => clickTab('solx'),
     },
 
-    // ---------- CHẶNG 3: CÀI ĐẶT, TỔNG QUAN & XUẤT PDF ----------
+    // ---------- CHẶNG 3: CÀI ĐẶT ----------
     {
       chapter: 2,
       navTab: 'watermark',
-      selector: '#f-watermark-opacity',
-      title: 'Setting — Watermark & Độ mờ',
-      pokeId: 65,
-      pokeName: 'Alakazam',
-      color: '#0EA5E9',
-      desc: 'Chèn <b>chữ mờ (DEMO, DRAFT…)</b> hoặc <b>logo mờ</b> giữa trang A4, có tuỳ chọn bỏ trang đầu khi in. Kéo thanh <b>Opacity</b> để điều chỉnh độ đậm nhạt trực tiếp trên tờ đề.',
-      tip: '<b>Thử trực tiếp:</b> Bấm nút bên dưới để thấy chữ “DEMO” đậm lên / mờ xuống!',
-      demo: {
-        label: '👻 Thử đổi độ mờ Watermark',
-        onClick: () => {
-          const el = document.getElementById('f-watermark-opacity');
-          if (!el) return;
-          const next = Number(el.value) > 20 ? '12' : '38';
-          fireInput('f-watermark-opacity', next);
-        },
-      },
+      selector: '.pk-cat-bar, .pk-hub-hero',
+      fallbackSelector: '#formPanel [data-panel="watermark"]',
+      title: 'Settings Hub 6 danh mục & Presets',
+      pokeId: 131,
+      pokeName: 'Lapras',
+      color: '#0284C7',
+      desc: 'Cài đặt được gom khoa học thành <b>6 danh mục</b> kèm bộ đếm, ô tìm kiếm nhanh (phím <code>/</code>) và <b>Preset 1-click</b>: <i>Chuẩn thi HSG</i>, <i>Tiết kiệm giấy</i>, <i>CLB Pokédex</i>.',
+      tip: 'Mọi thiết lập phông chữ, lề in, trang bìa, đầu đề & đuôi đề đều được giữ nguyên khi <b>Chia sẻ link</b>!',
       beforeEnter: () => clickTab('watermark'),
     },
     {
       chapter: 2,
       navTab: 'watermark',
-      selector: '.sn-wrap[data-for="watermark"]',
-      title: 'Setting — Các nhóm cài đặt in',
-      pokeId: 131,
-      pokeName: 'Lapras',
-      color: '#0284C7',
-      desc: 'Thanh nút nhỏ gọn chia rõ từng nhóm cài đặt: <b>Đầu đề thi</b>, <b>Trang tổng quan</b>, <b>Trang bìa & Cốt truyện</b>, <b>Đánh số trang</b>, <b>Font chữ</b> và <b>Lề / tỷ lệ in</b>.',
-      tip: '<b>Thiết kế gọn:</b> Chỉ mục đang chọn mở rộng hiện chữ; các mục khác thu về icon.',
-      beforeEnter: () => clickSettingSub(1),
+      selector: '#f-watermark-opacity',
+      fallbackSelector: '#formPanel [data-panel="watermark"]',
+      title: 'Watermark & Độ mờ thời gian thực',
+      pokeId: 65,
+      pokeName: 'Alakazam',
+      color: '#6366F1',
+      desc: 'Chèn chữ mờ (<code>DEMO</code>, <code>DRAFT</code>…) hoặc ảnh logo mờ giữa trang A4, kèm tuỳ chọn bỏ qua trang đầu tiên khi in.',
+      tip: 'Nhấn nút bên dưới để thấy chữ mờ “DEMO” đậm / nhạt ngay trên tờ xem trước!',
+      demo: {
+        icon: 'fa-solid fa-droplet',
+        label: 'Thử đổi độ mờ Watermark',
+        onClick: () => {
+          const el = document.getElementById('f-watermark-opacity');
+          if (!el) return;
+          fireInput('f-watermark-opacity', Number(el.value) > 20 ? '12' : '38');
+        },
+      },
+      beforeEnter: () => clickSettingCat(4),
     },
     {
       chapter: 2,
-      selector: '#v2PrintDropdown',
-      title: 'Tiêu đề đầu đề & Tổng quan tự do',
+      navTab: 'watermark',
+      selector: '#efSettingsCard',
+      fallbackSelector: '#formPanel [data-panel="watermark"]',
+      title: 'Đuôi đề — HẾT — & Mã QR nộp bài',
       pokeId: 282,
       pokeName: 'Gardevoir',
       color: '#0D9488',
-      desc: 'Trong menu <b>In & xuất</b> có đủ: <b>In gộp cả đề</b> (kèm tiêu đề đầu đề thi 1 lần ở trang đầu), <b>In đề thuần văn bản</b>, <b>Xuất PDF đáp án</b> và <b>Tổng quan tự do</b> (tự nhập bảng tên bài, mã <code>.INP/.OUT</code>, thời gian, điểm).',
-      tip: '<b>Mẹo:</b> Sau khi chỉnh lề / đánh số trang, toàn bộ trang in gộp sẽ tự đồng bộ theo.',
+      desc: 'Tự động điền <b>ngày thi</b>, <b>số trang</b>, kẻ đường <b>— HẾT —</b> thanh lịch, bật/tắt câu nhắc thí sinh và gắn <b>Mã QR</b> dẫn thẳng tới trang nộp bài (VNOJ / Dragonite Library).',
+      tip: 'Tự đồng bộ phông chữ <b>Computer Modern</b> và chống trùng lặp khi in gộp nhiều đề hoặc trộn mã đề.',
+      beforeEnter: () => {
+        clickTab('watermark');
+        const el = document.getElementById('efSettingsCard');
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      },
     },
+
+    // ---------- CHẶNG 4: SIÊU TIỆN ÍCH ----------
     {
-      chapter: 2,
+      chapter: 3,
       selector: '.v2-prevbar',
-      title: 'Thanh xem trước & In / Xuất PDF',
+      title: 'Thanh xem trước & In / Xuất 1 hàng',
       pokeId: 151,
       pokeName: 'Mew',
       color: '#EC4899',
-      desc: 'Chỉ 1 hàng thoáng đẹp: đổi nhanh giữa <b>Bản màu</b> / <b>Thuần văn bản</b>, xem riêng <b>Đề / Lời giải / Đề + LG</b>, theo dõi số trang A4 và bấm <b>In / Xuất ▾</b> để xuất PDF.',
-      tip: '<b>Thử trực tiếp:</b> Đổi qua lại giữa đề màu & đề giấy thuần văn bản ngay!',
+      desc: 'Chuyển nhanh <b>Bản màu</b> / <b>Thuần văn bản</b>, xem riêng <b>Đề / Lời giải / Đề + LG</b>, theo dõi số trang A4 và mở <b>In / Xuất ▾</b> để in 1 bài, xem nhiều bài cùng lúc hoặc in gộp cả thư mục.',
+      tip: 'Dùng phím tắt <b>Ctrl+Shift+P</b> để mở nhanh hộp thoại in thuần nhiều đề.',
       demo: {
-        label: '🔄 Thử đổi Bản màu / Thuần văn bản',
+        icon: 'fa-solid fa-repeat',
+        label: 'Thử đổi Bản màu / Thuần văn bản',
         onClick: () => {
           const isPlain = document.body.classList.contains('v2-plain-view');
-          const sel = isPlain ? '#v2ModeSeg [data-m="color"]' : '#v2ModeSeg [data-m="plain"]';
-          const btn = document.querySelector(sel);
+          const btn = document.querySelector(isPlain ? '#v2ModeSeg [data-m="color"]' : '#v2ModeSeg [data-m="plain"]');
           if (btn) btn.click();
         },
       },
     },
     {
-      chapter: 2,
+      chapter: 3,
+      selector: '#ptUtilToggle',
+      fallbackSelector: 'header.poke-topbar',
+      title: 'Tiện ích: Lưới Canva · Trộn mã đề · Share',
+      pokeId: 249,
+      pokeName: 'Lugia',
+      color: '#2563EB',
+      desc: 'Gom trọn bộ công cụ mạnh nhất: <b>Lưới bài giống Canva</b> (kéo thả đổi thứ tự, hiện Tag!), <b>Trộn nhiều mã đề (101, 102, 103…)</b>, <b>Share link tạm (1h–6h + QR)</b>, <b>Xuất Markdown</b>, <b>Kiểm lỗi</b> và bật/tắt <b>Chuột Pokémon</b>.',
+      tip: 'Link chia sẻ mở chính <b>web gốc</b> nạp sẵn đúng bài, toàn bộ setting, ảnh và Tag thuật toán!',
+    },
+    {
+      chapter: 3,
       selector: '#v2FloatDock',
-      title: 'Zoom nổi & Đường ngắt trang',
+      title: 'Zoom nổi & Đường ngắt trang A4',
       pokeId: 700,
       pokeName: 'Sylveon',
       color: '#DB2777',
-      desc: 'Thanh pill ở đáy màn hình cho phép <b>Zoom − / +</b> đồng bộ cả bản màu, thuần văn bản lẫn lời giải; bấm số <b>%</b> để về vừa khung, và bật/tắt <b>đường ngắt trang A4</b>.',
-      tip: '<b>Thử trực tiếp:</b> Nhấn nút bên dưới để thu nhỏ / phóng to tờ xem trước!',
+      desc: 'Thanh dock kính mờ ở đáy màn hình cho phép <b>Zoom − / +</b> đồng bộ mọi chế độ xem, bấm số <b>%</b> để reset và bật/tắt <b>đường ngắt trang A4</b>.',
+      tip: 'Thử nhấn nút bên dưới để thu nhỏ 75% hoặc trả về 100%!',
       demo: {
-        label: '🔍 Thử thu nhỏ 75% / 100%',
+        icon: 'fa-solid fa-magnifying-glass',
+        label: 'Thử thu nhỏ 75% / 100%',
         onClick: () => {
           const cur = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pv-zoom')) || 1;
           const next = cur > 0.85 ? 0.75 : 1;
@@ -398,14 +460,15 @@
       },
     },
     {
-      chapter: 2,
+      chapter: 3,
       selector: '#aisFab',
-      title: 'Hoàn tất! Nút Pokéball AI nhanh',
+      fallbackSelector: '#btnOpenSinhtest',
+      title: 'Hoàn tất! Đa nhiệm & Pokéball AI',
       pokeId: 6,
       pokeName: 'Charizard',
       color: '#EA580C',
-      desc: 'Nút <b>Pokéball</b> ở góc dưới phải mở nhanh cửa sổ <b>Drawer AI Studio</b> rộng rãi từ bất kỳ tab nào. Bạn đã sẵn sàng làm chủ toàn bộ trình soạn đề thi cùng đội Pokémon AI! 🎉',
-      tip: '<b>Gợi ý:</b> Thư mục mẫu <b>“Đề Mẫu Hướng Dẫn”</b> vẫn nằm ở sidebar trái để bạn thử nghịch tiếp hoặc xoá tuỳ ý.',
+      desc: 'Góc dưới phải có <b>nút Kết nối đa nhiệm</b> (Yuantiji, Dragonite Library, Codeforces, CSES, VNOJ…) và <b>Pokéball AI Studio</b> mở nhanh từ mọi tab. Chúc bạn soạn đề thật nhanh và đẹp!',
+      tip: 'Thư mục <b>“Đề Mẫu Hướng Dẫn”</b> vẫn nằm ở sidebar trái — bạn có thể thử nghịch tiếp hoặc xoá bất cứ lúc nào.',
     },
   ];
 
@@ -447,28 +510,36 @@
     }, true);
     document.addEventListener('keydown', (e) => {
       if (!active) return;
-      if (e.key === 'Escape') { e.preventDefault(); stop(); }
+      if (e.key === 'Escape') { e.preventDefault(); stop(false); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); goTo(idx + 1); }
       else if (e.key === 'ArrowLeft') { e.preventDefault(); goTo(idx - 1); }
+      else if (e.key === 'Home') { e.preventDefault(); goTo(0); }
+      else if (e.key === 'End') { e.preventDefault(); goTo(STEPS.length - 1); }
     });
   }
 
-  function findTarget(sel) {
-    const el = document.querySelector(sel);
-    if (!el) return null;
-    const r = el.getBoundingClientRect();
-    if (r.width < 4 || r.height < 4) return null;
-    return el;
+  function findTarget(step) {
+    const selectors = [step.selector, step.fallbackSelector].filter(Boolean);
+    for (const sel of selectors) {
+      const candidates = document.querySelectorAll(sel);
+      for (const el of candidates) {
+        const st = getComputedStyle(el);
+        if (st.display === 'none' || st.visibility === 'hidden' || parseFloat(st.opacity) === 0) continue;
+        const r = el.getBoundingClientRect();
+        if (r.width >= 6 && r.height >= 6) return el;
+      }
+    }
+    return null;
   }
 
   function placeCard(targetRect) {
-    const cw = Math.min(395, window.innerWidth - 28);
-    const ch = card.offsetHeight || 290;
-    const pad = 16;
+    const cw = Math.min(416, window.innerWidth - 24);
+    const ch = card.offsetHeight || 320;
+    const pad = 18;
 
     if (!targetRect) {
-      card.style.left = `${Math.max(14, (window.innerWidth - cw) / 2)}px`;
-      card.style.top = `${Math.max(14, (window.innerHeight - ch) / 2)}px`;
+      card.style.left = `${Math.max(12, (window.innerWidth - cw) / 2)}px`;
+      card.style.top = `${Math.max(12, (window.innerHeight - ch) / 2)}px`;
       return;
     }
 
@@ -488,7 +559,7 @@
 
   function positionCurrent(allowScroll) {
     const step = STEPS[idx];
-    const el = findTarget(step.selector);
+    const el = findTarget(step);
 
     if (!el) {
       spotlight.classList.add('hidden');
@@ -499,7 +570,7 @@
 
     if (allowScroll) {
       const r0 = el.getBoundingClientRect();
-      const outOfView = r0.top < 10 || r0.bottom > window.innerHeight - 10;
+      const outOfView = r0.top < 12 || r0.bottom > window.innerHeight - 12;
       if (outOfView && el.scrollIntoView) {
         el.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
       }
@@ -523,48 +594,68 @@
     placeCard({ top, left, right: left + width, bottom: top + height, width, height });
   }
 
+  function showCompletionToast() {
+    const old = document.getElementById('ptDoneToast');
+    if (old) old.remove();
+    const t = document.createElement('div');
+    t.id = 'ptDoneToast';
+    t.className = 'pt-done-toast no-print';
+    t.innerHTML =
+      '<i class="fa-solid fa-circle-check"></i>' +
+      '<span>Đã hoàn tất Tour v3! Bạn có thể mở lại bất cứ lúc nào từ menu <b>Tiện ích</b> hoặc trang <b>?</b>.</span>';
+    document.body.appendChild(t);
+    setTimeout(() => t.remove(), 4200);
+  }
+
   function renderStep() {
     const step = STEPS[idx];
     const isLast = idx === STEPS.length - 1;
     const pct = Math.round(((idx + 1) / STEPS.length) * 100);
+    const dexStr = `#${String(step.pokeId).padStart(3, '0')}`;
 
     card.style.setProperty('--pt-c', step.color);
     card.innerHTML = `
       <div class="pt-chapters">
-        ${CHAPTERS.map((ch) => `<button type="button" class="pt-chap ${step.chapter === ch.id ? 'on' : ''}" data-pt-ch="${ch.startIdx}">${ch.label}</button>`).join('')}
+        ${CHAPTERS.map((ch) => {
+          const cls = step.chapter === ch.id ? 'on' : ch.id < step.chapter ? 'done' : '';
+          return `<button type="button" class="pt-chap ${cls}" data-pt-ch="${ch.startIdx}">${ch.id < step.chapter ? '<i class="fa-solid fa-check"></i> ' : ''}${ch.label}</button>`;
+        }).join('')}
       </div>
       <div class="pt-body">
         <div class="pt-head">
-          <div class="pt-sprite" title="${step.pokeName}">
-            <img src="${sprite(step.pokeId)}" alt="${step.pokeName}" onerror="this.style.display='none'">
+          <div class="pt-sprite-wrap" title="${step.pokeName} (${dexStr})">
+            <div class="pt-sprite">
+              <img src="${sprite(step.pokeId)}" alt="${step.pokeName}" onerror="this.style.display='none'">
+            </div>
+            <span class="pt-dex-id">${dexStr}</span>
           </div>
           <div class="pt-meta">
-            <div class="pt-step-badge">Bước ${idx + 1} / ${STEPS.length} · ${step.pokeName}</div>
+            <div class="pt-step-badge"><i class="fa-solid fa-compass"></i> Bước ${idx + 1}/${STEPS.length} · ${step.pokeName}</div>
             <h3 class="pt-title">${step.title}</h3>
           </div>
-          <button type="button" class="pt-close" id="ptClose" title="Đóng hướng dẫn (Esc)" aria-label="Đóng">✕</button>
+          <button type="button" class="pt-close" id="ptClose" title="Đóng hướng dẫn (Esc)" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <p class="pt-desc">${step.desc}</p>
-        <div class="pt-tip"><span>💡</span><span>${step.tip}</span></div>
-        ${step.demo ? `<div class="pt-demo-row"><button type="button" class="pt-demo-btn" id="ptDemoBtn">${step.demo.label}</button></div>` : ''}
+        <div class="pt-tip"><i class="fa-solid fa-lightbulb"></i><span>${step.tip}</span></div>
+        ${step.demo ? `<div class="pt-demo-row"><button type="button" class="pt-demo-btn" id="ptDemoBtn"><i class="${step.demo.icon || 'fa-solid fa-wand-magic-sparkles'}"></i> ${step.demo.label}</button></div>` : ''}
         <div class="pt-dots">
           ${STEPS.map((_, i) => `<button type="button" class="pt-dot ${i === idx ? 'on' : ''}" data-pt-i="${i}" aria-label="Bước ${i + 1}"></button>`).join('')}
         </div>
-        <div class="pt-kbd-hint">Dùng phím <kbd>←</kbd> <kbd>→</kbd> để chuyển bước · <kbd>Esc</kbd> để thoát</div>
+        <div class="pt-kbd-hint">Phím <kbd>←</kbd> <kbd>→</kbd> chuyển bước · <kbd>Home</kbd>/<kbd>End</kbd> đầu/cuối · <kbd>Esc</kbd> thoát</div>
       </div>
       <div class="pt-progress"><div class="pt-progress-fill" style="width:${pct}%"></div></div>
       <div class="pt-foot">
-        <a class="pt-link" href="/huong-dan" target="_blank" rel="noopener">📖 Cẩm nang đầy đủ</a>
+        <a class="pt-link" href="huong-dan.html" target="_blank" rel="noopener"><i class="fa-solid fa-book-open"></i> Cẩm nang đầy đủ</a>
         <div class="pt-nav">
-          <button type="button" class="pt-btn" id="ptPrev" ${idx === 0 ? 'disabled' : ''}>← Trước</button>
-          <button type="button" class="pt-btn pri" id="ptNext">${isLast ? 'Hoàn tất ✓' : 'Tiếp →'}</button>
+          <button type="button" class="pt-btn" id="ptPrev" ${idx === 0 ? 'disabled' : ''}><i class="fa-solid fa-chevron-left"></i> Trước</button>
+          <button type="button" class="pt-btn pri" id="ptNext">${isLast ? '<i class="fa-solid fa-check"></i> Hoàn tất' : 'Tiếp <i class="fa-solid fa-chevron-right"></i>'}</button>
         </div>
       </div>
     `;
 
-    card.querySelector('#ptClose').onclick = stop;
+    card.querySelector('#ptClose').onclick = () => stop(false);
     card.querySelector('#ptPrev').onclick = () => goTo(idx - 1);
-    card.querySelector('#ptNext').onclick = () => (isLast ? stop() : goTo(idx + 1));
+    card.querySelector('#ptNext').onclick = () => (isLast ? stop(true) : goTo(idx + 1));
     card.querySelectorAll('[data-pt-i]').forEach((btn) => {
       btn.onclick = () => goTo(Number(btn.dataset.ptI));
     });
@@ -575,7 +666,7 @@
     if (demoBtn && step.demo && typeof step.demo.onClick === 'function') {
       demoBtn.onclick = () => {
         step.demo.onClick();
-        setTimeout(() => positionCurrent(false), 120);
+        setTimeout(() => positionCurrent(false), 160);
       };
     }
   }
@@ -602,8 +693,7 @@
 
   function goTo(nextIdx) {
     if (nextIdx >= STEPS.length) {
-      try { localStorage.setItem(TOUR_STATE_KEY, 'done'); } catch { /* ignore */ }
-      stop();
+      stop(true);
       return;
     }
     idx = Math.max(0, Math.min(nextIdx, STEPS.length - 1));
@@ -626,52 +716,39 @@
     goTo(typeof startIdx === 'number' ? startIdx : 0);
   }
 
-  function stop() {
+  function stop(completed) {
     clearNavGlow();
+    if (completed) {
+      try { localStorage.setItem(TOUR_STATE_KEY, 'done'); } catch { /* ignore */ }
+      showCompletionToast();
+    }
     if (!root) return;
     active = false;
     root.classList.add('hidden');
   }
 
-  window.__pokeTour = { start, stop, goTo };
+  window.__pokeTour = { start, stop, goTo, version: 3, stepCount: STEPS.length };
 
   function mountTopbarTourButton() {
     if (document.getElementById('btnStartTour')) return;
     const anchor = document.getElementById('btnThemeToggle') || document.getElementById('togglePanel') || document.getElementById('btnPrint');
     if (!anchor || !anchor.parentElement) return;
-
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.id = 'btnStartTour';
     btn.className = 'chip-btn pt-top-btn';
-    btn.title = 'Mở hướng dẫn từng bước bằng bài mẫu';
+    btn.title = 'Mở hướng dẫn từng bước (Tour v3)';
     btn.setAttribute('aria-label', 'Hướng dẫn Tour');
-    btn.innerHTML =
-      '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-      '<circle cx="12" cy="12" r="9"></circle>' +
-      '<path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 2.1-2.4 3.4"></path>' +
-      '<circle cx="12" cy="16.8" r=".7" fill="currentColor" stroke="none"></circle>' +
-      '</svg>' +
-      '<span>Tour</span>';
+    btn.innerHTML = '<i class="fa-regular fa-compass"></i><span>Tour</span>';
     btn.addEventListener('click', () => start(0));
     anchor.parentElement.insertBefore(btn, anchor);
   }
 
   function wireHelpTrigger() {
     mountTopbarTourButton();
-    setTimeout(mountTopbarTourButton, 250);
-
-    const helpLink = document.querySelector('#navSidebar a[href="/huong-dan"]');
-    if (helpLink && !helpLink.dataset.tourWired) {
-      helpLink.dataset.tourWired = '1';
-      helpLink.setAttribute('title', 'Hướng dẫn từng bước bằng bài toán mẫu');
-      helpLink.addEventListener('click', (e) => {
-        e.preventDefault();
-        start(0);
-      });
-    }
+    setTimeout(mountTopbarTourButton, 260);
     if (new URLSearchParams(window.location.search).get('tour') === '1') {
-      setTimeout(() => start(0), 500);
+      setTimeout(() => start(0), 600);
     }
   }
 

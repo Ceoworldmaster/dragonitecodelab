@@ -1,0 +1,351 @@
+/* =====================================================================
+ * Exam Front-Matter Visual Page-Flow Studio
+ * Turns the 4 long stacked toggles in "Đầu đề thi & trang tổng quan"
+ * into an intuitive visual page-order flow:
+ *   [1. Trang bìa] -> [2. Đầu đề] -> [3. Tổng quan] -> [4. Cốt truyện]
+ * with 1-click presets and single-section focused editing.
+ * Strictly @media screen — NEVER touches printable output!
+ * ===================================================================== */
+
+@media screen {
+  .efx-shell {
+    display: flex;
+    flex-direction: column;
+    gap: .75rem;
+    width: 100%;
+  }
+
+  /* Quick presets bar */
+  .efx-top-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    flex-wrap: wrap;
+  }
+  .efx-top-hint {
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--ui-muted, #64748B);
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+  }
+  .efx-presets {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: .32rem;
+  }
+  .efx-preset {
+    display: inline-flex;
+    align-items: center;
+    gap: .28rem;
+    height: 25px;
+    padding: 0 .56rem;
+    border-radius: 7px;
+    border: 1px solid var(--ui-border-strong, #CBD5E1);
+    background: var(--ui-surface, #FFFFFF);
+    color: var(--ui-text, #334155);
+    font-size: .68rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .14s ease;
+    white-space: nowrap;
+  }
+  .efx-preset:hover {
+    border-color: #2563EB;
+    color: #2563EB;
+    background: rgba(37, 99, 235, .07);
+    transform: translateY(-1px);
+  }
+  html[data-theme="dark"] .efx-preset {
+    background: #141F3D;
+    border-color: rgba(148, 163, 184, .24);
+    color: #CBD5E1;
+  }
+  html[data-theme="dark"] .efx-preset:hover {
+    border-color: #38BDF8;
+    color: #38BDF8;
+    background: rgba(56, 189, 248, .12);
+  }
+
+  /* Visual page-order flow strip */
+  .efx-flow {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .45rem;
+  }
+  .efx-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: .34rem;
+    padding: .56rem .6rem .52rem;
+    border-radius: 11px;
+    border: 1.5px solid var(--ui-border, #E2E8F0);
+    background: var(--ui-surface-2, #F8FAFC);
+    cursor: pointer;
+    transition: all .15s cubic-bezier(.22, 1, .36, 1);
+    text-align: left;
+    min-width: 0;
+  }
+  .efx-tile:hover {
+    border-color: color-mix(in srgb, var(--ec, #2563EB) 55%, transparent);
+    transform: translateY(-1px);
+  }
+  .efx-tile.on {
+    border-color: color-mix(in srgb, var(--ec, #2563EB) 60%, transparent);
+    background: color-mix(in srgb, var(--ec, #2563EB) 8%, var(--ui-surface, #FFFFFF));
+  }
+  .efx-tile.selected {
+    box-shadow: 0 0 0 2px var(--ec, #2563EB), 0 8px 18px -10px color-mix(in srgb, var(--ec, #2563EB) 75%, transparent);
+    border-color: var(--ec, #2563EB);
+  }
+  html[data-theme="dark"] .efx-tile {
+    background: #0D152B;
+    border-color: rgba(148, 163, 184, .18);
+  }
+  html[data-theme="dark"] .efx-tile.on {
+    background: color-mix(in srgb, var(--ec, #38BDF8) 14%, #0D152B);
+    border-color: color-mix(in srgb, var(--ec, #38BDF8) 55%, transparent);
+  }
+
+  .efx-tile-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .3rem;
+  }
+  .efx-step-num {
+    display: inline-flex;
+    align-items: center;
+    gap: .26rem;
+    font-size: .62rem;
+    font-weight: 800;
+    color: var(--ec, #2563EB);
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Compact crisp toggle pill right inside tile */
+  .efx-mini-sw {
+    position: relative;
+    width: 30px;
+    height: 17px;
+    border-radius: 999px;
+    border: 0;
+    padding: 2px;
+    background: #CBD5E1;
+    cursor: pointer;
+    transition: background .16s ease;
+    flex-shrink: 0;
+  }
+  html[data-theme="dark"] .efx-mini-sw {
+    background: rgba(148, 163, 184, .28);
+  }
+  .efx-mini-sw::after {
+    content: "";
+    display: block;
+    width: 13px;
+    height: 13px;
+    border-radius: 50%;
+    background: #FFFFFF;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+    transition: transform .16s cubic-bezier(.22, 1, .36, 1);
+  }
+  .efx-tile.on .efx-mini-sw {
+    background: var(--ec, #2563EB);
+  }
+  .efx-tile.on .efx-mini-sw::after {
+    transform: translateX(13px);
+  }
+
+  .efx-tile-name {
+    font-size: .78rem;
+    font-weight: 800;
+    color: var(--ui-ink, #0F172A);
+    line-height: 1.2;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  html[data-theme="dark"] .efx-tile-name {
+    color: #F8FAFC;
+  }
+  .efx-tile-sub {
+    font-size: .64rem;
+    color: var(--ui-muted, #64748B);
+    line-height: 1.25;
+  }
+
+  /* Live mini page-order summary bar */
+  .efx-order-bar {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: .3rem;
+    padding: .36rem .62rem;
+    border-radius: 8px;
+    background: var(--ui-surface-2, #F8FAFC);
+    border: 1px dashed var(--ui-border-strong, #CBD5E1);
+    font-size: .68rem;
+    color: var(--ui-muted, #64748B);
+  }
+  html[data-theme="dark"] .efx-order-bar {
+    background: rgba(6, 10, 22, .62);
+    border-color: rgba(148, 163, 184, .2);
+  }
+  .efx-ob-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: .22rem;
+    padding: 1px 6px;
+    border-radius: 5px;
+    font-weight: 800;
+    font-size: .64rem;
+    background: color-mix(in srgb, var(--ec, #2563EB) 14%, transparent);
+    color: var(--ec, #2563EB);
+  }
+  .efx-ob-pill.end {
+    background: rgba(100, 116, 139, .14);
+    color: var(--ui-ink, #0F172A);
+  }
+  html[data-theme="dark"] .efx-ob-pill.end {
+    color: #E2E8F0;
+  }
+
+  /* Focused single-section editor frame */
+  .efx-stage {
+    border-radius: 12px;
+    border: 1px solid var(--ui-border, #E2E8F0);
+    background: var(--ui-surface, #FFFFFF);
+    overflow: hidden;
+  }
+  html[data-theme="dark"] .efx-stage {
+    background: #0D152B;
+    border-color: rgba(148, 163, 184, .2);
+  }
+  .efx-stage-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .56rem .8rem;
+    background: var(--ui-surface-2, #F8FAFC);
+    border-bottom: 1px solid var(--ui-border, #E2E8F0);
+  }
+  html[data-theme="dark"] .efx-stage-head {
+    background: rgba(20, 31, 61, .65);
+    border-bottom-color: rgba(148, 163, 184, .18);
+  }
+  .efx-stage-title {
+    display: inline-flex;
+    align-items: center;
+    gap: .42rem;
+    font-size: .8rem;
+    font-weight: 800;
+    color: var(--ui-ink, #0F172A);
+  }
+  html[data-theme="dark"] .efx-stage-title {
+    color: #F8FAFC;
+  }
+  .efx-stage-title i {
+    color: var(--ec, #2563EB);
+  }
+  .efx-stage-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: .36rem;
+    height: 27px;
+    padding: 0 .68rem;
+    border-radius: 7px;
+    border: 1px solid var(--ui-border-strong, #CBD5E1);
+    background: var(--ui-surface, #FFFFFF);
+    color: var(--ui-soft, #475569);
+    font-size: .71rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: all .14s ease;
+  }
+  .efx-stage-toggle.on {
+    border-color: var(--ec, #2563EB);
+    background: var(--ec, #2563EB);
+    color: #FFFFFF;
+  }
+  html[data-theme="dark"] .efx-stage-toggle:not(.on) {
+    background: #141F3D;
+    border-color: rgba(148, 163, 184, .28);
+    color: #CBD5E1;
+  }
+
+  .efx-stage-body {
+    padding: .75rem .85rem .85rem;
+  }
+  .efx-off-note {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem;
+    flex-wrap: wrap;
+    padding: .68rem .82rem;
+    border-radius: 9px;
+    border: 1px dashed var(--ui-border-strong, #CBD5E1);
+    background: var(--ui-surface-2, #F8FAFC);
+    font-size: .76rem;
+    color: var(--ui-muted, #64748B);
+  }
+  html[data-theme="dark"] .efx-off-note {
+    background: rgba(6, 10, 22, .55);
+    border-color: rgba(148, 163, 184, .22);
+    color: #94A3B8;
+  }
+  .efx-off-note.hidden {
+    display: none !important;
+  }
+
+  /* Hide duplicate inner raw checkbox rows ONLY when inside our enhanced panels host */
+  #efxPanelsHost > [data-efx-panel] {
+    display: none !important;
+  }
+  #efxPanelsHost > [data-efx-panel].efx-active {
+    display: block !important;
+    padding-top: 0 !important;
+    border-top: 0 !important;
+  }
+  #efxPanelsHost .v2-switch {
+    display: none !important;
+  }
+  #efxPanelsHost #ovSettingsBox {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    border-top: 0 !important;
+  }
+  #efxPanelsHost #coverSettingsBox,
+  #efxPanelsHost #storySettingsBox {
+    margin-top: 0 !important;
+    padding-top: 0 !important;
+    border-top: 0 !important;
+  }
+
+  /* Prevent old card CSS from stacking #ovSettingsBox under #examHeaderSettingsBox */
+  #printSettingsStash[data-v2hdr] > .efx-shell {
+    order: 0;
+  }
+
+  @media (max-width: 680px) {
+    .efx-flow {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+}
+
+@media print {
+  .efx-top-row,
+  .efx-flow,
+  .efx-order-bar,
+  .efx-stage-head,
+  .efx-off-note {
+    display: none !important;
+  }
+}

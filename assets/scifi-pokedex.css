@@ -1,0 +1,346 @@
+/* =====================================================================
+ * Sci-Fi × Geometric × Pokédex Command Lab Theme Layer
+ * Silph Co. Clean Lab (Light) · Holographic Pokédex Deck (Dark)
+ * Strictly @media screen — NEVER touches printable A4 paper!
+ * ===================================================================== */
+
+@media screen {
+  :root {
+    --sf-cyan: #0284C7;
+    --sf-cyan-glow: rgba(14, 165, 233, 0.24);
+    --sf-blue: #2563EB;
+    --sf-red: #EF4444;
+    --sf-gold: #F59E0B;
+    --sf-emerald: #10B981;
+    --sf-hud-line: rgba(15, 23, 42, 0.14);
+    --sf-bracket: rgba(37, 99, 235, 0.5);
+    --sf-grid-dot: rgba(37, 99, 235, 0.13);
+    --sf-glass: rgba(255, 255, 255, 0.88);
+    --sf-bevel: 14px;
+  }
+
+  html[data-theme="dark"] {
+    --sf-cyan: #38BDF8;
+    --sf-cyan-glow: rgba(56, 189, 248, 0.34);
+    --sf-blue: #60A5FA;
+    --sf-red: #F87171;
+    --sf-gold: #FBBF24;
+    --sf-emerald: #34D399;
+    --sf-hud-line: rgba(56, 189, 248, 0.24);
+    --sf-bracket: rgba(56, 189, 248, 0.72);
+    --sf-grid-dot: rgba(56, 189, 248, 0.14);
+    --sf-glass: rgba(9, 15, 30, 0.88);
+  }
+
+  /* ---------- Geometric Sci-Fi Lab Canvas Backdrop ---------- */
+  body.tech-grid {
+    background-image:
+      radial-gradient(ellipse 68% 42% at 6% 4%, rgba(239, 68, 68, 0.11), transparent 60%),
+      radial-gradient(ellipse 64% 40% at 94% 8%, rgba(56, 189, 248, 0.14), transparent 58%),
+      radial-gradient(ellipse 56% 36% at 50% 98%, rgba(99, 102, 241, 0.11), transparent 62%),
+      radial-gradient(var(--sf-grid-dot) 1.15px, transparent 1.15px) !important;
+    background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px !important;
+  }
+  html[data-theme="dark"] body.tech-grid {
+    background-color: #050914 !important;
+    background-image:
+      radial-gradient(ellipse 65% 42% at 8% 0%, rgba(239, 68, 68, 0.16), transparent 58%),
+      radial-gradient(ellipse 68% 44% at 92% 4%, rgba(14, 165, 233, 0.2), transparent 60%),
+      radial-gradient(ellipse 58% 38% at 50% 100%, rgba(99, 102, 241, 0.18), transparent 64%),
+      linear-gradient(rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(56, 189, 248, 0.045) 1px, transparent 1px),
+      radial-gradient(var(--sf-grid-dot) 1px, transparent 1px) !important;
+    background-size: 100% 100%, 100% 100%, 100% 100%, 48px 48px, 48px 48px, 24px 24px !important;
+  }
+
+  /* ---------- Animated Holographic Scanline on Topbar ---------- */
+  @keyframes sfEnergyFlow {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+  header.poke-topbar {
+    background: var(--sf-glass) !important;
+    border-bottom: 1px solid var(--sf-hud-line) !important;
+  }
+  header.poke-topbar::after {
+    height: 3px !important;
+    background: linear-gradient(90deg, #EF4444 0%, #F59E0B 22%, #10B981 44%, #0EA5E9 66%, #6366F1 84%, #EF4444 100%) !important;
+    background-size: 200% 100% !important;
+    animation: sfEnergyFlow 6s linear infinite !important;
+    box-shadow: 0 2px 12px var(--sf-cyan-glow) !important;
+  }
+  .poke-title {
+    letter-spacing: -0.015em !important;
+  }
+  html[data-theme="dark"] .poke-title {
+    text-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+  }
+
+  /* ---------- Geometric Corner Reticle HUD Panels (#navSidebar, #formPanel) ---------- */
+  /* DO NOT override position on #navSidebar (fixed) or #formPanel (sticky)! */
+  #navSidebar,
+  #formPanel {
+    background: var(--sf-glass) !important;
+    border: 1px solid var(--sf-hud-line) !important;
+    border-radius: 12px !important;
+  }
+  #navSidebar::before,
+  #formPanel::before {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    border-radius: 12px;
+    background:
+      linear-gradient(var(--sf-bracket), var(--sf-bracket)) top left / 14px 2.5px no-repeat,
+      linear-gradient(var(--sf-bracket), var(--sf-bracket)) top left / 2.5px 14px no-repeat,
+      linear-gradient(var(--sf-bracket), var(--sf-bracket)) top right / 14px 2.5px no-repeat,
+      linear-gradient(var(--sf-bracket), var(--sf-bracket)) top right / 2.5px 14px no-repeat,
+      linear-gradient(var(--sf-bracket), var(--sf-bracket)) bottom left / 14px 2.5px no-repeat,
+      linear-gradient(var(--sf-bracket), var(--sf-bracket)) bottom left / 2.5px 14px no-repeat,
+      linear-gradient(var(--sf-bracket), var(--sf-bracket)) bottom right / 14px 2.5px no-repeat,
+      linear-gradient(var(--sf-bracket), var(--sf-bracket)) bottom right / 2.5px 14px no-repeat;
+    z-index: 4;
+    opacity: .72;
+  }
+  html[data-theme="dark"] #navSidebar,
+  html[data-theme="dark"] #formPanel {
+    box-shadow: 0 18px 42px -18px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(56, 189, 248, 0.08) inset !important;
+  }
+
+  /* ---------- Chamfered Sci-Fi Hero Card in Settings Hub ---------- */
+  .pk-hub-hero {
+    border-radius: 6px !important;
+    clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
+    border: 1px solid var(--sf-hud-line) !important;
+    background:
+      linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(14, 165, 233, 0.1)),
+      linear-gradient(rgba(37, 99, 235, 0.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(37, 99, 235, 0.06) 1px, transparent 1px),
+      var(--pk-surface-2) !important;
+    background-size: 100% 100%, 18px 18px, 18px 18px, 100% 100% !important;
+  }
+  .pk-hub-hero::before {
+    background: linear-gradient(90deg, #EF4444, #F59E0B, #0EA5E9, #6366F1, #EF4444) !important;
+    background-size: 200% 100% !important;
+    animation: sfEnergyFlow 4.5s linear infinite !important;
+  }
+
+  /* ---------- Geometric Chamfered Modals (#ptModal, .ais-root, .ais-detail-pane) ---------- */
+  .pt-modal {
+    border-radius: 10px !important;
+    border: 1.5px solid var(--sf-hud-line) !important;
+    box-shadow: 0 28px 70px -18px rgba(2, 6, 23, 0.55), 0 0 0 1px rgba(56, 189, 248, 0.12) inset !important;
+  }
+  .pt-head {
+    position: relative;
+    background: linear-gradient(90deg, rgba(37, 99, 235, 0.08), transparent 65%) !important;
+  }
+  .pt-head::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 2.5px;
+    background: linear-gradient(90deg, #EF4444, #F59E0B, #0EA5E9, #6366F1);
+  }
+  .pt-slide {
+    border-radius: 8px !important;
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  }
+
+  /* ---------- Holographic Sheen Sweep on Primary Action Buttons ---------- */
+  /* DO NOT override position on fixed FABs (.pt-hub-fab, .ais-fab)! */
+  .v2-print-trigger,
+  .pk-preset-btn,
+  #btnOpenSinhtest {
+    position: relative;
+    overflow: hidden;
+  }
+  .v2-print-trigger::after,
+  #btnOpenSinhtest::after,
+  .pk-preset-btn::after {
+    content: "";
+    position: absolute;
+    top: -40%;
+    left: -60%;
+    width: 40%;
+    height: 180%;
+    transform: rotate(22deg);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.36), transparent);
+    transition: left .48s cubic-bezier(.22, 1, .36, 1);
+    pointer-events: none;
+  }
+  .v2-print-trigger:hover::after,
+  #btnOpenSinhtest:hover::after,
+  .pk-preset-btn:hover::after {
+    left: 125%;
+  }
+
+  /* ---------- Sleek Angular Telemetry & Category Pills ---------- */
+  .pk-tele-chip {
+    border-radius: 7px !important;
+    border-left: 3px solid var(--tc, #2563EB) !important;
+    font-variant-numeric: tabular-nums;
+  }
+  html[data-theme="dark"] .pk-tele-chip {
+    background: rgba(14, 24, 48, 0.92) !important;
+  }
+  .pk-cat {
+    border-radius: 8px !important;
+  }
+  .pk-cat.on {
+    box-shadow: 0 0 0 1px var(--cc, #2563EB), 0 6px 18px -10px color-mix(in srgb, var(--cc, #2563EB) 75%, transparent) !important;
+  }
+
+  /* ---------- Sidebar Items: Crisp Geometric Active Indicator ---------- */
+  #navSidebar .nav-item,
+  #navSidebar .folder-row,
+  #navSidebar .prob-row {
+    border-radius: 8px !important;
+    transition: all .14s ease !important;
+  }
+  #navSidebar .active {
+    box-shadow: inset 3px 0 0 var(--sf-cyan) !important;
+  }
+
+  /* ---------- Tabular Numerals on Counters & Zoom Docks ---------- */
+  #v2Pages,
+  #v2ZoomVal,
+  #sgPct,
+  .pk-cat-n,
+  .pt-slide-num,
+  .pk-field-meta {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ---------- Holographic Floating Preview Zoom Dock ---------- */
+  #v2FloatDock {
+    border: 1px solid var(--sf-hud-line) !important;
+    background: var(--sf-glass) !important;
+    backdrop-filter: blur(14px) !important;
+    box-shadow: 0 14px 34px -12px rgba(2, 6, 23, 0.35), 0 0 0 1px rgba(56, 189, 248, 0.14) inset !important;
+  }
+
+  /* ---------- Precision Micro-Scrollbars ---------- */
+  #formPanel::-webkit-scrollbar,
+  #navSidebar ::-webkit-scrollbar,
+  .pt-list::-webkit-scrollbar,
+  .pt-grid-body::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  #formPanel::-webkit-scrollbar-thumb,
+  #navSidebar ::-webkit-scrollbar-thumb,
+  .pt-list::-webkit-scrollbar-thumb,
+  .pt-grid-body::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.38);
+    border-radius: 999px;
+  }
+  #formPanel::-webkit-scrollbar-thumb:hover,
+  #navSidebar ::-webkit-scrollbar-thumb:hover {
+    background: var(--sf-cyan);
+  }
+
+  /* ---------- Studio Elevation Pass: Inputs, Tabs, Chips & Preview Bar ---------- */
+  #formPanel .field-input,
+  #formPanel textarea.field-input,
+  #formPanel select.field-input {
+    border-radius: 9px !important;
+    border-color: rgba(100, 116, 139, 0.28) !important;
+    transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease !important;
+  }
+  #formPanel .field-input:focus,
+  #formPanel textarea.field-input:focus,
+  #formPanel select.field-input:focus {
+    border-color: var(--sf-cyan) !important;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--sf-cyan) 18%, transparent) !important;
+  }
+  html[data-theme="dark"] #formPanel .field-input:focus,
+  html[data-theme="dark"] #formPanel textarea.field-input:focus,
+  html[data-theme="dark"] #formPanel select.field-input:focus {
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22), 0 0 14px -4px rgba(56, 189, 248, 0.45) !important;
+  }
+
+  /* Refined Section Tab Bar */
+  #formPanel .poke-tab {
+    border-radius: 9px !important;
+    transition: all .15s cubic-bezier(.22, 1, .36, 1) !important;
+  }
+  #formPanel .poke-tab:hover {
+    transform: translateY(-1px);
+  }
+  #formPanel .poke-tab.active {
+    box-shadow: 0 6px 16px -8px color-mix(in srgb, var(--sf-blue) 55%, transparent), inset 0 0 0 1px color-mix(in srgb, var(--sf-cyan) 40%, transparent) !important;
+  }
+
+  /* Crisp Problem Cards in Sidebar */
+  #navSidebar .poke-chip {
+    border-radius: 10px !important;
+    transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease !important;
+  }
+  #navSidebar .poke-chip:hover {
+    transform: translateX(2px);
+    border-color: color-mix(in srgb, var(--poke-color, var(--sf-cyan)) 55%, transparent) !important;
+  }
+  #navSidebar .poke-chip.active {
+    box-shadow:
+      inset 3px 0 0 var(--poke-color, var(--sf-cyan)),
+      0 6px 16px -10px color-mix(in srgb, var(--poke-color, var(--sf-cyan)) 65%, transparent) !important;
+  }
+
+  /* Polished Preview Toolbar */
+  .v2-prevbar {
+    border: 1px solid var(--sf-hud-line) !important;
+    background: var(--sf-glass) !important;
+    backdrop-filter: blur(12px) !important;
+    border-radius: 12px !important;
+    box-shadow: 0 10px 26px -14px rgba(2, 6, 23, 0.25) !important;
+  }
+  html[data-theme="dark"] .v2-prevbar {
+    box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(56, 189, 248, 0.1) inset !important;
+  }
+
+  /* Elevated Paper Shadow on Screen ONLY — outer sheet edge only, NO inner double-shadow! */
+  #printSheet,
+  #plainPreview {
+    background: #FFFFFF !important;
+    box-shadow: 0 22px 55px -20px rgba(15, 23, 42, 0.28), 0 0 0 1px rgba(15, 23, 42, 0.06) !important;
+  }
+  #plainPreview .plain-doc,
+  .plain-doc {
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+  html[data-theme="dark"] #printSheet,
+  html[data-theme="dark"] #plainPreview {
+    background: #FFFFFF !important;
+    box-shadow: 0 26px 70px -22px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(56, 189, 248, 0.18) !important;
+  }
+  html[data-theme="dark"] #plainPreview .plain-doc,
+  html[data-theme="dark"] .plain-doc {
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+}
+
+/* Strictly keep Lite Mode & Print Mode completely clean */
+@media screen {
+  body.ui-lite-mode header.poke-topbar::after,
+  body.ui-lite-mode .pk-hub-hero::before {
+    animation: none !important;
+  }
+}
+
+@media print {
+  body.tech-grid {
+    background: #FFFFFF !important;
+  }
+  #navSidebar::before,
+  #formPanel::before {
+    display: none !important;
+  }
+}

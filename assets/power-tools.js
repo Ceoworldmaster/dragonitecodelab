@@ -53,7 +53,9 @@
     const btn = document.getElementById('ptLiteBtn');
     if (btn) {
       btn.classList.toggle('on', !!on);
-      btn.innerHTML = on ? '<span>⚡ Nhẹ</span>' : '<span>✨ FX</span>';
+      btn.innerHTML = on
+        ? '<i class="fa-solid fa-bolt"></i><span>Nhẹ</span>'
+        : '<i class="fa-solid fa-wand-magic-sparkles"></i><span>FX</span>';
       btn.title = on ? 'Đang bật chế độ nhẹ (tắt nền động & con trỏ Pokémon)' : 'Bật chế độ nhẹ cho máy yếu / máy chiếu';
     }
   }
@@ -185,8 +187,8 @@
 
     modal.innerHTML = `
       <div class="pt-head">
-        <span>🩺 Kiểm tra nhanh lỗi đề thi (${errs} lỗi · ${warns} cảnh báo)</span>
-        <button type="button" class="pt-close" id="ptCloseBtn" aria-label="Đóng">✕</button>
+        <span><i class="fa-solid fa-stethoscope"></i> Kiểm tra nhanh lỗi đề thi (${errs} lỗi · ${warns} cảnh báo)</span>
+        <button type="button" class="pt-close" id="ptCloseBtn" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="pt-list">
         ${issues
@@ -206,7 +208,7 @@
       </div>
       <div class="pt-foot">
         <span>Bấm vào dòng có lỗi để nhảy tới ô nhập tương ứng</span>
-        <button type="button" class="pt-top-btn" id="ptCopySinhtest">📋 Copy thông số Sinh Test</button>
+        <button type="button" class="pt-top-btn" id="ptCopySinhtest"><i class="fa-regular fa-copy"></i> Copy thông số Sinh Test</button>
       </div>
     `;
 
@@ -299,7 +301,7 @@
       return;
     }
     if (lastSnapStr) redoStack.push(lastSnapStr);
-    applySnapshot(undoStack.pop(), '↩ Đã hoàn tác đề thi (Undo)');
+    applySnapshot(undoStack.pop(), '<i class="fa-solid fa-rotate-left"></i> Đã hoàn tác đề thi (Undo)');
   }
 
   function doRedo() {
@@ -308,7 +310,7 @@
       return;
     }
     if (lastSnapStr) undoStack.push(lastSnapStr);
-    applySnapshot(redoStack.pop(), '↪ Đã làm lại đề thi (Redo)');
+    applySnapshot(redoStack.pop(), '<i class="fa-solid fa-rotate-right"></i> Đã làm lại đề thi (Redo)');
   }
 
   // ---------- 6. Ctrl+K Command Palette & Global Search ----------
@@ -328,25 +330,28 @@
     const modal = bd.querySelector('#ptModal');
 
     const actions = [
-      { id: 'grid', label: '🗂 Lưới bài & thư mục (kéo thả giống Canva)', run: () => openSlideOrganizer() },
-      { id: 'lint', label: '🩺 Kiểm tra nhanh lỗi đề thi (Exam Linter)', run: () => openLinterModal() },
-      { id: 'multi', label: '👁 Xem trước nhiều bài cùng lúc (cả thư mục)', run: () => { closeModal(); toggleMultiPreview(); } },
-      { id: 'printplain', label: '🖨 In thuần văn bản nhiều đề (Ctrl+Shift+P)', run: () => { closeModal(); triggerMultiPlainPrint(); } },
-      { id: 'undo', label: '↩ Hoàn tác đề thi (Undo)', run: () => { closeModal(); doUndo(); } },
-      { id: 'redo', label: '↪ Làm lại đề thi (Redo)', run: () => { closeModal(); doRedo(); } },
-      { id: 'ai', label: '✨ Mở khung AI Studio', run: () => { closeModal(); const fab = document.getElementById('aisFab'); if (fab) fab.click(); } },
-      { id: 'st', label: '🧪 Mở Phòng Sinh Test', run: () => { closeModal(); const b = document.getElementById('btnOpenSinhtest'); if (b) b.click(); } },
-      { id: 'copy', label: '📋 Copy thông số đề cho Sinh Test', run: () => { closeModal(); copySinhtestMeta(); } },
-      { id: 'bk', label: '⬇ Sao lưu toàn bộ dữ liệu (.json)', run: () => { closeModal(); const b = document.getElementById('sgBackupBtn'); if (b) b.click(); } },
-      { id: 'cursor', label: '🐭 Bật / tắt chuột Pokémon', run: () => { closeModal(); togglePokemonCursor(); } },
-      { id: 'lite', label: isLiteMode() ? '✨ Bật lại hiệu ứng nền Pokémon' : '⚡ Bật chế độ nhẹ (tắt nền động)', run: () => { closeModal(); applyLiteMode(!isLiteMode()); } },
+      { id: 'md', ico: 'fa-brands fa-markdown', label: 'Xuất Markdown chuẩn OJ (VNOJ / DMOJ / CF)', run: () => openMarkdownExportModal() },
+      { id: 'share', ico: 'fa-solid fa-link', label: 'Share đề online (link tạm 1h–6h + QR)', run: () => openShareModal() },
+      { id: 'shuffle', ico: 'fa-solid fa-shuffle', label: 'Trộn nhiều mã đề (101, 102, 103…)', run: () => openVariantShuffler() },
+      { id: 'grid', ico: 'fa-solid fa-table-cells-large', label: 'Lưới bài & thư mục (kéo thả giống Canva)', run: () => openSlideOrganizer() },
+      { id: 'lint', ico: 'fa-solid fa-stethoscope', label: 'Kiểm tra nhanh lỗi đề thi (Exam Linter)', run: () => openLinterModal() },
+      { id: 'multi', ico: 'fa-regular fa-eye', label: 'Xem trước nhiều bài cùng lúc (cả thư mục)', run: () => { closeModal(); toggleMultiPreview(); } },
+      { id: 'printplain', ico: 'fa-solid fa-print', label: 'In thuần văn bản nhiều đề (Ctrl+Shift+P)', run: () => { closeModal(); triggerMultiPlainPrint(); } },
+      { id: 'undo', ico: 'fa-solid fa-rotate-left', label: 'Hoàn tác đề thi (Undo)', run: () => { closeModal(); doUndo(); } },
+      { id: 'redo', ico: 'fa-solid fa-rotate-right', label: 'Làm lại đề thi (Redo)', run: () => { closeModal(); doRedo(); } },
+      { id: 'ai', ico: 'fa-solid fa-wand-magic-sparkles', label: 'Mở khung AI Studio', run: () => { closeModal(); const fab = document.getElementById('aisFab'); if (fab) fab.click(); } },
+      { id: 'st', ico: 'fa-solid fa-flask', label: 'Mở Phòng Sinh Test', run: () => { closeModal(); const b = document.getElementById('btnOpenSinhtest'); if (b) b.click(); } },
+      { id: 'copy', ico: 'fa-regular fa-copy', label: 'Copy thông số đề cho Sinh Test', run: () => { closeModal(); copySinhtestMeta(); } },
+      { id: 'bk', ico: 'fa-solid fa-download', label: 'Sao lưu toàn bộ dữ liệu (.json)', run: () => { closeModal(); const b = document.getElementById('sgBackupBtn'); if (b) b.click(); } },
+      { id: 'cursor', ico: 'fa-solid fa-computer-mouse', label: 'Bật / tắt chuột Pokémon', run: () => { closeModal(); togglePokemonCursor(); } },
+      { id: 'lite', ico: isLiteMode() ? 'fa-solid fa-wand-magic-sparkles' : 'fa-solid fa-bolt', label: isLiteMode() ? 'Bật lại hiệu ứng nền Pokémon' : 'Bật chế độ nhẹ (tắt nền động)', run: () => { closeModal(); applyLiteMode(!isLiteMode()); } },
     ];
     const probs = gatherProblems();
 
     modal.innerHTML = `
       <div class="pt-head">
-        <span>⌘ Tìm nhanh &amp; Lệnh (Ctrl+K)</span>
-        <button type="button" class="pt-close" id="ptCloseBtn" aria-label="Đóng">✕</button>
+        <span><i class="fa-solid fa-magnifying-glass"></i> Tìm nhanh &amp; Lệnh (Ctrl+K)</span>
+        <button type="button" class="pt-close" id="ptCloseBtn" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <div class="pt-search-wrap">
         <input type="search" class="pt-search" id="ptSearch" placeholder="Gõ tên bài, lệnh, kiểm tra lỗi, sao lưu…">
@@ -377,7 +382,7 @@
         aMatch.forEach((a) => {
           const i = visibleItems.length;
           visibleItems.push({ kind: 'act', item: a });
-          html += `<button type="button" class="pt-item ${i === activeIdx ? 'active' : ''}" data-idx="${i}"><span>${esc(a.label)}</span></button>`;
+          html += `<button type="button" class="pt-item ${i === activeIdx ? 'active' : ''}" data-idx="${i}"><span><i class="${esc(a.ico || 'fa-solid fa-bolt')}" style="width:18px;text-align:center;margin-right:.35rem;opacity:.85"></i>${esc(a.label)}</span></button>`;
         });
       }
       if (pMatch.length) {
@@ -385,7 +390,7 @@
         pMatch.forEach((p) => {
           const i = visibleItems.length;
           visibleItems.push({ kind: 'prob', item: p });
-          html += `<button type="button" class="pt-item ${i === activeIdx ? 'active' : ''}" data-idx="${i}"><span>📄 ${esc(p.label)}</span><span class="pt-badge ok">Mở</span></button>`;
+          html += `<button type="button" class="pt-item ${i === activeIdx ? 'active' : ''}" data-idx="${i}"><span><i class="fa-regular fa-file-lines" style="width:18px;text-align:center;margin-right:.35rem;opacity:.8"></i>${esc(p.label)}</span><span class="pt-badge ok">Mở</span></button>`;
         });
       }
       if (!visibleItems.length) {
@@ -452,7 +457,7 @@
         pill = document.createElement('span');
         pill.id = 'ptOrphanPill';
         pill.className = 'pt-orphan-pill no-print';
-        pill.textContent = '⚠ — HẾT — có thể rớt lẻ';
+        pill.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> — HẾT — có thể rớt lẻ';
         pill.title = 'Dòng cuối đề (— HẾT —) có thể bị đẩy lẻ sang đầu trang cuối. Hãy giảm nhẹ cỡ chữ hoặc lề trên/dưới.';
         badge.after(pill);
       }
@@ -499,7 +504,7 @@
   function togglePokemonCursor() {
     if (window.__pokeCursor && window.__pokeCursor.toggle) {
       const on = window.__pokeCursor.toggle();
-      showMiniToast(on ? '🐭 Đã bật chuột Pokémon' : '🖱️ Đã tắt chuột Pokémon (dùng chuột hệ thống)');
+      showMiniToast(on ? '<i class="fa-solid fa-computer-mouse"></i> Đã bật chuột Pokémon' : '<i class="fa-solid fa-computer-mouse"></i> Đã tắt chuột Pokémon (dùng chuột hệ thống)');
       syncUtilStates();
     }
   }
@@ -513,7 +518,7 @@
       stateEl.classList.toggle('on', on);
     }
     syncUtilStates();
-    showMiniToast(on ? '👁 Đang xem trước toàn bộ bài trong thư mục' : '📄 Đã quay lại xem trước 1 bài');
+    showMiniToast(on ? '<i class="fa-regular fa-eye"></i> Đang xem trước toàn bộ bài trong thư mục' : '<i class="fa-regular fa-file-lines"></i> Đã quay lại xem trước 1 bài');
   }
 
   function triggerMultiPlainPrint() {
@@ -550,7 +555,7 @@
     multiBtn.id = 'ptPmMultiBtn';
     multiBtn.className = 'pt-pm-item';
     multiBtn.innerHTML =
-      '<span>👁 Xem nhiều bài</span>' +
+      '<span><i class="fa-regular fa-eye" style="width:16px"></i> Xem nhiều bài</span>' +
       '<span class="pt-util-state" id="ptPmMultiState">1 BÀI</span>';
     multiBtn.onclick = () => {
       toggleMultiPreview();
@@ -561,7 +566,7 @@
     const colorAllBtn = document.createElement('button');
     colorAllBtn.type = 'button';
     colorAllBtn.className = 'pt-pm-item';
-    colorAllBtn.innerHTML = '<span>🗂 Sắp xếp lưới bài (Canva)</span>';
+    colorAllBtn.innerHTML = '<span><i class="fa-solid fa-table-cells-large" style="width:16px"></i> Sắp xếp lưới bài (Canva)</span>';
     colorAllBtn.onclick = () => {
       dd.classList.remove('open');
       openSlideOrganizer();
@@ -571,7 +576,7 @@
     const printColorAllBtn = document.createElement('button');
     printColorAllBtn.type = 'button';
     printColorAllBtn.className = 'pt-pm-item';
-    printColorAllBtn.innerHTML = '<span>🖨 In gộp bản màu (chọn bài)</span>';
+    printColorAllBtn.innerHTML = '<span><i class="fa-solid fa-print" style="width:16px"></i> In gộp bản màu (chọn bài)</span>';
     printColorAllBtn.onclick = () => {
       dd.classList.remove('open');
       const b = document.getElementById('btnPrintAll');
@@ -583,7 +588,7 @@
     plainAllBtn.type = 'button';
     plainAllBtn.className = 'pt-pm-item';
     plainAllBtn.innerHTML =
-      '<span>🖨 In thuần nhiều đề</span>' +
+      '<span><i class="fa-solid fa-print" style="width:16px"></i> In thuần nhiều đề</span>' +
       '<span class="pt-kbd">Ctrl+Shift+P</span>';
     plainAllBtn.onclick = () => {
       dd.classList.remove('open');
@@ -591,10 +596,40 @@
     };
     menu.appendChild(plainAllBtn);
 
+    const shuffleBtn = document.createElement('button');
+    shuffleBtn.type = 'button';
+    shuffleBtn.className = 'pt-pm-item';
+    shuffleBtn.innerHTML = '<span><i class="fa-solid fa-shuffle" style="width:16px"></i> Trộn nhiều mã đề (101, 102…)</span>';
+    shuffleBtn.onclick = () => {
+      dd.classList.remove('open');
+      openVariantShuffler();
+    };
+    menu.appendChild(shuffleBtn);
+
+    const shareBtn = document.createElement('button');
+    shareBtn.type = 'button';
+    shareBtn.className = 'pt-pm-item';
+    shareBtn.innerHTML = '<span><i class="fa-solid fa-link" style="width:16px"></i> Share link tạm (1h–6h)</span>';
+    shareBtn.onclick = () => {
+      dd.classList.remove('open');
+      openShareModal();
+    };
+    menu.appendChild(shareBtn);
+
+    const mdBtn = document.createElement('button');
+    mdBtn.type = 'button';
+    mdBtn.className = 'pt-pm-item';
+    mdBtn.innerHTML = '<span><i class="fa-brands fa-markdown" style="width:16px"></i> Xuất Markdown (VNOJ/OJ)</span>';
+    mdBtn.onclick = () => {
+      dd.classList.remove('open');
+      openMarkdownExportModal();
+    };
+    menu.appendChild(mdBtn);
+
     const ansBtn = document.createElement('button');
     ansBtn.type = 'button';
     ansBtn.className = 'pt-pm-item';
-    ansBtn.innerHTML = '<span>💡 Xuất PDF đáp án</span>';
+    ansBtn.innerHTML = '<span><i class="fa-regular fa-lightbulb" style="width:16px"></i> Xuất PDF đáp án</span>';
     ansBtn.onclick = () => {
       dd.classList.remove('open');
       const b = document.getElementById('btnPrintAnswerKey');
@@ -605,7 +640,7 @@
     const setupBtn = document.createElement('button');
     setupBtn.type = 'button';
     setupBtn.className = 'pt-pm-item';
-    setupBtn.innerHTML = '<span>⚙ Lề / tỷ lệ trang in…</span>';
+    setupBtn.innerHTML = '<span><i class="fa-solid fa-sliders" style="width:16px"></i> Lề / tỷ lệ trang in…</span>';
     setupBtn.onclick = () => {
       dd.classList.remove('open');
       const b = document.getElementById('btnPrintSetup');
@@ -625,7 +660,7 @@
       btn.id = 'ptSearchBtn';
       btn.className = 'pt-top-btn';
       btn.title = 'Tìm nhanh & Lệnh (Ctrl+K)';
-      btn.innerHTML = '<span>⌘</span><span class="pt-kbd">Ctrl+K</span>';
+      btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i><span class="pt-kbd">Ctrl+K</span>';
       btn.onclick = openPaletteModal;
       anchor.parentElement.insertBefore(btn, anchor);
     }
@@ -636,22 +671,25 @@
       wrap.className = 'pt-util-wrap';
       wrap.innerHTML = `
         <button type="button" class="pt-top-btn" id="ptUtilToggle" title="Mở menu tiện ích">
-          <span>⚙️ Tiện ích ▾</span>
+          <i class="fa-solid fa-gear"></i><span>Tiện ích</span><i class="fa-solid fa-chevron-down" style="font-size:.62rem"></i>
         </button>
         <div class="pt-util-menu" role="menu">
-          <button type="button" class="pt-util-item" id="ptUtilGrid"><span>🗂 Lưới bài &amp; thư mục (Canva)</span></button>
-          <button type="button" class="pt-util-item" id="ptUtilLint"><span>🩺 Kiểm tra lỗi đề thi</span></button>
+          <button type="button" class="pt-util-item" id="ptUtilGrid"><span><i class="fa-solid fa-table-cells-large" style="width:16px"></i> Lưới bài &amp; thư mục (Canva)</span></button>
+          <button type="button" class="pt-util-item" id="ptUtilShuffle"><span><i class="fa-solid fa-shuffle" style="width:16px"></i> Trộn nhiều mã đề (101, 102…)</span></button>
+          <button type="button" class="pt-util-item" id="ptUtilShare"><span><i class="fa-solid fa-link" style="width:16px"></i> Share link tạm (1h–6h)</span></button>
+          <button type="button" class="pt-util-item" id="ptUtilMd"><span><i class="fa-brands fa-markdown" style="width:16px"></i> Xuất Markdown (VNOJ/OJ)</span></button>
+          <button type="button" class="pt-util-item" id="ptUtilLint"><span><i class="fa-solid fa-stethoscope" style="width:16px"></i> Kiểm tra lỗi đề thi</span></button>
           <div class="pt-util-div"></div>
           <button type="button" class="pt-util-item" id="ptUtilCursor">
-            <span>🐭 Chuột Pokémon</span>
+            <span><i class="fa-solid fa-computer-mouse" style="width:16px"></i> Chuột Pokémon</span>
             <span class="pt-util-state" id="ptUtilCursorState">BẬT</span>
           </button>
           <button type="button" class="pt-util-item" id="ptUtilFx">
-            <span>✨ Hiệu ứng nền động</span>
+            <span><i class="fa-solid fa-wand-magic-sparkles" style="width:16px"></i> Hiệu ứng nền động</span>
             <span class="pt-util-state" id="ptUtilFxState">BẬT</span>
           </button>
           <div class="pt-util-div"></div>
-          <button type="button" class="pt-util-item" id="ptUtilTour"><span>❓ Hướng dẫn Tour</span></button>
+          <button type="button" class="pt-util-item" id="ptUtilTour"><span><i class="fa-regular fa-circle-question" style="width:16px"></i> Hướng dẫn Tour</span></button>
         </div>
       `;
       anchor.parentElement.insertBefore(wrap, anchor);
@@ -667,6 +705,9 @@
       });
 
       wrap.querySelector('#ptUtilGrid').onclick = () => { wrap.classList.remove('open'); openSlideOrganizer(); };
+      wrap.querySelector('#ptUtilShuffle').onclick = () => { wrap.classList.remove('open'); openVariantShuffler(); };
+      wrap.querySelector('#ptUtilShare').onclick = () => { wrap.classList.remove('open'); openShareModal(); };
+      wrap.querySelector('#ptUtilMd').onclick = () => { wrap.classList.remove('open'); openMarkdownExportModal(); };
       wrap.querySelector('#ptUtilLint').onclick = () => { wrap.classList.remove('open'); openLinterModal(); };
       wrap.querySelector('#ptUtilCursor').onclick = () => togglePokemonCursor();
       wrap.querySelector('#ptUtilFx').onclick = () => { applyLiteMode(!isLiteMode()); syncUtilStates(); };
@@ -725,8 +766,8 @@
     pop.className = 'pt-hub-pop no-print';
     pop.innerHTML = `
       <div class="pt-hub-head">
-        <span>🌐 Kết nối nhanh</span>
-        <button type="button" class="pt-close" id="ptHubReset" title="Khôi phục danh sách mặc định" style="width:auto;padding:0 6px;font-size:.68rem">↺ Mặc định</button>
+        <span><i class="fa-solid fa-globe"></i> Kết nối nhanh</span>
+        <button type="button" class="pt-close" id="ptHubReset" title="Khôi phục danh sách mặc định" style="width:auto;padding:0 6px;font-size:.68rem"><i class="fa-solid fa-rotate-left"></i> Mặc định</button>
       </div>
       <div class="pt-hub-list" id="ptHubList"></div>
       <form class="pt-hub-add" id="ptHubForm">
@@ -858,15 +899,15 @@
 
       modal.innerHTML = `
         <div class="pt-head">
-          <span>🗂 Lưới bài &amp; thư mục (kéo thả đổi thứ tự giống Canva)</span>
-          <button type="button" class="pt-close" id="ptCloseBtn" aria-label="Đóng">✕</button>
+          <span><i class="fa-solid fa-table-cells-large"></i> Lưới bài &amp; thư mục (kéo thả đổi thứ tự giống Canva)</span>
+          <button type="button" class="pt-close" id="ptCloseBtn" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
         </div>
         <div class="pt-grid-folders" id="ptGridFolders">
           ${snap.folders
             .map(
               (f) => `
             <button type="button" class="pt-gfolder ${f.fi === fi ? 'active' : ''}" draggable="true" data-fi="${f.fi}">
-              <span>📁 ${esc(f.name)}</span>
+              <span><i class="fa-regular fa-folder"></i> ${esc(f.name)}</span>
               <span style="opacity:.75;font-size:.68rem">(${f.problems.length})</span>
             </button>`,
             )
@@ -884,6 +925,20 @@
                 </div>
                 <div class="pt-slide-title">${esc(p.name)}</div>
                 <div class="pt-slide-meta">${esc(p.file || 'Chưa đặt tên file')}${p.time ? ` · ${esc(p.time)}` : ''}</div>
+                ${(() => {
+                  const ptg = window.__problemTags;
+                  if (!ptg || !p.metaTags) return '';
+                  const mt = ptg.normalize(p.metaTags);
+                  const badges = [];
+                  if (mt.difficulty) {
+                    const d = ptg.getDiffInfo(mt.difficulty);
+                    badges.push(`<span class="ptg-mini" style="--tc:${d.color}">${esc(d.label)}</span>`);
+                  }
+                  mt.tags.slice(0, 3).forEach((t) => {
+                    badges.push(`<span class="ptg-mini" style="--tc:${ptg.getTagColor(t)}">${esc(t)}</span>`);
+                  });
+                  return badges.length ? `<div class="ptg-chip-tags" style="margin:.18rem 0 .25rem">${badges.join('')}</div>` : '';
+                })()}
                 <div class="pt-slide-pv">${p.snippet ? esc(p.snippet) : '<span style="opacity:.55;font-style:italic">Chưa có nội dung mô tả…</span>'}</div>
               </div>
               <div class="pt-slide-foot">
@@ -1009,11 +1064,517 @@
     dock.appendChild(btn);
   }
 
+  // ---------- 11. Multi-Variant Exam Shuffler (101, 102, 103...) ----------
+  function shuffleArray(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = a[i];
+      a[i] = a[j];
+      a[j] = tmp;
+    }
+    return a;
+  }
+
+  function openVariantShuffler() {
+    const bridge = window.__slideOrganizerBridge;
+    if (!bridge || typeof window.__printExamVariants !== 'function') {
+      showMiniToast('Chưa sẵn sàng dữ liệu đề — thử lại sau 1 giây.');
+      return;
+    }
+    const snap = bridge.getAll();
+    const folder = snap.folders[snap.activeFolderIdx] || { name: '', problems: [] };
+    const probs = folder.problems || [];
+    if (probs.length < 2) {
+      showMiniToast('Cần ít nhất 2 bài trong thư mục đang mở để trộn mã đề.');
+      return;
+    }
+
+    const bd = ensureBackdrop();
+    const modal = bd.querySelector('#ptModal');
+    modal.classList.add('pt-grid-modal');
+
+    let variants = [];
+    let codesText = '101, 102, 103';
+    let keepFirst = false;
+    let printMode = 'plain';
+
+    function generateVariants() {
+      const rawCodes = codesText.split(/[,\s;]+/).map((s) => s.trim()).filter(Boolean);
+      const codes = rawCodes.length ? rawCodes : ['101', '102', '103'];
+      const baseIdx = probs.map((_, i) => i);
+      const used = new Set();
+      variants = codes.map((code) => {
+        let order;
+        let tries = 0;
+        do {
+          if (keepFirst && baseIdx.length > 2) {
+            order = [baseIdx[0]].concat(shuffleArray(baseIdx.slice(1)));
+          } else {
+            order = shuffleArray(baseIdx);
+          }
+          tries++;
+        } while (used.has(order.join(',')) && tries < 20);
+        used.add(order.join(','));
+        return { code, order };
+      });
+    }
+
+    function renderModal() {
+      modal.innerHTML = `
+        <div class="pt-head">
+          <span><i class="fa-solid fa-shuffle"></i> Trộn nhiều mã đề — Thư mục: ${esc(folder.name)} (${probs.length} bài)</span>
+          <button type="button" class="pt-close" id="ptCloseBtn" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div style="padding:.85rem 1rem;border-bottom:1px solid #E2E8F0;display:flex;flex-wrap:wrap;gap:.65rem;align-items:flex-end">
+          <label style="flex:1 1 200px;font-size:.74rem;font-weight:700;display:flex;flex-direction:column;gap:.25rem">
+            <span>Danh sách mã đề (ngăn cách dấu phẩy)</span>
+            <input type="text" id="ptVarCodes" class="pt-search" style="padding:.4rem .65rem;font-size:.82rem" value="${esc(codesText)}" placeholder="101, 102, 103">
+          </label>
+          <label style="font-size:.74rem;font-weight:700;display:flex;flex-direction:column;gap:.25rem">
+            <span>Kiểu in</span>
+            <select id="ptVarMode" class="pt-search" style="padding:.4rem .65rem;font-size:.8rem">
+              <option value="plain" ${printMode === 'plain' ? 'selected' : ''}>Văn bản thuần (giấy)</option>
+              <option value="color" ${printMode === 'color' ? 'selected' : ''}>Bản màu</option>
+            </select>
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:.35rem;font-size:.76rem;font-weight:700;height:34px;cursor:pointer">
+            <input type="checkbox" id="ptVarKeep1" ${keepFirst ? 'checked' : ''}>
+            <span>Giữ nguyên Bài 1</span>
+          </label>
+          <button type="button" class="pt-top-btn" id="ptVarReshuffle" style="height:34px"><i class="fa-solid fa-shuffle"></i> Xáo lại</button>
+        </div>
+        <div class="pt-list" style="padding:.8rem 1rem;gap:.55rem">
+          ${variants
+            .map(
+              (v, vi) => `
+            <div style="border:1px solid #CBD5E1;border-radius:12px;padding:.65rem .8rem;display:flex;align-items:center;justify-content:space-between;gap:.75rem;flex-wrap:wrap">
+              <div style="min-width:0;flex:1">
+                <div style="display:inline-flex;align-items:center;gap:.45rem;margin-bottom:.3rem">
+                  <span style="background:#0F172A;color:#FFFFFF;font-size:.74rem;font-weight:900;padding:2px 9px;border-radius:6px;letter-spacing:.05em">MÃ ĐỀ ${esc(v.code)}</span>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:.35rem;font-size:.75rem">
+                  ${v.order.map((pi, k) => `<span style="background:rgba(59,130,246,.12);color:#1D4ED8;padding:2px 7px;border-radius:6px;font-weight:700">Câu ${k + 1}: ${esc(probs[pi] ? probs[pi].name : `#${pi + 1}`)}</span>`).join('')}
+                </div>
+              </div>
+              <button type="button" class="pt-top-btn" data-print-one="${vi}"><i class="fa-solid fa-print"></i> In mã ${esc(v.code)}</button>
+            </div>`,
+            )
+            .join('')}
+        </div>
+        <div class="pt-foot" style="flex-wrap:wrap;gap:.5rem">
+          <button type="button" class="pt-top-btn" id="ptVarCopyMap"><i class="fa-regular fa-copy"></i> Copy bảng đối chiếu</button>
+          <div style="display:flex;gap:.45rem">
+            <button type="button" class="pt-top-btn" id="ptVarCancel">Đóng</button>
+            <button type="button" class="pt-top-btn on" id="ptVarPrintAll" style="background:#2563EB;border-color:#2563EB;color:#FFFFFF"><i class="fa-solid fa-print"></i> In tất cả ${variants.length} mã đề</button>
+          </div>
+        </div>
+      `;
+
+      const close = () => {
+        modal.classList.remove('pt-grid-modal');
+        closeModal();
+      };
+      modal.querySelector('#ptCloseBtn').onclick = close;
+      modal.querySelector('#ptVarCancel').onclick = close;
+      modal.querySelector('#ptVarCodes').oninput = (e) => { codesText = e.target.value; };
+      modal.querySelector('#ptVarMode').onchange = (e) => { printMode = e.target.value; };
+      modal.querySelector('#ptVarKeep1').onchange = (e) => {
+        keepFirst = e.target.checked;
+        generateVariants();
+        renderModal();
+      };
+      modal.querySelector('#ptVarReshuffle').onclick = () => {
+        generateVariants();
+        renderModal();
+      };
+      modal.querySelectorAll('[data-print-one]').forEach((btn) => {
+        btn.onclick = () => {
+          const v = variants[+btn.dataset.printOne];
+          close();
+          if (v) window.__printExamVariants([v], printMode);
+        };
+      });
+      modal.querySelector('#ptVarPrintAll').onclick = () => {
+        const snapshot = variants.slice();
+        const mode = printMode;
+        close();
+        window.__printExamVariants(snapshot, mode);
+      };
+      modal.querySelector('#ptVarCopyMap').onclick = async () => {
+        const lines = variants.map((v) =>
+          `MÃ ĐỀ ${v.code}: ` + v.order.map((pi, k) => `Câu ${k + 1}=${probs[pi] ? probs[pi].name : `#${pi + 1}`}`).join(' | '),
+        );
+        try {
+          await navigator.clipboard.writeText(lines.join('\n'));
+          showMiniToast('Đã copy bảng đối chiếu mã đề!');
+        } catch {
+          alert(lines.join('\n'));
+        }
+      };
+    }
+
+    bd.addEventListener('click', (e) => {
+      if (e.target === bd) modal.classList.remove('pt-grid-modal');
+    }, { once: true });
+
+    generateVariants();
+    renderModal();
+    bd.classList.add('open');
+  }
+
+  // ---------- 12. Native Web Share Link Modal (?share=<id>) ----------
+  function openShareModal() {
+    if (typeof window.__exportShareFolder !== 'function') {
+      showMiniToast('Chưa sẵn sàng dữ liệu đề — thử lại sau 1 giây.');
+      return;
+    }
+    const bd = ensureBackdrop();
+    const modal = bd.querySelector('#ptModal');
+    const apiBase = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
+
+    const curSnap = window.__exportShareFolder('current');
+    const folSnap = window.__exportShareFolder('folder');
+
+    modal.innerHTML = `
+      <div class="pt-head">
+        <span><i class="fa-solid fa-link"></i> Chia sẻ web gốc nạp sẵn đề (link tạm + QR)</span>
+        <button type="button" class="pt-close" id="ptCloseBtn" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div style="padding:.95rem 1rem;display:flex;flex-direction:column;gap:.75rem;overflow-y:auto">
+        <div style="font-size:.76rem;color:#475569;line-height:1.45;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;padding:.6rem .78rem">
+          <i class="fa-solid fa-circle-info" style="color:#2563EB"></i> Người nhận sẽ mở <b>chính web gốc này</b> với đúng bài bạn chọn (<b>nội dung, hình ảnh, trang bìa, tổng quan, câu chuyện, phông chữ, watermark, QR</b>) nạp sẵn 100%!
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
+          <label style="font-size:.74rem;font-weight:700;display:flex;flex-direction:column;gap:.2rem">
+            <span>Phạm vi chia sẻ</span>
+            <select id="ptShScope" class="pt-search" style="padding:.42rem .55rem;font-size:.8rem">
+              <option value="current" selected>Chỉ bài đang mở (${esc(curSnap.title)})</option>
+              <option value="folder">Cả thư mục: ${esc(folSnap.folderData.name)} (${folSnap.count} bài)</option>
+            </select>
+          </label>
+          <label style="font-size:.74rem;font-weight:700;display:flex;flex-direction:column;gap:.2rem">
+            <span>Thời hạn link</span>
+            <select id="ptShTtl" class="pt-search" style="padding:.42rem .55rem;font-size:.8rem">
+              <option value="60">1 giờ</option>
+              <option value="120" selected>2 giờ</option>
+              <option value="360">6 giờ</option>
+              <option value="30">30 phút</option>
+            </select>
+          </label>
+        </div>
+
+        <label style="display:inline-flex;align-items:center;gap:.45rem;font-size:.77rem;font-weight:700;cursor:pointer">
+          <input type="checkbox" id="ptShAllowEdit" checked>
+          <span>Cho phép người nhận lưu chỉnh sửa ngược lên link tạm</span>
+        </label>
+
+        <div id="ptShResult"></div>
+      </div>
+      <div class="pt-foot">
+        <span style="font-size:.7rem;color:#64748B">Link tự huỷ khi hết hạn · không bị Google index</span>
+        <button type="button" class="pt-top-btn on" id="ptShCreateBtn" style="background:#2563EB;border-color:#2563EB;color:#FFFFFF"><i class="fa-solid fa-link"></i> Tạo link chia sẻ</button>
+      </div>
+    `;
+
+    modal.querySelector('#ptCloseBtn').onclick = closeModal;
+    const resBox = modal.querySelector('#ptShResult');
+    const createBtn = modal.querySelector('#ptShCreateBtn');
+
+    createBtn.onclick = async () => {
+      createBtn.disabled = true;
+      createBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tạo link…';
+      resBox.innerHTML = '';
+      try {
+        const exported = window.__exportShareFolder(modal.querySelector('#ptShScope').value);
+        const frontendOrigin = window.location.origin + window.location.pathname;
+        const payload = {
+          title: exported.title,
+          folderData: exported.folderData,
+          frontendOrigin,
+          ttlMinutes: Number(modal.querySelector('#ptShTtl').value) || 120,
+          allowEdit: modal.querySelector('#ptShAllowEdit').checked,
+        };
+        const r = await fetch(`${apiBase}/api/share`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const rawText = await r.text();
+        let data = null;
+        try {
+          data = rawText ? JSON.parse(rawText) : null;
+        } catch {
+          data = null;
+        }
+        if (!r.ok || !data || !data.ok) {
+          if (r.status === 404 || (!data && !rawText.trim())) {
+            throw new Error(
+              `Backend chưa có API /api/share (HTTP ${r.status}). Hãy push code lên GitHub để Render cập nhật hoặc chạy server Node local.`,
+            );
+          }
+          throw new Error((data && data.error) || `Lỗi máy chủ (HTTP ${r.status})`);
+        }
+        const expTime = new Date(data.expiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=${encodeURIComponent(data.url)}`;
+        resBox.innerHTML = `
+          <div style="border:1.5px solid #86EFAC;background:#ECFDF5;color:#065F46;border-radius:12px;padding:.75rem;display:flex;gap:.85rem;align-items:center;flex-wrap:wrap">
+            <img src="${esc(qrUrl)}" alt="QR Share" width="88" height="88" style="border-radius:8px;background:#fff;border:1px solid #BBF7D0;image-rendering:pixelated">
+            <div style="flex:1;min-width:180px;display:flex;flex-direction:column;gap:.4rem">
+              <div style="font-size:.78rem;font-weight:800"><i class="fa-solid fa-circle-check"></i> Đã tạo link tạm (hết hạn lúc ${esc(expTime)})</div>
+              <input type="text" readonly value="${esc(data.url)}" class="pt-search" style="padding:.36rem .55rem;font-size:.75rem" id="ptShUrlOut">
+              <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+                <button type="button" class="pt-top-btn" id="ptShCopyBtn"><i class="fa-regular fa-copy"></i> Copy link</button>
+                <a class="pt-top-btn" href="${esc(data.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở xem</a>
+                ${data.ownerUrl ? `<a class="pt-top-btn" href="${esc(data.ownerUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;border-color:#F59E0B;color:#B45309;background:#FFFBEB"><i class="fa-solid fa-crown"></i> Mở quyền Chủ đề</a>` : ''}
+              </div>
+            </div>
+          </div>
+        `;
+        resBox.querySelector('#ptShCopyBtn').onclick = async () => {
+          try {
+            await navigator.clipboard.writeText(data.url);
+            showMiniToast('<i class="fa-regular fa-copy"></i> Đã copy link chia sẻ!');
+          } catch {
+            const inp = resBox.querySelector('#ptShUrlOut');
+            if (inp) { inp.select(); document.execCommand('copy'); }
+          }
+        };
+      } catch (err) {
+        resBox.innerHTML = `<div style="border:1px solid #FECACA;background:#FEF2F2;color:#991B1B;border-radius:10px;padding:.6rem .8rem;font-size:.76rem;font-weight:600"><i class="fa-solid fa-triangle-exclamation"></i> ${esc(err instanceof Error ? err.message : 'Không thể tạo link chia sẻ. Kiểm tra server Render đang chạy.')}</div>`;
+      } finally {
+        createBtn.disabled = false;
+        createBtn.innerHTML = '<i class="fa-solid fa-link"></i> Tạo lại link mới';
+      }
+    };
+
+    bd.classList.add('open');
+  }
+
+  // ---------- 13. Live Render Backend Status Pill on Topbar ----------
+  function mountRenderStatusPill() {
+    if (document.getElementById('ptRenderPill')) return;
+    const brandBlock = document.querySelector('header.poke-topbar .poke-title');
+    const host = brandBlock && brandBlock.parentElement && brandBlock.parentElement.parentElement;
+    if (!host) return;
+
+    const pill = document.createElement('button');
+    pill.type = 'button';
+    pill.id = 'ptRenderPill';
+    pill.className = 'pt-render-pill checking no-print';
+    pill.innerHTML =
+      '<span class="pt-render-dot"></span>' +
+      '<span class="pt-r-txt">Render: đang kiểm tra…</span>' +
+      '<span class="pt-ram-wrap" id="ptRamWrap" style="display:none">' +
+      '<span class="pt-ram-bar"><span class="pt-ram-fill" id="ptRamFill" style="width:0%"></span></span>' +
+      '<span id="ptRamTxt">--%</span>' +
+      '</span>';
+    pill.title = 'Trạng thái máy chủ Render & RAM trống — bấm để kiểm tra / đánh thức ngay';
+    host.appendChild(pill);
+
+    const apiBase = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
+    const healthUrl = `${apiBase}/api/health`;
+    let busy = false;
+
+    async function ping() {
+      if (busy) return;
+      busy = true;
+      const txtEl = pill.querySelector('.pt-r-txt');
+      const ramWrap = pill.querySelector('#ptRamWrap');
+      const ramFill = pill.querySelector('#ptRamFill');
+      const ramTxt = pill.querySelector('#ptRamTxt');
+      pill.className = 'pt-render-pill checking no-print';
+      txtEl.textContent = apiBase ? 'Render: đang ping…' : 'Server: đang ping…';
+
+      const t0 = performance.now();
+      const ctrl = new AbortController();
+      const to = setTimeout(() => ctrl.abort(), 7000);
+      try {
+        const res = await fetch(healthUrl, { cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(to);
+        const ms = Math.round(performance.now() - t0);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json().catch(() => ({}));
+        const label = apiBase ? 'Render' : 'Local';
+
+        let ramHint = '';
+        if (data && data.memory && typeof data.memory.freePct === 'number') {
+          const m = data.memory;
+          const color = m.freePct >= 40 ? '#10B981' : m.freePct >= 20 ? '#F59E0B' : '#EF4444';
+          ramWrap.style.display = 'inline-flex';
+          ramFill.style.width = `${Math.max(4, m.freePct)}%`;
+          ramFill.style.background = color;
+          ramTxt.textContent = `Trống ${m.freePct}%`;
+          ramTxt.style.color = color;
+          ramHint = ` · RAM trống ${m.freeMB}/${m.totalMB} MB (đang dùng ${m.usedMB} MB)`;
+        } else {
+          ramWrap.style.display = 'none';
+        }
+
+        if (data && data.configured === false) {
+          pill.className = 'pt-render-pill warn no-print';
+          txtEl.textContent = `${label}: thiếu key · ${ms}ms`;
+          pill.title = `${label} đang chạy (${ms}ms) nhưng chưa cấu hình GEMINI_API_KEY${ramHint}. Bấm để kiểm tra lại.`;
+        } else {
+          pill.className = 'pt-render-pill ok no-print';
+          txtEl.textContent = `${label}: Online · ${ms}ms`;
+          pill.title = `${label} hoạt động tốt (${ms}ms)${data.model ? ` · Model: ${data.model}` : ''}${ramHint}. Bấm để ping lại.`;
+        }
+      } catch (err) {
+        clearTimeout(to);
+        ramWrap.style.display = 'none';
+        const isTimeout = err && err.name === 'AbortError';
+        const label = apiBase ? 'Render' : 'Server';
+        pill.className = isTimeout ? 'pt-render-pill warn no-print' : 'pt-render-pill err no-print';
+        txtEl.textContent = isTimeout ? `${label}: đang ngủ…` : `${label}: Offline`;
+        pill.title = isTimeout
+          ? `${label} phản hồi chậm (có thể đang thức dậy). Bấm để thử lại.`
+          : `Không kết nối được ${label}. Bấm để kiểm tra lại.`;
+      } finally {
+        busy = false;
+      }
+    }
+
+    pill.onclick = () => ping();
+    ping();
+    setInterval(() => {
+      if (document.visibilityState === 'visible') ping();
+    }, 45_000);
+  }
+
+  // ---------- 14. Clean OJ Markdown Exporter (VNOJ / DMOJ / Codeforces) ----------
+  function cleanMdText(raw) {
+    return String(raw || '')
+      .replace(/\[\/?(?:ul|ol|align[^\]]*)\]/gi, '')
+      .replace(/\r\n/g, '\n')
+      .trim();
+  }
+
+  function buildProblemMarkdown() {
+    const st = getBridgeState() || {};
+    const val = (id) => {
+      const el = document.getElementById(id);
+      return el ? String(el.value || '').trim() : '';
+    };
+    const meta = st.meta || {};
+    const body = st.body || {};
+    const title = meta['f-title'] || val('f-title') || 'Bài toán';
+    const code = meta['f-code'] || val('f-code') || '';
+    const file = meta['f-file'] || val('f-file') || '';
+    const time = meta['f-time'] || val('f-time') || '';
+    const mem = meta['f-mem'] || val('f-mem') || '';
+
+    const out = [];
+    out.push(`# ${title}${code ? ` (${code})` : ''}`);
+    const limits = [];
+    if (time) limits.push(`**Giới hạn thời gian:** ${time}`);
+    if (mem) limits.push(`**Giới hạn bộ nhớ:** ${mem}`);
+    if (file) limits.push(`**Tệp dữ liệu:** \`${file}\``);
+    if (limits.length) out.push(limits.join(' · '));
+    if (window.__problemTags && st.metaTags) {
+      const mt = window.__problemTags.normalize(st.metaTags);
+      const tLine = [];
+      if (mt.difficulty) tLine.push(`**Độ khó:** ${window.__problemTags.getDiffInfo(mt.difficulty).label}`);
+      if (mt.tags.length) tLine.push(`**Tags:** ${mt.tags.map((t) => `\`${t}\``).join(', ')}`);
+      if (mt.algo) tLine.push(`**Thuật toán:** ${mt.algo}`);
+      if (tLine.length) out.push(tLine.join(' · '));
+    }
+
+    const addSec = (h, content) => {
+      const c = cleanMdText(content);
+      if (c) out.push(`## ${h}\n\n${c}`);
+    };
+    addSec('Mô tả', body['f-desc'] || val('f-desc'));
+    addSec('Yêu cầu', body['f-requirement'] || val('f-requirement'));
+    addSec('Dữ liệu vào (Input)', body['f-input-req'] || val('f-input-req'));
+    addSec('Dữ liệu ra (Output)', body['f-output-req'] || val('f-output-req'));
+    addSec('Ràng buộc chung', body['f-gcons'] || val('f-gcons'));
+
+    const subs = Array.isArray(st.sub) ? st.sub : [];
+    if (subs.length) {
+      out.push(
+        `## Ràng buộc & Subtask\n\n` +
+        subs.map((s, i) => `- **Subtask ${i + 1}${s.desc ? ` (${cleanMdText(s.desc)})` : ''}:** ${cleanMdText(s.cond)}`).join('\n'),
+      );
+    }
+
+    const ios = (Array.isArray(st.io) ? st.io : []).filter((t) => cleanMdText(t.input) || cleanMdText(t.output));
+    if (ios.length) {
+      const sampleBlocks = ios.map((t, i) => {
+        const parts = [
+          `### Ví dụ ${i + 1}`,
+          `**Input**\n\`\`\`\n${String(t.input || '').trim()}\n\`\`\``,
+          `**Output**\n\`\`\`\n${String(t.output || '').trim()}\n\`\`\``,
+        ];
+        if (cleanMdText(t.explain)) parts.push(`**Giải thích:** ${cleanMdText(t.explain)}`);
+        return parts.join('\n\n');
+      });
+      out.push(`## Ví dụ mẫu\n\n${sampleBlocks.join('\n\n')}`);
+    }
+
+    addSec('Ghi chú', (st.note && st.note['f-note']) || val('f-note'));
+    return {
+      slug: normVi(code || title).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'de-bai',
+      markdown: out.join('\n\n') + '\n',
+    };
+  }
+
+  function openMarkdownExportModal() {
+    const bd = ensureBackdrop();
+    const modal = bd.querySelector('#ptModal');
+    const built = buildProblemMarkdown();
+
+    modal.innerHTML = `
+      <div class="pt-head">
+        <span><i class="fa-brands fa-markdown"></i> Xuất Markdown chuẩn OJ (VNOJ / DMOJ / Codeforces)</span>
+        <button type="button" class="pt-close" id="ptCloseBtn" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div style="padding:.85rem 1rem;display:flex;flex-direction:column;gap:.55rem;flex:1;min-height:0">
+        <div style="font-size:.75rem;color:#64748B">Giữ nguyên công thức LaTeX <code>$...$</code>, Subtask và khối code Input/Output mẫu — sẵn sàng dán lên VNOJ / DMOJ / GitHub / Notion.</div>
+        <textarea id="ptMdOut" class="pt-search" readonly rows="15" style="font-family:var(--font-mono,'JetBrains Mono',monospace);font-size:.76rem;line-height:1.5;resize:vertical;flex:1"></textarea>
+      </div>
+      <div class="pt-foot">
+        <span style="font-size:.7rem;color:#64748B">${built.markdown.length} ký tự</span>
+        <div style="display:flex;gap:.45rem">
+          <button type="button" class="pt-top-btn" id="ptMdDl"><i class="fa-solid fa-download"></i> Tải .md</button>
+          <button type="button" class="pt-top-btn on" id="ptMdCopy" style="background:#2563EB;border-color:#2563EB;color:#FFFFFF"><i class="fa-regular fa-copy"></i> Copy Markdown</button>
+        </div>
+      </div>
+    `;
+
+    const ta = modal.querySelector('#ptMdOut');
+    ta.value = built.markdown;
+    modal.querySelector('#ptCloseBtn').onclick = closeModal;
+    modal.querySelector('#ptMdCopy').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(ta.value);
+        showMiniToast('<i class="fa-regular fa-copy"></i> Đã copy Markdown chuẩn OJ!');
+      } catch {
+        ta.select();
+        document.execCommand('copy');
+      }
+    };
+    modal.querySelector('#ptMdDl').onclick = () => {
+      const blob = new Blob([ta.value], { type: 'text/markdown;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${built.slug}.md`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+
+    bd.classList.add('open');
+  }
+
   function boot() {
     applyLiteMode(isLiteMode());
     mountTopbarButtons();
     mountQuickHub();
     mountLeftNavGridBtn();
+    mountRenderStatusPill();
     setTimeout(mountTopbarButtons, 350);
     setTimeout(mountLeftNavGridBtn, 450);
     setTimeout(mountIntoPrintDropdown, 600);

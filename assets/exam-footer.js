@@ -15,6 +15,10 @@
     endText: 'HẾT',
     showEndNote: true,
     endNote: DEFAULT_NOTE,
+    showQr: false,
+    qrUrl: 'https://dragonitelibrary.vercel.app/',
+    qrLabel: 'Quét để nộp bài / xem lời giải',
+    qrSize: 76,
   };
 
   function getCfg() {
@@ -51,15 +55,30 @@
     return `${d}/${m}/${y}`;
   }
 
+  function buildQrImgUrl(raw) {
+    const clean = String(raw || '').trim();
+    if (!clean) return '';
+    return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=4&data=${encodeURIComponent(clean)}`;
+  }
+
   function buildEndBlockHTML(cfg) {
-    if (!cfg.showEndMark && !cfg.showEndNote) return '';
+    const hasQr = Boolean(cfg.showQr && String(cfg.qrUrl || '').trim());
+    if (!cfg.showEndMark && !cfg.showEndNote && !hasQr) return '';
     const word = (cfg.endText || 'HẾT').trim() || 'HẾT';
     const note = (cfg.endNote || '').trim();
+    const sz = Math.min(120, Math.max(52, Number(cfg.qrSize) || 76));
+    const qrHtml = hasQr
+      ? `<div class="ef-qr-wrap" style="--ef-qr-sz:${sz}px">` +
+        `<img class="ef-qr-img" src="${esc(buildQrImgUrl(cfg.qrUrl))}" alt="QR nộp bài / lời giải" width="${sz}" height="${sz}">` +
+        `${(cfg.qrLabel || '').trim() ? `<span class="ef-qr-lbl">${esc(cfg.qrLabel.trim())}</span>` : ''}` +
+        `</div>`
+      : '';
     return (
       (cfg.showEndMark
         ? `<div class="ef-end-line"><span class="ef-end-word">${esc(word)}</span></div>`
         : '') +
-      (cfg.showEndNote && note ? `<div class="ef-end-note">${esc(note)}</div>` : '')
+      (cfg.showEndNote && note ? `<div class="ef-end-note">${esc(note)}</div>` : '') +
+      (qrHtml ? `<div>${qrHtml}</div>` : '')
     );
   }
 
@@ -107,12 +126,21 @@
 
     const allBox = document.getElementById('printAllContainer');
     if (allBox && allBox.children.length) {
-      const plainDoc = allBox.querySelector('.plain-doc .pl-zoom') || allBox.querySelector('.plain-doc');
-      const sheets = allBox.querySelectorAll('.print-sheet');
-      const target = plainDoc || (sheets.length ? sheets[sheets.length - 1] : allBox);
-      const stale = allBox.querySelector('#efEndAll');
-      if (stale && stale.parentNode !== target) stale.remove();
-      syncEndBlockInto(target, 'efEndAll');
+      if (allBox.dataset.efManual === '1') {
+        const stale = allBox.querySelector('#efEndAll');
+        if (stale) stale.remove();
+      } else {
+        // Strip any cloned #efEndSingle / extra .ef-end-block carried over from #printSheet clones
+        allBox.querySelectorAll('.ef-end-block').forEach((node) => {
+          if (node.id !== 'efEndAll') node.remove();
+        });
+        const plainDoc = allBox.querySelector('.plain-doc .pl-zoom') || allBox.querySelector('.plain-doc');
+        const sheets = allBox.querySelectorAll('.print-sheet');
+        const target = plainDoc || (sheets.length ? sheets[sheets.length - 1] : allBox);
+        const stale = allBox.querySelector('#efEndAll');
+        if (stale && stale.parentNode !== target) stale.remove();
+        syncEndBlockInto(target, 'efEndAll');
+      }
     }
 
     const sample = document.getElementById('efSamplePreview');
@@ -158,7 +186,7 @@
       tools.className = 'ef-inline-tools no-print';
       tools.innerHTML =
         '<label class="ef-date-native" title="Chọn ngày từ lịch">' +
-        '<span>📅</span>' +
+        '<i class="fa-regular fa-calendar" aria-hidden="true"></i>' +
         '<input type="date" id="efDatePicker" aria-label="Chọn ngày thi">' +
         '</label>' +
         '<button type="button" class="ef-mini-btn" id="efTodayBtn" title="Điền ngày hôm nay">Hôm nay</button>';
@@ -245,7 +273,32 @@
         <div id="efNoteWrap" style="${cfg.showEndNote ? '' : 'opacity:.45;pointer-events:none;'}transition:opacity .15s">
           <textarea id="efEndNote" class="ef-note-ta" rows="2" placeholder="${esc(DEFAULT_NOTE)}">${esc(cfg.endNote)}</textarea>
           <div class="ef-inline-tools">
-            <button type="button" class="ef-mini-btn" id="efResetNoteBtn">↺ Khôi phục mặc định</button>
+            <button type="button" class="ef-mini-btn" id="efResetNoteBtn"><i class="fa-solid fa-rotate-left"></i> Khôi phục mặc định</button>
+          </div>
+        </div>
+        <div style="border-top:1px dashed #CBD5E1;margin:.2rem 0"></div>
+        <label class="v2-switch">
+          <span>Hiện mã QR nộp bài / lời giải cuối đề</span>
+          <input type="checkbox" id="efShowQr" ${cfg.showQr ? 'checked' : ''}>
+        </label>
+        <div id="efQrWrap" style="display:flex;flex-direction:column;gap:.45rem;${cfg.showQr ? '' : 'opacity:.45;pointer-events:none;'}transition:opacity .15s">
+          <label class="v2-f">
+            <span>Link đích (VNOJ, Dragonite Library, lời giải…)</span>
+            <input type="url" id="efQrUrl" value="${esc(cfg.qrUrl)}" placeholder="https://dragonitelibrary.vercel.app/">
+          </label>
+          <div style="display:grid;grid-template-columns:1fr 96px;gap:.45rem">
+            <label class="v2-f">
+              <span>Nhãn dưới mã QR</span>
+              <input type="text" id="efQrLabel" value="${esc(cfg.qrLabel)}" placeholder="Quét để nộp bài / xem lời giải">
+            </label>
+            <label class="v2-f">
+              <span>Cỡ QR</span>
+              <select id="efQrSize" style="height:34px;border:1px solid #CBD5E1;border-radius:8px;padding:0 .4rem">
+                <option value="64" ${Number(cfg.qrSize) === 64 ? 'selected' : ''}>Nhỏ (64px)</option>
+                <option value="76" ${!cfg.qrSize || Number(cfg.qrSize) === 76 ? 'selected' : ''}>Vừa (76px)</option>
+                <option value="96" ${Number(cfg.qrSize) === 96 ? 'selected' : ''}>Lớn (96px)</option>
+              </select>
+            </label>
           </div>
         </div>
         <div class="ef-preview-sample" id="efSamplePreview"></div>
@@ -260,6 +313,11 @@
     const noteWrap = card.querySelector('#efNoteWrap');
     const noteTa = card.querySelector('#efEndNote');
     const resetBtn = card.querySelector('#efResetNoteBtn');
+    const qrChk = card.querySelector('#efShowQr');
+    const qrWrap = card.querySelector('#efQrWrap');
+    const qrUrlInp = card.querySelector('#efQrUrl');
+    const qrLblInp = card.querySelector('#efQrLabel');
+    const qrSizeSel = card.querySelector('#efQrSize');
     const sample = card.querySelector('#efSamplePreview');
 
     function updatePreview() {
@@ -297,6 +355,24 @@
       textInp.value = 'HẾT';
       noteWrap.style.opacity = '';
       noteWrap.style.pointerEvents = '';
+      updatePreview();
+    });
+    qrChk.addEventListener('change', () => {
+      saveCfg({ showQr: qrChk.checked });
+      qrWrap.style.opacity = qrChk.checked ? '' : '.45';
+      qrWrap.style.pointerEvents = qrChk.checked ? '' : 'none';
+      updatePreview();
+    });
+    qrUrlInp.addEventListener('input', () => {
+      saveCfg({ qrUrl: qrUrlInp.value });
+      updatePreview();
+    });
+    qrLblInp.addEventListener('input', () => {
+      saveCfg({ qrLabel: qrLblInp.value });
+      updatePreview();
+    });
+    qrSizeSel.addEventListener('change', () => {
+      saveCfg({ qrSize: Number(qrSizeSel.value) || 76 });
       updatePreview();
     });
 
@@ -341,6 +417,10 @@
     window.addEventListener('beforeprint', () => {
       applyAutoPageIfEnabled();
       syncAllEndBlocks();
+    });
+    window.addEventListener('afterprint', () => {
+      const allBox = document.getElementById('printAllContainer');
+      if (allBox) delete allBox.dataset.efManual;
     });
   }
 

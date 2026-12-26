@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script>try{var _t=localStorage.getItem('printpdf_ui_theme_v1');if(!_t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)_t='dark';document.documentElement.dataset.theme=_t==='dark'?'dark':'light';}catch(e){}</script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
 <link rel="stylesheet" href="assets/guide-theme.css">
 <style>
 :root{
@@ -147,7 +148,9 @@ footer .ball{width:26px;height:26px;border-width:2.5px;vertical-align:middle;mar
 <div class="wrap">
 <nav class="toc" id="toc">
   <div class="t">Pokédex mục lục</div>
-  <a href="#giao-dien" style="--d:#EF4444"><i></i>Giao diện</a>
+  <a href="#tour-preview" style="--d:#EF4444"><i></i>Tour minh họa v3</a>
+  <a href="#tag-thuat-toan" style="--d:#0EA5E9"><i></i>Tag &amp; Thuật toán</a>
+  <a href="#giao-dien" style="--d:#F97316"><i></i>Giao diện</a>
   <a href="#thu-muc-bai" style="--d:#10B981"><i></i>Thư mục và bài</a>
   <a href="#soan-bai" style="--d:#F97316"><i></i>Soạn nội dung bài</a>
   <a href="#dinh-dang" style="--d:#EC4899"><i></i>Định dạng văn bản</a>
@@ -164,6 +167,97 @@ footer .ball{width:26px;height:26px;border-width:2.5px;vertical-align:middle;mar
 </nav>
 
 <main>
+<section id="tour-preview" style="--c:#EF4444">
+  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
+  <h2>Chuyến tham quan tương tác (Spotlight Tour v3)</h2>
+  <p>Xem trước 4 chặng chính của <b>Tour hướng dẫn 18 bước v3</b> ngay bên dưới — hoặc bấm nút để hệ thống tự nạp đề mẫu kèm <b>Tag thuật toán</b> và dẫn bạn từng bước trực tiếp trên màn hình chính!</p>
+  <div class="tour-grid">
+    <div class="tour-card" style="--tc:#EF4444">
+      <div class="tour-shot">
+        <div class="tour-shot-bar"><span class="tour-shot-dot" style="background:#EF4444"></span><span class="tour-shot-dot" style="background:#F59E0B"></span><span class="tour-shot-dot" style="background:#10B981"></span></div>
+        <div class="tour-shot-ui">
+          <div class="tour-ui-box lit"><span class="tour-ui-line acc"></span><span class="tour-ui-line"></span><span class="tour-ui-line acc" style="width:65%"></span><span class="tour-ui-line"></span></div>
+          <div class="tour-ui-box"><span class="tour-ui-line" style="width:70%"></span><span class="tour-ui-line"></span><span class="tour-ui-line" style="width:45%"></span></div>
+          <div class="tour-ui-box"><span class="tour-ui-line" style="width:80%"></span><span class="tour-ui-line"></span><span class="tour-ui-line"></span></div>
+        </div>
+        <span class="tour-step-tag">Bước 1–4</span>
+        <img class="tour-poke-pin" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png" alt="Bulbasaur" loading="lazy">
+      </div>
+      <div class="tour-card-body">
+        <h4>Cấu trúc đề &amp; Lưới bài Canva</h4>
+        <p>Tự nạp thư mục <b>Đề Mẫu Hướng Dẫn</b>, hướng dẫn tạo/kéo thả thư mục, bài thi và mở <b>Lưới bài kiểu Canva</b>.</p>
+      </div>
+    </div>
+
+    <div class="tour-card" style="--tc:#6366F1">
+      <div class="tour-shot">
+        <div class="tour-shot-bar"><span class="tour-shot-dot" style="background:#EF4444"></span><span class="tour-shot-dot" style="background:#F59E0B"></span><span class="tour-shot-dot" style="background:#10B981"></span></div>
+        <div class="tour-shot-ui" style="grid-template-columns:1fr 1fr">
+          <div class="tour-ui-box lit"><span class="tour-ui-line acc" style="width:55%"></span><span class="tour-ui-line"></span><span class="tour-ui-line"></span><span class="tour-ui-line acc" style="width:80%"></span></div>
+          <div class="tour-ui-box lit"><span class="tour-ui-line acc" style="width:68%"></span><span class="tour-ui-line"></span><span class="tour-ui-line" style="width:50%"></span><span class="tour-ui-line"></span></div>
+        </div>
+        <span class="tour-step-tag">Bước 5–8</span>
+        <img class="tour-poke-pin" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/479.png" alt="Rotom" loading="lazy">
+      </div>
+      <div class="tour-card-body">
+        <h4>AI Studio Split-View &amp; KaTeX</h4>
+        <p>Mở khung AI phóng to ở giữa, trượt sang trái xem <b>bảng Chi tiết bài</b> có render công thức toán KaTeX bên phải.</p>
+      </div>
+    </div>
+
+    <div class="tour-card" style="--tc:#F59E0B">
+      <div class="tour-shot">
+        <div class="tour-shot-bar"><span class="tour-shot-dot" style="background:#EF4444"></span><span class="tour-shot-dot" style="background:#F59E0B"></span><span class="tour-shot-dot" style="background:#10B981"></span></div>
+        <div class="tour-shot-ui" style="grid-template-columns:1fr 1fr">
+          <div class="tour-ui-box"><span class="tour-ui-line" style="width:60%"></span><span class="tour-ui-line"></span><span class="tour-ui-line" style="width:45%"></span></div>
+          <div class="tour-ui-box lit"><span class="tour-ui-line acc" style="width:72%"></span><span class="tour-ui-line"></span><span class="tour-ui-line acc" style="width:52%"></span></div>
+        </div>
+        <span class="tour-step-tag">Bước 9–12</span>
+        <img class="tour-poke-pin" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="Pikachu" loading="lazy">
+      </div>
+      <div class="tour-card-body">
+        <h4>Sinh Test PokéLab &amp; Kiểm lỗi</h4>
+        <p>Chạy sinh test Python + Linux <code>g++</code> kèm màn hình Pokémon Loading, dùng <b>Ctrl+K</b> và <b>Exam Linter</b> quét lỗi trước khi in.</p>
+      </div>
+    </div>
+
+    <div class="tour-card" style="--tc:#10B981">
+      <div class="tour-shot">
+        <div class="tour-shot-bar"><span class="tour-shot-dot" style="background:#EF4444"></span><span class="tour-shot-dot" style="background:#F59E0B"></span><span class="tour-shot-dot" style="background:#10B981"></span></div>
+        <div class="tour-shot-ui" style="grid-template-columns:54px 1fr 1.2fr">
+          <div class="tour-ui-box"><span class="tour-ui-line"></span><span class="tour-ui-line"></span></div>
+          <div class="tour-ui-box"><span class="tour-ui-line" style="width:65%"></span><span class="tour-ui-line"></span></div>
+          <div class="tour-ui-box lit"><span class="tour-ui-line acc" style="width:75%"></span><span class="tour-ui-line"></span><span class="tour-ui-line"></span><span class="tour-ui-line acc" style="width:45%"></span></div>
+        </div>
+        <span class="tour-step-tag">Bước 13–16</span>
+        <img class="tour-poke-pin" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/149.png" alt="Dragonite" loading="lazy">
+      </div>
+      <div class="tour-card-body">
+        <h4>Xem nhiều bài &amp; Xuất PDF chuẩn</h4>
+        <p>Xem trước nhiều bài cả <b>Bản màu</b> lẫn <b>Văn bản thuần</b>, bật <b>Computer Modern</b>, dòng <code>— HẾT —</code> và in gộp.</p>
+      </div>
+    </div>
+  </div>
+  <div class="tour-cta-bar">
+    <span style="font-size:.86rem;font-weight:700">Sẵn sàng trải nghiệm trực tiếp trên trình soạn đề?</span>
+    <a class="hero-tour-cta" href="index.html?tour=1"><i class="fa-solid fa-bullseye"></i> Chạy Tour v3 (18 bước) ngay <i class="fa-solid fa-arrow-right"></i></a>
+  </div>
+</section>
+
+<section id="tag-thuat-toan" style="--c:#0EA5E9">
+  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/376.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
+  <h2>Tag, Độ khó &amp; Thuật toán bài toán</h2>
+  <p>Mỗi bài toán giờ có thể gắn đầy đủ <b>Độ khó</b> (<i>Dễ, Trung bình, Khó, Rất khó, HSG Tỉnh, HSG QG</i>), <b>24 tag dạng bài mẫu</b> (<code>DP</code>, <code>Greedy</code>, <code>Graph</code>, <code>Two Pointers</code>, <code>Segment Tree</code>…) hoặc tag tự nhập, và dòng <b>Thuật toán / Ý tưởng ngắn</b>.</p>
+  <div class="tw"><table>
+    <tr><th>Vị trí hiển thị</th><th>Tính năng</th></tr>
+    <tr><td>Tab Meta</td><td>Thẻ <b>Tag, Độ khó &amp; Thuật toán</b> cho phép chọn độ khó, thêm/xoá tag nhanh và ghi chú thuật toán.</td></tr>
+    <tr><td>Sidebar &amp; Lưới Canva</td><td>Hiện huy hiệu mini màu theo dạng bài + <b>thanh lọc nhanh</b> ngay phía trên danh sách bài.</td></tr>
+    <tr><td>Xem trước &amp; In PDF</td><td>Mặc định <b>ẩn trên đề thi</b> để không lộ đáp án, tự hiện ở <b>Lời giải</b> — có công tắc bật/tắt riêng cho <i>Bản đề màu</i>, <i>Thuần VB</i> và <i>Lời giải</i>.</td></tr>
+    <tr><td>Lưu trữ &amp; Chia sẻ</td><td>Tự lưu vào trình duyệt, giữ nguyên khi <b>Xuất JSON</b>, <b>Xuất Markdown</b> và <b>Share link tạm</b>.</td></tr>
+  </table></div>
+  <div class="tip ok">Dùng <b>Tour v3</b> để thử ngay nút bật/tắt hiển thị Tag trực tiếp trên tờ đề mẫu A4!</div>
+</section>
+
 <section id="giao-dien" style="--c:#EF4444">
   <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
   <h2>Giao diện chính</h2>
@@ -349,7 +443,7 @@ có 3 subtask (30/30/40 điểm), 2 test mẫu có giải thích, thêm bảng c
 <section id="sinh-test" style="--c:#F59E0B">
   <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
   <h2>Phòng Sinh Test (PokéLab)</h2>
-  <p>Bấm nút <b>⚡ Sinh test</b> trên thanh trên cùng để mở công cụ sinh bộ test bằng <b>Python3 + Linux g++</b> chạy trực tiếp trên máy chủ Render.</p>
+  <p>Bấm nút <b><i class="fa-solid fa-bolt"></i> Sinh test</b> trên thanh trên cùng để mở công cụ sinh bộ test bằng <b>Python3 + Linux g++</b> chạy trực tiếp trên máy chủ Render.</p>
   <ul>
     <li><b>Màn hình Pokémon Loading:</b> khi server Render đang ngủ, trang loading 14 Pokémon bay quanh sẽ hiện tức thì (ẩn hoàn toàn màn hình chờ của Render) và tự chuyển thẳng vào PokéLab ngay khi server thức dậy.</li>
     <li><b>Truyền nhanh thông tin bài:</b> tự gắn <code>?code=...&amp;file=...</code> của bài đang mở; hoặc dùng nút <b>Copy thông số Sinh Test</b> trong hộp Kiểm lỗi / <kbd>Ctrl</kbd><kbd>K</kbd>.</li>
@@ -373,12 +467,17 @@ có 3 subtask (30/30/40 điểm), 2 test mẫu có giải thích, thêm bảng c
   <h2>Tiện ích, Kiểm lỗi &amp; Nút đa nhiệm</h2>
   <div class="tw"><table>
     <tr><th>Tính năng</th><th>Cách mở &amp; công dụng</th></tr>
-    <tr><td>⌘ Tìm nhanh &amp; Lệnh</td><td>Nhấn <kbd>Ctrl</kbd><kbd>K</kbd> để tìm bài tiếng Việt <b>không dấu</b>, nhảy nhanh tới mọi lệnh (Kiểm lỗi, Lưới Canva, Undo/Redo, AI Studio, Sinh Test, Sao lưu JSON...).</td></tr>
-    <tr><td>🩺 Kiểm lỗi đề thi (Exam Linter)</td><td>Trong <b>⚙️ Tiện ích ▾</b>: tự phát hiện thiếu tiêu đề/mã/file/TL/ML, <b>dấu <code>$</code> LaTeX bị lẻ</b>, tổng <code>%</code> subtask ≠ 100%, test mẫu thiếu Input/Output. Bấm vào dòng lỗi để nhảy thẳng tới ô cần sửa.</td></tr>
+    <tr><td><i class="fa-solid fa-magnifying-glass"></i> Tìm nhanh &amp; Lệnh</td><td>Nhấn <kbd>Ctrl</kbd><kbd>K</kbd> để tìm bài tiếng Việt <b>không dấu</b>, nhảy nhanh tới mọi lệnh (Kiểm lỗi, Lưới Canva, Undo/Redo, AI Studio, Sinh Test, Sao lưu JSON...).</td></tr>
+    <tr><td><i class="fa-solid fa-stethoscope"></i> Kiểm lỗi đề thi (Exam Linter)</td><td>Trong <b><i class="fa-solid fa-gear"></i> Tiện ích</b>: tự phát hiện thiếu tiêu đề/mã/file/TL/ML, <b>dấu <code>$</code> LaTeX bị lẻ</b>, tổng <code>%</code> subtask ≠ 100%, test mẫu thiếu Input/Output. Bấm vào dòng lỗi để nhảy thẳng tới ô cần sửa.</td></tr>
     <tr><td>Undo / Redo cấp đề thi</td><td>Nhấn <kbd>Ctrl</kbd><kbd>Z</kbd> / <kbd>Ctrl</kbd><kbd>Y</kbd> (khi không gõ trong ô nhập) để hoàn tác/làm lại tối đa 25 trạng thái bài đang mở.</td></tr>
-    <tr><td>🐭 Chuột Pokémon</td><td>Công tắc <b>BẬT / TẮT</b> độc lập ngay trong <b>⚙️ Tiện ích ▾</b> (dùng chuột Pokémon ngẫu nhiên kèm vệt lấp lánh hoặc trở về chuột hệ thống).</td></tr>
-    <tr><td>✨ Hiệu ứng nền động (Chế độ nhẹ)</td><td>Bật/tắt nhanh nền động &amp; animation trong <b>⚙️ Tiện ích ▾</b> — cực hữu ích cho máy yếu hoặc khi trình chiếu trên máy chiếu lớp học.</td></tr>
-    <tr><td>🌐 Nút đa nhiệm (trên nút AI)</td><td>Nút tròn xanh ngay phía trên nút Pokéball AI giúp mở nhanh các web hữu ích (<b>Yuantiji</b>, <b>Dragonite Library</b>, Codeforces, CSES, VNOJ...). Tự động lấy <b>favicon thật</b> của mỗi web và cho phép thêm/xoá liên kết riêng.</td></tr>
+    <tr><td><i class="fa-solid fa-computer-mouse"></i> Chuột Pokémon</td><td>Công tắc <b>BẬT / TẮT</b> độc lập ngay trong <b><i class="fa-solid fa-gear"></i> Tiện ích</b> (dùng chuột Pokémon ngẫu nhiên kèm vệt lấp lánh hoặc trở về chuột hệ thống).</td></tr>
+    <tr><td><i class="fa-solid fa-wand-magic-sparkles"></i> Hiệu ứng nền động (Chế độ nhẹ)</td><td>Bật/tắt nhanh nền động &amp; animation trong <b><i class="fa-solid fa-gear"></i> Tiện ích</b> — cực hữu ích cho máy yếu hoặc khi trình chiếu trên máy chiếu lớp học.</td></tr>
+    <tr><td><i class="fa-solid fa-globe"></i> Nút đa nhiệm (trên nút AI)</td><td>Nút tròn xanh ngay phía trên nút Pokéball AI giúp mở nhanh các web hữu ích (<b>Yuantiji</b>, <b>Dragonite Library</b>, Codeforces, CSES, VNOJ...). Tự động lấy <b>favicon thật</b> của mỗi web và cho phép thêm/xoá liên kết riêng.</td></tr>
+    <tr><td><i class="fa-solid fa-link"></i> Share đề online (web gốc nạp sẵn)</td><td>Tạo link tạm (30p / 1h / 2h / 6h) kèm mã QR mở thẳng <b>chính web gốc</b> đã nạp sẵn toàn bộ đề, ảnh, font, bìa, tổng quan, câu chuyện, watermark &amp; QR. Có <b>Link Chủ đề (FULL quyền)</b> và nút <b>Lưu lên link</b>.</td></tr>
+    <tr><td><i class="fa-solid fa-shuffle"></i> Trộn nhiều mã đề (101, 102, 103…)</td><td>Tự xáo thứ tự bài (tùy chọn giữ nguyên Bài 1), xem trước &amp; copy bảng đối chiếu, in hàng loạt hoặc xuất riêng từng mã đề kèm nhãn <code>MÃ ĐỀ XXX</code>.</td></tr>
+    <tr><td><i class="fa-brands fa-markdown"></i> Xuất Markdown chuẩn OJ</td><td>Chuyển nhanh bài đang mở sang Markdown sạch (giữ nguyên LaTeX <code>$...$</code>, Subtask, Test mẫu) để dán thẳng lên VNOJ / DMOJ / Codeforces / GitHub hoặc tải file <code>.md</code>.</td></tr>
+    <tr><td><i class="fa-solid fa-server"></i> Trạng thái Render &amp; % RAM trống</td><td>Huy hiệu ngay cạnh logo trên topbar hiển thị trạng thái Online/Offline, độ trễ <code>ms</code> và <b>thanh màu % RAM trống</b> trên server. Bấm vào để ping / đánh thức Render ngay.</td></tr>
+    <tr><td><i class="fa-solid fa-sliders"></i> Trung tâm Cài đặt &amp; Sci-Fi Studio</td><td>Phân 6 danh mục có nhãn rõ ràng, 4 chip telemetry sống, tìm nhanh bằng phím <code>/</code>, thu gọn từng thẻ (accordion), <b>Preset 1 chạm</b> (<i>Chuẩn thi HSG / Tiết kiệm giấy / CLB Pokédex</i>) và banner kiểm tra <code>$</code> lẻ ngay trên tab <b>Nội dung</b>.</td></tr>
   </table></div>
 </section>
 
@@ -736,7 +835,72 @@ Với $k = n$, đáp án là tổng cả dãy.
     es.forEach(function(e){if(e.isIntersecting)mark(e.target.id)})
   },{rootMargin:'-15% 0px -70% 0px'});
   secs.forEach(function(s){if(s)io.observe(s)});
-  mark('giao-dien');
+  mark('tour-preview');
+})();
+(function(){
+  // Reading progress bar + back-to-top Pokéball + floating Pokémon sprites + scroll reveal
+  var bar = document.createElement('div');
+  bar.className = 'g-progress';
+  document.body.appendChild(bar);
+
+  var toTop = document.createElement('button');
+  toTop.type = 'button';
+  toTop.className = 'g-totop';
+  toTop.title = 'Lên đầu trang';
+  toTop.setAttribute('aria-label', 'Lên đầu trang');
+  toTop.textContent = '↑';
+  toTop.onclick = function(){ window.scrollTo({ top: 0, behavior: 'smooth' }); };
+  document.body.appendChild(toTop);
+
+  var bgWrap = document.createElement('div');
+  bgWrap.className = 'g-bg-sprites';
+  bgWrap.setAttribute('aria-hidden', 'true');
+  var picks = [
+    { id: 149, l: 2, t: 18, d: 6.5 },
+    { id: 25, l: 92, t: 28, d: 5.8 },
+    { id: 151, l: 4, t: 54, d: 7.2 },
+    { id: 94, l: 91, t: 64, d: 6.9 },
+    { id: 133, l: 3, t: 84, d: 6.1 },
+    { id: 448, l: 93, t: 86, d: 7.4 },
+  ];
+  picks.forEach(function(p, i){
+    var img = document.createElement('img');
+    img.className = 'g-bg-sp';
+    img.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/' + p.id + '.png';
+    img.alt = '';
+    img.loading = 'lazy';
+    img.style.left = p.l + '%';
+    img.style.top = p.t + '%';
+    img.style.setProperty('--dur', p.d + 's');
+    img.style.setProperty('--delay', (-i * 0.9) + 's');
+    bgWrap.appendChild(img);
+  });
+  document.body.insertBefore(bgWrap, document.body.firstChild);
+
+  function onScroll(){
+    var st = window.scrollY || document.documentElement.scrollTop || 0;
+    var sh = (document.documentElement.scrollHeight - window.innerHeight) || 1;
+    bar.style.width = Math.min(100, Math.max(0, (st / sh) * 100)).toFixed(1) + '%';
+    toTop.classList.toggle('show', st > 320);
+  }
+  window.addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
+  if ('IntersectionObserver' in window) {
+    var secs = [].slice.call(document.querySelectorAll('main section'));
+    secs.forEach(function(s, i){
+      if (i > 0) s.classList.add('g-reveal');
+    });
+    var rev = new IntersectionObserver(function(es){
+      es.forEach(function(e){
+        if (e.isIntersecting) {
+          e.target.classList.add('in-view');
+          rev.unobserve(e.target);
+        }
+      });
+    }, { threshold: 0.08 });
+    secs.forEach(function(s){ rev.observe(s); });
+  }
 })();
 (function(){
   var btn=document.getElementById('guideThemeBtn');

@@ -25,6 +25,7 @@ let activeAddJobs = 0;
 
 let pyProc: ChildProcess | null = null;
 let startPromise: Promise<void> | null = null;
+let lastStderr = '';
 
 function findCommand(candidates: string[]): string | null {
   for (const cmd of candidates) {
@@ -50,18 +51,30 @@ export function checkSinhtestEnv() {
   };
 }
 
-async function waitForInternalServer(timeoutMs = 8000): Promise<void> {
+async function waitForInternalServer(timeoutMs = 20000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
+    if (!pyProc || pyProc.exitCode !== null) {
+      const detail = lastStderr.trim().split('\n').slice(-3).join(' | ');
+      throw new Error(
+        `Tiến trình sinhtest.py đã thoát sớm (exitCode=${pyProc ? pyProc.exitCode : 'null'})${detail ? `: ${detail}` : '.'}`,
+      );
+    }
     try {
-      const r = await fetch(`${INTERNAL_ORIGIN}/`, { signal: AbortSignal.timeout(1000) });
+      const r = await fetch(`${INTERNAL_ORIGIN}/`, {
+        headers: { Host: `127.0.0.1:${INTERNAL_PORT}` },
+        signal: AbortSignal.timeout(1500),
+      });
       if (r.status === 200) return;
     } catch {
       // retry until ready
     }
-    await new Promise((res) => setTimeout(res, 150));
+    await new Promise((res) => setTimeout(res, 180));
   }
-  throw new Error('Không thể khởi động tiến trình sinhtest.py nội bộ.');
+  const detail = lastStderr.trim().split('\n').slice(-3).join(' | ');
+  throw new Error(
+    `Không thể khởi động tiến trình sinhtest.py nội bộ sau ${Math.round(timeoutMs / 1000)}s${detail ? `: ${detail}` : '.'}`,
+  );
 }
 
 async function ensureWorkerRunning(): Promise<void> {
@@ -83,6 +96,7 @@ async function ensureWorkerRunning(): Promise<void> {
       );
     }
 
+    lastStderr = '';
     pyProc = spawn(
       env.python,
       [env.scriptPath, '--headless', '--port', String(INTERNAL_PORT), '--token', INTERNAL_TOKEN],
@@ -99,7 +113,14 @@ async function ensureWorkerRunning(): Promise<void> {
     });
     pyProc.stderr?.on('data', (d) => {
       const line = String(d).trim();
-      if (line) console.error(`[sinhtest err] ${line}`);
+      if (line) {
+        lastStderr = (lastStderr + '\n' + line).slice(-1200);
+        console.error(`[sinhtest err] ${line}`);
+      }
+    });
+    pyProc.on('error', (err) => {
+      lastStderr = (lastStderr + '\n' + err.message).slice(-1200);
+      console.error(`[sinhtest spawn err] ${err.message}`);
     });
     pyProc.on('exit', () => {
       pyProc = null;

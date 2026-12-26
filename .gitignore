@@ -10,5 +10,7 @@ public/
 *.OUT
 *.inp
 *.out
+__pycache__/
+*.pyc
 
 .vercel

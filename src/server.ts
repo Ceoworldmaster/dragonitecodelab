@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
@@ -11,6 +12,7 @@ import {
   type UploadedInputFile,
 } from './compile-service.js';
 import { mountSinhtestRoutes } from './sinhtest-service.js';
+import { mountShareRoutes } from './share-service.js';
 import type { CompileErrorResponse, HistoryTurn } from './types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -34,7 +36,7 @@ const MAX_TOTAL_BYTES = MAX_TOTAL_SIZE_MB * 1024 * 1024;
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
-app.use(express.json({ limit: '2mb' }));
+app.use(express.json({ limit: '5mb' }));
 
 // ---------- Security headers cơ bản ----------
 app.use((_req: Request, res: Response, next: NextFunction) => {
@@ -114,6 +116,13 @@ const sinhtestGeneralLimiter = createRateLimiter({
   max: 120,
   code: 'SINHTEST_RATE_LIMITED',
   message: 'Quá nhiều yêu cầu tới Phòng Sinh Test trong 1 phút.',
+});
+
+const shareRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: 15,
+  code: 'SHARE_RATE_LIMITED',
+  message: 'Bạn đã tạo quá nhiều link chia sẻ trong 1 phút.',
 });
 
 // ---------- CORS cho mô hình tách Frontend (Vercel/Netlify) + Backend (Render/Railway) ----------
@@ -203,6 +212,51 @@ function sendError(res: Response, status: number, code: string, error: string, d
   res.status(status).json(payload);
 }
 
+function readServerMemory() {
+  const rssBytes = process.memoryUsage().rss;
+  let totalBytes = 0;
+
+  // Prefer Linux container cgroup limit (accurate on Render/Docker!)
+  const cgroupFiles = [
+    '/sys/fs/cgroup/memory.max',
+    '/sys/fs/cgroup/memory/memory.limit_in_bytes',
+  ];
+  for (const fp of cgroupFiles) {
+    try {
+      const raw = fs.readFileSync(fp, 'utf8').trim();
+      if (raw && raw !== 'max') {
+        const val = Number(raw);
+        if (Number.isFinite(val) && val > 0 && val < 64 * 1024 * 1024 * 1024) {
+          totalBytes = val;
+          break;
+        }
+      }
+    } catch {
+      // not present on this OS
+    }
+  }
+
+  if (!totalBytes) {
+    const envMB = Number(process.env.SERVER_RAM_LIMIT_MB);
+    if (Number.isFinite(envMB) && envMB >= 64) {
+      totalBytes = envMB * 1024 * 1024;
+    } else if (process.env.RENDER) {
+      totalBytes = 512 * 1024 * 1024; // Render Free default
+    } else {
+      totalBytes = os.totalmem();
+    }
+  }
+
+  const usedBytes = Math.min(totalBytes, process.env.RENDER ? rssBytes : os.totalmem() - os.freemem());
+  const freeBytes = Math.max(0, totalBytes - usedBytes);
+  const totalMB = Math.round(totalBytes / 1024 / 1024);
+  const usedMB = Math.round(usedBytes / 1024 / 1024);
+  const freeMB = Math.round(freeBytes / 1024 / 1024);
+  const freePct = totalBytes > 0 ? Math.round((freeBytes / totalBytes) * 100) : 0;
+  const usedPct = 100 - freePct;
+  return { usedMB, freeMB, totalMB, freePct, usedPct };
+}
+
 // ---------- API Health (không bao giờ trả API key!) ----------
 app.get('/api/health', (_req: Request, res: Response) => {
   const { apiKey, model } = getGeminiConfig();
@@ -211,6 +265,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
     ok: true,
     configured,
     model,
+    memory: readServerMemory(),
     limits: {
       maxFiles: MAX_FILES,
       maxFileSizeMB: MAX_FILE_SIZE_MB,
@@ -325,6 +380,11 @@ app.post(
 app.post('/api/sinhtest/add', sinhtestAddLimiter);
 app.use('/api/sinhtest', sinhtestGeneralLimiter);
 mountSinhtestRoutes(app);
+
+// ---------- API Chia sẻ đề thi online bằng link tạm (1h / 2h / 6h) ----------
+app.post('/api/share', shareRateLimiter);
+app.post('/api/share/:id/update', shareRateLimiter);
+mountShareRoutes(app);
 
 // ---------- Chặn truy cập tệp nhạy cảm / mã nguồn server / rác test ----------
 const BLOCKED_PREFIXES = [

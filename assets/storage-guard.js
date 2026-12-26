@@ -130,9 +130,9 @@
       </div>
       <div id="sgMeta" style="font-size:.74rem;color:#64748B;line-height:1.45;margin-bottom:.55rem">Đang tính toán…</div>
       <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-        <button type="button" class="ef-mini-btn" id="sgBackupBtn" title="Tải toàn bộ dữ liệu đề thi &amp; cài đặt về máy dạng .json">⬇ Sao lưu JSON</button>
-        <button type="button" class="ef-mini-btn" id="sgClearAiBtn" title="Giải phóng bộ nhớ bằng cách xoá lịch sử phiên AI">🧹 Dọn lịch sử AI</button>
-        <button type="button" class="ef-mini-btn" id="sgRefreshBtn" title="Đo lại dung lượng">↻ Đo lại</button>
+        <button type="button" class="ef-mini-btn" id="sgBackupBtn" title="Tải toàn bộ dữ liệu đề thi &amp; cài đặt về máy dạng .json"><i class="fa-solid fa-download"></i> Sao lưu JSON</button>
+        <button type="button" class="ef-mini-btn" id="sgClearAiBtn" title="Giải phóng bộ nhớ bằng cách xoá lịch sử phiên AI"><i class="fa-solid fa-broom"></i> Dọn lịch sử AI</button>
+        <button type="button" class="ef-mini-btn" id="sgRefreshBtn" title="Đo lại dung lượng"><i class="fa-solid fa-rotate"></i> Đo lại</button>
       </div>
     `;
     wmPanel.appendChild(card);

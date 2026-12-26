@@ -1,0 +1,782 @@
+/* =====================================================================
+ * Pokédex Studio UI & Redesigned Scientific Settings Hub
+ * Strictly @media screen — NEVER touches .print-sheet, #plainPreview,
+ * or @media print output!
+ * ===================================================================== */
+
+@media screen {
+  :root {
+    --pk-red: #EF4444;
+    --pk-amber: #F59E0B;
+    --pk-blue: #2563EB;
+    --pk-indigo: #4F46E5;
+    --pk-emerald: #10B981;
+    --pk-bg: #EEF2F8;
+    --pk-surface: #FFFFFF;
+    --pk-surface-2: #F8FAFC;
+    --pk-surface-3: #F1F5F9;
+    --pk-ink: #0F172A;
+    --pk-soft: #475569;
+    --pk-muted: #64748B;
+    --pk-line: rgba(15, 23, 42, 0.11);
+    --pk-line-strong: rgba(15, 23, 42, 0.2);
+    --pk-shadow: 0 10px 30px -16px rgba(15, 23, 42, 0.18), 0 1px 2px rgba(15, 23, 42, 0.05);
+    --pk-glow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+  }
+
+  html[data-theme="dark"] {
+    --pk-bg: #060B16;
+    --pk-surface: #0D1526;
+    --pk-surface-2: #121D34;
+    --pk-surface-3: #182542;
+    --pk-ink: #F1F5F9;
+    --pk-soft: #CBD5E1;
+    --pk-muted: #8FA1BC;
+    --pk-line: rgba(148, 163, 184, 0.16);
+    --pk-line-strong: rgba(148, 163, 184, 0.28);
+    --pk-shadow: 0 16px 38px -16px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+    --pk-glow: 0 0 0 3px rgba(96, 165, 250, 0.26);
+  }
+
+  /* ---------- Elevated Modern Pokédex Outer Chrome ---------- */
+  header.poke-topbar {
+    background: rgba(255, 255, 255, 0.88) !important;
+    backdrop-filter: blur(16px) saturate(140%) !important;
+    border-bottom: 1px solid var(--pk-line-strong) !important;
+    box-shadow: 0 4px 20px -14px rgba(15, 23, 42, 0.24) !important;
+  }
+  header.poke-topbar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2.5px;
+    background: linear-gradient(90deg, #EF4444 0%, #F59E0B 34%, #10B981 66%, #2563EB 100%);
+    opacity: .9;
+    pointer-events: none;
+  }
+  html[data-theme="dark"] header.poke-topbar {
+    background: rgba(9, 14, 28, 0.88) !important;
+    border-bottom-color: rgba(148, 163, 184, 0.18) !important;
+  }
+
+  /* Crisp unified sidebar & form panel */
+  #navSidebar {
+    background: rgba(255, 255, 255, 0.9) !important;
+    backdrop-filter: blur(14px) !important;
+    border: 1px solid var(--pk-line-strong) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--pk-shadow) !important;
+  }
+  html[data-theme="dark"] #navSidebar {
+    background: rgba(13, 21, 38, 0.9) !important;
+    border-color: var(--pk-line-strong) !important;
+  }
+
+  #formPanel {
+    background: rgba(255, 255, 255, 0.94) !important;
+    backdrop-filter: blur(14px) !important;
+    border: 1px solid var(--pk-line-strong) !important;
+    border-radius: 16px !important;
+    box-shadow: var(--pk-shadow) !important;
+  }
+  html[data-theme="dark"] #formPanel {
+    background: rgba(13, 21, 38, 0.94) !important;
+    border-color: var(--pk-line-strong) !important;
+  }
+
+  /* Main tab bar polish */
+  #formPanel .poke-tabbar {
+    gap: .28rem !important;
+    padding: .35rem !important;
+    border-radius: 12px !important;
+    background: var(--pk-surface-3) !important;
+    border: 1px solid var(--pk-line) !important;
+  }
+  #formPanel .poke-tab {
+    border-radius: 9px !important;
+    transition: all .16s cubic-bezier(.22, 1, .36, 1) !important;
+  }
+  #formPanel .poke-tab.active {
+    background: var(--pk-surface) !important;
+    box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.2), inset 0 -2px 0 var(--tab-color, #2563EB) !important;
+  }
+  html[data-theme="dark"] #formPanel .poke-tab.active {
+    background: #1B2A4A !important;
+    box-shadow: 0 4px 14px -4px rgba(0, 0, 0, 0.55), inset 0 -2px 0 var(--tab-color, #60A5FA) !important;
+  }
+
+  /* Modernized .sn-wrap sub-nav on all non-Setting tabs */
+  #snHost .sn-wrap {
+    border-radius: 11px !important;
+    border: 1px solid var(--pk-line) !important;
+    background: var(--pk-surface-2) !important;
+    padding: .24rem !important;
+  }
+  #snHost .sn-btn {
+    border-radius: 8px !important;
+    font-weight: 700 !important;
+  }
+  /* Hide legacy icon-only sub-nav for watermark tab — replaced by our new Settings Hub! */
+  #snHost .sn-wrap[data-for="watermark"] {
+    display: none !important;
+  }
+
+  /* ---------- Preview Toolbar Polish ---------- */
+  .v2-prevbar {
+    border-radius: 14px !important;
+    border: 1px solid var(--pk-line-strong) !important;
+    background: rgba(255, 255, 255, 0.9) !important;
+    backdrop-filter: blur(12px) !important;
+    box-shadow: var(--pk-shadow) !important;
+  }
+  html[data-theme="dark"] .v2-prevbar {
+    background: rgba(13, 21, 38, 0.9) !important;
+  }
+
+  /* ---------- REDESIGNED SCIENTIFIC SETTINGS HUB ---------- */
+  #pkSetHub {
+    display: flex;
+    flex-direction: column;
+    gap: .85rem;
+    margin-bottom: .3rem;
+  }
+
+  .pk-hub-hero {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .85rem 1rem;
+    border-radius: 14px;
+    border: 1px solid var(--pk-line-strong);
+    background:
+      radial-gradient(circle at 92% 20%, rgba(59, 130, 246, .16), transparent 55%),
+      radial-gradient(circle at 8% 85%, rgba(239, 68, 68, .12), transparent 55%),
+      var(--pk-surface-2);
+    overflow: hidden;
+  }
+  .pk-hub-hero::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto 0;
+    height: 3px;
+    background: linear-gradient(90deg, #EF4444, #F59E0B, #10B981, #2563EB);
+  }
+  .pk-hub-brand {
+    display: flex;
+    align-items: center;
+    gap: .65rem;
+    min-width: 0;
+  }
+  .pk-hub-sprite {
+    width: 44px;
+    height: 44px;
+    image-rendering: pixelated;
+    flex-shrink: 0;
+    filter: drop-shadow(0 6px 10px rgba(15, 23, 42, 0.18));
+  }
+  .pk-hub-title {
+    font-size: .96rem;
+    font-weight: 800;
+    color: var(--pk-ink);
+    line-height: 1.2;
+  }
+  .pk-hub-sub {
+    font-size: .73rem;
+    color: var(--pk-muted);
+    margin-top: .12rem;
+  }
+  .pk-hub-view-tog {
+    display: inline-flex;
+    padding: 2px;
+    border-radius: 9px;
+    background: var(--pk-surface-3);
+    border: 1px solid var(--pk-line);
+    flex-shrink: 0;
+    gap: 2px;
+  }
+  .pk-hub-view-tog button {
+    border: 0;
+    background: transparent;
+    color: var(--pk-soft);
+    font-size: .7rem;
+    font-weight: 700;
+    padding: .3rem .58rem;
+    border-radius: 7px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all .14s ease;
+  }
+  .pk-hub-view-tog button.on {
+    background: var(--pk-blue);
+    color: #FFFFFF;
+    box-shadow: 0 3px 10px -4px rgba(37, 99, 235, 0.65);
+  }
+
+  /* Live Settings Search */
+  .pk-hub-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .pk-hub-search-wrap i {
+    position: absolute;
+    left: .75rem;
+    color: var(--pk-muted);
+    font-size: .78rem;
+    pointer-events: none;
+  }
+  .pk-hub-search {
+    width: 100%;
+    height: 36px;
+    padding: 0 2rem 0 2.15rem;
+    border-radius: 10px;
+    border: 1.5px solid var(--pk-line-strong);
+    background: var(--pk-surface);
+    color: var(--pk-ink);
+    font-size: .8rem;
+    font-weight: 600;
+    transition: border-color .15s ease, box-shadow .15s ease;
+  }
+  .pk-hub-search:focus {
+    outline: none;
+    border-color: var(--pk-blue);
+    box-shadow: var(--pk-glow);
+  }
+  .pk-hub-clear {
+    position: absolute;
+    right: .5rem;
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 0;
+    background: var(--pk-surface-3);
+    color: var(--pk-soft);
+    font-size: .7rem;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+  }
+  .pk-hub-clear.show { display: inline-flex; }
+
+  /* 6 Logical Category Pills (2x3 clean grid, labeled icons!) */
+  .pk-hub-cats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .42rem;
+  }
+  @media (max-width: 520px) {
+    .pk-hub-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .pk-cat {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    padding: .52rem .65rem;
+    border-radius: 11px;
+    border: 1.5px solid var(--pk-line);
+    background: var(--pk-surface);
+    color: var(--pk-soft);
+    font-size: .75rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: left;
+    transition: all .16s cubic-bezier(.22, 1, .36, 1);
+  }
+  .pk-cat i {
+    width: 24px;
+    height: 24px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .75rem;
+    background: color-mix(in srgb, var(--cc, #2563EB) 14%, transparent);
+    color: var(--cc, #2563EB);
+    flex-shrink: 0;
+    transition: all .16s ease;
+  }
+  .pk-cat span {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pk-cat:hover {
+    border-color: var(--cc, #2563EB);
+    color: var(--pk-ink);
+    transform: translateY(-1px);
+  }
+  .pk-cat.on {
+    border-color: var(--cc, #2563EB);
+    background: color-mix(in srgb, var(--cc, #2563EB) 10%, var(--pk-surface));
+    color: var(--pk-ink);
+    box-shadow: 0 6px 16px -10px color-mix(in srgb, var(--cc, #2563EB) 60%, transparent);
+  }
+  .pk-cat.on i {
+    background: var(--cc, #2563EB);
+    color: #FFFFFF;
+  }
+
+  /* Quick Presets Strip */
+  .pk-presets {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .45rem;
+  }
+  .pk-preset-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: .15rem;
+    padding: .55rem .68rem;
+    border-radius: 11px;
+    border: 1.5px solid var(--pk-line);
+    background: var(--pk-surface-2);
+    color: var(--pk-ink);
+    cursor: pointer;
+    text-align: left;
+    transition: all .15s ease;
+  }
+  .pk-preset-btn:hover {
+    border-color: var(--pc, #2563EB);
+    background: color-mix(in srgb, var(--pc, #2563EB) 8%, var(--pk-surface));
+    transform: translateY(-1px);
+  }
+  .pk-preset-btn b {
+    font-size: .74rem;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: .32rem;
+    color: var(--pc, #2563EB);
+  }
+  .pk-preset-btn small {
+    font-size: .66rem;
+    color: var(--pk-muted);
+    line-height: 1.3;
+  }
+
+  /* Quick System Toggle Card (Dark Mode, Cursor, FX) */
+  .pk-quick-toggles {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: .45rem;
+  }
+  .pk-qt-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: .28rem;
+    padding: .62rem .4rem;
+    border-radius: 11px;
+    border: 1.5px solid var(--pk-line);
+    background: var(--pk-surface);
+    color: var(--pk-soft);
+    font-size: .7rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .15s ease;
+  }
+  .pk-qt-btn i {
+    font-size: .95rem;
+    color: var(--pk-muted);
+  }
+  .pk-qt-btn.on {
+    border-color: #2563EB;
+    background: rgba(37, 99, 235, 0.08);
+    color: #1D4ED8;
+  }
+  .pk-qt-btn.on i { color: #2563EB; }
+  html[data-theme="dark"] .pk-qt-btn.on {
+    background: rgba(59, 130, 246, 0.2);
+    border-color: rgba(96, 165, 250, 0.6);
+    color: #93C5FD;
+  }
+  html[data-theme="dark"] .pk-qt-btn.on i { color: #60A5FA; }
+
+  /* Unified Sleek Card Styling inside Setting tab */
+  [data-panel="watermark"] .v2-card,
+  [data-panel="watermark"] .pdock-card,
+  #pkSetQuickCard {
+    border: 1.5px solid var(--pk-line) !important;
+    border-radius: 14px !important;
+    background: var(--pk-surface) !important;
+    box-shadow: 0 4px 16px -12px rgba(15, 23, 42, 0.16) !important;
+    padding: .92rem 1rem !important;
+    transition: border-color .16s ease, box-shadow .16s ease !important;
+  }
+  [data-panel="watermark"] .v2-card:hover,
+  [data-panel="watermark"] .pdock-card:hover,
+  #pkSetQuickCard:hover {
+    border-color: var(--pk-line-strong) !important;
+  }
+  [data-panel="watermark"] .v2-card-t,
+  [data-panel="watermark"] .pdock-card > .v2-card-t {
+    font-size: .86rem !important;
+    font-weight: 800 !important;
+    color: var(--pk-ink) !important;
+    padding-bottom: .55rem !important;
+    margin-bottom: .65rem !important;
+    border-bottom: 1px dashed var(--pk-line) !important;
+  }
+
+  /* ---------- Elevated Inputs, Selects, Sliders & Scrollbars in #formPanel ---------- */
+  #formPanel input[type="text"],
+  #formPanel input[type="number"],
+  #formPanel input[type="url"],
+  #formPanel input[type="search"],
+  #formPanel select,
+  #formPanel textarea {
+    border-radius: 10px !important;
+    transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease !important;
+  }
+  #formPanel input[type="text"]:focus,
+  #formPanel input[type="number"]:focus,
+  #formPanel input[type="url"]:focus,
+  #formPanel input[type="search"]:focus,
+  #formPanel select:focus,
+  #formPanel textarea:focus {
+    outline: none !important;
+    border-color: var(--pk-blue) !important;
+    box-shadow: var(--pk-glow) !important;
+  }
+  #formPanel input[type="range"] {
+    accent-color: var(--pk-blue) !important;
+  }
+  #formPanel input[type="checkbox"] {
+    accent-color: var(--pk-blue) !important;
+  }
+
+  /* Live Status Telemetry Dashboard inside Settings Hub */
+  .pk-telemetry {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .38rem;
+  }
+  @media (max-width: 520px) {
+    .pk-telemetry { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .pk-tele-chip {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: .46rem .58rem;
+    border-radius: 10px;
+    border: 1px solid var(--pk-line);
+    background: var(--pk-surface);
+    cursor: pointer;
+    text-align: left;
+    transition: all .15s ease;
+  }
+  .pk-tele-chip:hover {
+    border-color: var(--tc, #2563EB);
+    transform: translateY(-1px);
+  }
+  .pk-tele-k {
+    font-size: .6rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--pk-muted);
+    display: inline-flex;
+    align-items: center;
+    gap: .28rem;
+  }
+  .pk-tele-k i {
+    color: var(--tc, #2563EB);
+  }
+  .pk-tele-v {
+    font-size: .74rem;
+    font-weight: 800;
+    color: var(--pk-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Category count badge */
+  .pk-cat-n {
+    margin-left: auto;
+    font-size: .62rem;
+    font-weight: 800;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--pk-surface-3);
+    color: var(--pk-muted);
+  }
+  .pk-cat.on .pk-cat-n {
+    background: var(--cc, #2563EB);
+    color: #FFFFFF;
+  }
+
+  /* Subtle Pokéball watermark + Rotom hover inside hero */
+  .pk-hub-hero::after {
+    content: "";
+    position: absolute;
+    right: -18px;
+    bottom: -24px;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    border: 8px solid rgba(37, 99, 235, 0.07);
+    background: linear-gradient(180deg, transparent 46%, rgba(37, 99, 235, 0.07) 46% 54%, transparent 54%);
+    pointer-events: none;
+  }
+  .pk-hub-hero:hover .pk-hub-sprite {
+    transform: translateY(-4px) rotate(-6deg) scale(1.06);
+  }
+  .pk-hub-sprite {
+    transition: transform .24s cubic-bezier(.22, 1, .36, 1);
+  }
+
+  /* Card smooth reveal + collapsible accordion header */
+  @keyframes pkFadeUp {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  [data-panel="watermark"] [data-pk-hidden="0"] {
+    animation: pkFadeUp .2s cubic-bezier(.22, 1, .36, 1);
+  }
+  [data-panel="watermark"] .v2-card-t.pk-collapsible {
+    cursor: pointer;
+    user-select: none;
+  }
+  [data-panel="watermark"] .v2-card-t.pk-collapsible::after {
+    content: "\f078";
+    font-family: "Font Awesome 6 Free";
+    font-weight: 900;
+    font-size: .68rem;
+    color: var(--pk-muted);
+    margin-left: auto;
+    transition: transform .18s ease;
+  }
+  [data-panel="watermark"] .pk-collapsed > .v2-card-t.pk-collapsible {
+    border-bottom: 0 !important;
+    margin-bottom: 0 !important;
+    padding-bottom: 0 !important;
+  }
+  [data-panel="watermark"] .pk-collapsed > .v2-card-t.pk-collapsible::after {
+    transform: rotate(-90deg);
+  }
+  [data-panel="watermark"] .pk-collapsed > :not(.v2-card-t) {
+    display: none !important;
+  }
+
+  /* ---------- Scientific Workspace Polish Across ALL Editing Tabs ---------- */
+  .pk-tab-banner {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem;
+    padding: .68rem .88rem;
+    border-radius: 13px;
+    border: 1px solid var(--pk-line-strong);
+    background:
+      radial-gradient(circle at 95% 20%, color-mix(in srgb, var(--bc, #2563EB) 14%, transparent), transparent 60%),
+      var(--pk-surface-2);
+    border-left: 4px solid var(--bc, #2563EB);
+    margin-bottom: .3rem;
+  }
+  .pk-tab-banner-l {
+    display: flex;
+    align-items: center;
+    gap: .58rem;
+    min-width: 0;
+  }
+  .pk-tab-banner-ico {
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: .88rem;
+    background: color-mix(in srgb, var(--bc, #2563EB) 16%, transparent);
+    color: var(--bc, #2563EB);
+    flex-shrink: 0;
+  }
+  .pk-tab-banner-t {
+    font-size: .86rem;
+    font-weight: 800;
+    color: var(--pk-ink);
+    line-height: 1.2;
+  }
+  .pk-tab-banner-s {
+    font-size: .7rem;
+    color: var(--pk-muted);
+    margin-top: 1px;
+  }
+  .pk-tab-stat {
+    font-size: .68rem;
+    font-weight: 800;
+    padding: .22rem .58rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--bc, #2563EB) 12%, var(--pk-surface));
+    color: var(--bc, #2563EB);
+    border: 1px solid color-mix(in srgb, var(--bc, #2563EB) 28%, transparent);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  /* Quick Jump Strip inside "Nội dung" tab */
+  .pk-body-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .36rem;
+  }
+  .pk-bnav-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: .35rem;
+    padding: .34rem .64rem;
+    border-radius: 999px;
+    border: 1.5px solid var(--pk-line);
+    background: var(--pk-surface);
+    color: var(--pk-soft);
+    font-size: .72rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .14s ease;
+  }
+  .pk-bnav-btn:hover {
+    border-color: #2563EB;
+    color: var(--pk-ink);
+  }
+  .pk-bnav-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #CBD5E1;
+  }
+  .pk-bnav-btn.filled .pk-bnav-dot {
+    background: #10B981;
+    box-shadow: 0 0 0 2px rgba(16, 185, 129, .2);
+  }
+  .pk-bnav-btn.warn .pk-bnav-dot {
+    background: #EF4444;
+    box-shadow: 0 0 0 2px rgba(239, 68, 68, .22);
+  }
+
+  /* Focus-highlighted editor block cards in Meta / Nội dung / IO / Sub */
+  #formPanel [data-panel="body"] > div:not(.pk-tab-banner):not(.pk-body-nav),
+  #formPanel [data-panel="meta"] > div:not(.pk-tab-banner),
+  #formPanel [data-panel="io"] .io-card,
+  #formPanel [data-panel="sub"] .sub-card,
+  #formPanel [data-panel="solx"] .v2-card {
+    border: 1.5px solid var(--pk-line) !important;
+    border-radius: 13px !important;
+    background: var(--pk-surface) !important;
+    padding: .78rem .9rem !important;
+    transition: border-color .16s ease, box-shadow .16s ease !important;
+  }
+  #formPanel [data-panel="body"] > div:not(.pk-tab-banner):not(.pk-body-nav):focus-within,
+  #formPanel [data-panel="meta"] > div:not(.pk-tab-banner):focus-within,
+  #formPanel [data-panel="io"] .io-card:focus-within,
+  #formPanel [data-panel="sub"] .sub-card:focus-within {
+    border-color: rgba(37, 99, 235, 0.55) !important;
+    box-shadow: 0 6px 22px -14px rgba(37, 99, 235, 0.4), inset 3px 0 0 #2563EB !important;
+  }
+
+  /* Live field counter & LaTeX $ status pill */
+  .pk-field-meta {
+    display: inline-flex;
+    align-items: center;
+    gap: .4rem;
+    margin-left: auto;
+    font-size: .65rem;
+    font-weight: 700;
+    color: var(--pk-muted);
+    background: var(--pk-surface-3);
+    padding: 1px 7px;
+    border-radius: 999px;
+  }
+  .pk-field-meta.bad {
+    background: #FEE2E2;
+    color: #DC2626;
+  }
+  html[data-theme="dark"] .pk-field-meta.bad {
+    background: rgba(239, 68, 68, .22);
+    color: #FCA5A5;
+  }
+  .pk-field-meta.ok {
+    background: #ECFDF5;
+    color: #059669;
+  }
+  html[data-theme="dark"] .pk-field-meta.ok {
+    background: rgba(16, 185, 129, .18);
+    color: #34D399;
+  }
+
+  /* Smoother, cleaner textarea typography inside Nội dung */
+  #formPanel [data-panel="body"] textarea.field-textarea {
+    line-height: 1.58 !important;
+    font-size: .84rem !important;
+    padding: .62rem .72rem !important;
+    background: var(--pk-surface-2) !important;
+  }
+  #formPanel [data-panel="body"] textarea.field-textarea:focus {
+    background: var(--pk-surface) !important;
+  }
+
+  /* Cleaner inline formatting toolbar buttons */
+  #formPanel .txt-tool-btn {
+    border-radius: 7px !important;
+    transition: all .12s ease !important;
+  }
+  #formPanel .txt-tool-btn:hover {
+    transform: translateY(-1px);
+  }
+
+  /* Group divider label shown in "Tất cả" mode */
+  .pk-sec-badge {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    font-size: .68rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--sc, var(--pk-muted));
+    margin: .55rem 0 -.15rem;
+    padding: .3rem .65rem;
+    border-radius: 8px;
+    background: color-mix(in srgb, var(--sc, #2563EB) 9%, var(--pk-surface-2));
+    border-left: 3px solid var(--sc, #2563EB);
+  }
+  [data-pk-hidden="1"] {
+    display: none !important;
+  }
+  .pk-match-hit {
+    border-color: #3B82F6 !important;
+    box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.16) !important;
+  }
+  #pkHubEmpty {
+    padding: 1.4rem 1rem;
+    text-align: center;
+    font-size: .8rem;
+    color: var(--pk-muted);
+    border: 1.5px dashed var(--pk-line-strong);
+    border-radius: 12px;
+    background: var(--pk-surface-2);
+  }
+}
+
+@media print {
+  #pkSetHub,
+  #pkSetQuickCard,
+  #pkHubEmpty,
+  .pk-sec-badge {
+    display: none !important;
+  }
+}

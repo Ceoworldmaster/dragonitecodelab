@@ -16,18 +16,52 @@
 
 html[data-theme="dark"] {
   color-scheme: dark;
-  --g-bg: #080D1A;
-  --g-surface: #0F172A;
-  --g-surface-2: #162038;
-  --g-ink: #F1F5F9;
-  --g-soft: #B6C3D6;
-  --g-line: rgba(148, 163, 184, .2);
-  --g-shadow: 0 18px 40px -18px rgba(0, 0, 0, .7);
-  --g-ring: rgba(148, 163, 184, .04);
-  --card: #0F172A;
-  --ink: #F1F5F9;
-  --soft: #B6C3D6;
-  --line: rgba(148, 163, 184, .2);
+  --g-bg: #050814;
+  --g-surface: #0B1122;
+  --g-surface-2: #111933;
+  --g-ink: #F8FAFC;
+  --g-soft: #C1CFE2;
+  --g-line: rgba(148, 163, 184, .18);
+  --g-shadow: 0 24px 56px -20px rgba(0, 0, 0, .88), inset 0 1px 0 rgba(255, 255, 255, .06);
+  --g-ring: rgba(56, 189, 248, .05);
+  --card: #0B1122;
+  --ink: #F8FAFC;
+  --soft: #C1CFE2;
+  --line: rgba(148, 163, 184, .18);
+}
+
+html[data-theme="dark"] body {
+  background-color: #050814 !important;
+  background-image:
+    radial-gradient(ellipse 72% 46% at 8% -4%, rgba(99, 102, 241, .22), transparent 60%),
+    radial-gradient(ellipse 68% 42% at 92% 0%, rgba(14, 165, 233, .2), transparent 58%),
+    radial-gradient(rgba(148, 163, 184, .12) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 26px 26px !important;
+}
+html[data-theme="dark"] .hero {
+  background: linear-gradient(135deg, #0E1630 0%, #091022 55%, #121734 100%) !important;
+  border-bottom: 1px solid rgba(148, 163, 184, .14) !important;
+}
+html[data-theme="dark"] .hero h1 {
+  color: #F8FAFC !important;
+  text-shadow: 0 0 28px rgba(56, 189, 248, .35) !important;
+}
+html[data-theme="dark"] .flow li,
+html[data-theme="dark"] main section,
+html[data-theme="dark"] .toc,
+html[data-theme="dark"] .tour-card {
+  background: rgba(11, 17, 34, .92) !important;
+  border-color: rgba(148, 163, 184, .18) !important;
+  box-shadow: 0 20px 46px -20px rgba(0, 0, 0, .86), inset 0 1px 0 rgba(255, 255, 255, .05) !important;
+}
+html[data-theme="dark"] code {
+  background: rgba(56, 189, 248, .14) !important;
+  color: #7DD3FC !important;
+}
+html[data-theme="dark"] kbd {
+  background: #141F3D !important;
+  border-color: rgba(148, 163, 184, .32) !important;
+  color: #F8FAFC !important;
 }
 
 body {
@@ -37,6 +71,253 @@ body {
     var(--g-bg) !important;
   color: var(--g-ink) !important;
   transition: background-color .22s ease, color .22s ease;
+  background-image:
+    radial-gradient(ellipse 75% 45% at 8% -4%, rgba(239, 68, 68, .12), transparent 58%),
+    radial-gradient(ellipse 70% 42% at 92% 0%, rgba(37, 99, 235, .14), transparent 56%),
+    linear-gradient(rgba(59, 130, 246, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(59, 130, 246, .045) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 34px 34px, 34px 34px !important;
+}
+
+/* ---------- Reading Progress Bar (fixed top) ---------- */
+.g-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 4px;
+  width: 0%;
+  z-index: 99;
+  background: linear-gradient(90deg, #EF4444, #F59E0B, #10B981, #3B82F6, #8B5CF6);
+  box-shadow: 0 0 12px rgba(59, 130, 246, .55);
+  transition: width .08s linear;
+  pointer-events: none;
+}
+
+/* ---------- Floating Back-to-Top Pokéball ---------- */
+.g-totop {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 90;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2.5px solid #0F172A;
+  background:
+    radial-gradient(circle at center, #FFFFFF 0 6px, #0F172A 6px 8.5px, transparent 8.5px),
+    linear-gradient(180deg, #EF4444 0 46%, #0F172A 46% 54%, #FFFFFF 54% 100%);
+  color: #1D4ED8;
+  font-size: .95rem;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -8px rgba(15, 23, 42, .45);
+  opacity: 0;
+  transform: translateY(14px) scale(.88);
+  pointer-events: none;
+  transition: opacity .2s ease, transform .22s cubic-bezier(.22, 1, .36, 1);
+}
+.g-totop.show {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+  pointer-events: auto;
+}
+.g-totop:hover {
+  transform: translateY(-3px) rotate(-14deg) scale(1.08);
+}
+
+/* ---------- Animated Hero Energy Stripe & Glow ---------- */
+@keyframes gStripeShift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 200% 50%; }
+}
+.hero::after {
+  background-size: 200% 100% !important;
+  animation: gStripeShift 5s linear infinite !important;
+}
+.hero-art {
+  animation: flo 3s ease-in-out infinite !important;
+  filter: drop-shadow(0 18px 20px rgba(239, 68, 68, .25)) !important;
+}
+
+/* ---------- Floating ambient Pokémon sprites in guide background ---------- */
+.g-bg-sprites {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+.g-bg-sp {
+  position: absolute;
+  width: 78px;
+  height: 78px;
+  image-rendering: pixelated;
+  opacity: .12;
+  animation: gFloatSlow var(--dur, 7s) ease-in-out var(--delay, 0s) infinite;
+}
+html[data-theme="dark"] .g-bg-sp {
+  opacity: .16;
+  filter: drop-shadow(0 0 16px rgba(96, 165, 250, .4));
+}
+@keyframes gFloatSlow {
+  0%, 100% { transform: translateY(0) rotate(-3deg); }
+  50% { transform: translateY(-18px) rotate(4deg); }
+}
+
+/* ---------- Section Card Reveal & Sprite Hover Bounce ---------- */
+main section {
+  transition: transform .22s ease, box-shadow .22s ease, opacity .45s ease !important;
+}
+main section.g-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+}
+main section.g-reveal.in-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+main section:hover {
+  box-shadow: 0 22px 44px -22px rgba(37, 99, 235, .28) !important;
+}
+main section:hover .sec-art {
+  transform: translateY(-6px) scale(1.08) rotate(-4deg);
+}
+.sec-art {
+  transition: transform .26s cubic-bezier(.22, 1, .36, 1) !important;
+}
+
+/* ---------- Visual Tour Showcase Gallery Cards ---------- */
+.tour-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  margin-top: .95rem;
+}
+@media (max-width: 760px) {
+  .tour-grid { grid-template-columns: 1fr; }
+}
+.tour-card {
+  position: relative;
+  border-radius: 16px;
+  border: 1.5px solid var(--g-line);
+  background: var(--g-surface-2);
+  overflow: hidden;
+  transition: transform .2s cubic-bezier(.22, 1, .36, 1), border-color .2s ease, box-shadow .2s ease;
+}
+.tour-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--tc, #3B82F6);
+  box-shadow: 0 18px 34px -18px color-mix(in srgb, var(--tc, #3B82F6) 55%, transparent);
+}
+/* Crisp miniature spotlight screenshot mockup */
+.tour-shot {
+  position: relative;
+  height: 152px;
+  background:
+    radial-gradient(circle at 28% 36%, rgba(255, 255, 255, .14) 0, rgba(255, 255, 255, .04) 48%, rgba(15, 23, 42, .86) 70%),
+    linear-gradient(135deg, #0F172A, #1E293B);
+  padding: .75rem;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+.tour-shot-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  opacity: .85;
+}
+.tour-shot-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.tour-shot-ui {
+  display: grid;
+  grid-template-columns: 54px 1fr 1fr;
+  gap: 6px;
+  flex: 1;
+  margin-top: 8px;
+}
+.tour-ui-box {
+  border-radius: 7px;
+  background: rgba(255, 255, 255, .08);
+  border: 1px solid rgba(255, 255, 255, .12);
+  padding: 5px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.tour-ui-box.lit {
+  background: rgba(255, 255, 255, .95);
+  border-color: var(--tc, #3B82F6);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--tc, #3B82F6) 55%, transparent), 0 0 22px color-mix(in srgb, var(--tc, #3B82F6) 70%, transparent);
+}
+.tour-ui-line {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(148, 163, 184, .35);
+}
+.tour-ui-box.lit .tour-ui-line {
+  background: rgba(51, 65, 85, .28);
+}
+.tour-ui-box.lit .tour-ui-line.acc {
+  background: var(--tc, #3B82F6);
+}
+.tour-poke-pin {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  width: 58px;
+  height: 58px;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .5));
+  transition: transform .22s ease;
+}
+.tour-card:hover .tour-poke-pin {
+  transform: translateY(-5px) scale(1.1);
+}
+.tour-step-tag {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  font-size: .66rem;
+  font-weight: 800;
+  padding: .18rem .55rem;
+  border-radius: 999px;
+  background: var(--tc, #3B82F6);
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .35);
+}
+.tour-card-body {
+  padding: .75rem .9rem .88rem;
+}
+.tour-card-body h4 {
+  margin: 0 0 .25rem;
+  font: 800 .95rem/1.3 'Be Vietnam Pro', sans-serif;
+  color: var(--g-ink);
+}
+.tour-card-body p {
+  margin: 0;
+  font-size: .8rem;
+  line-height: 1.48;
+  color: var(--g-soft);
+}
+.tour-cta-bar {
+  margin-top: 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .8rem;
+  flex-wrap: wrap;
+  padding: .85rem 1rem;
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(37, 99, 235, .1), rgba(239, 68, 68, .08));
+  border: 1.5px dashed rgba(37, 99, 235, .35);
 }
 
 body::before,

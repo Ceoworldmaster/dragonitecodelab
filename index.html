@@ -4948,6 +4948,21 @@ input[type=range].hline::-moz-range-thumb{width:14px;height:22px;border:0;border
   <!-- Power Tools: Exam Linter, Ctrl+K Search, Undo/Redo, Orphan Warning & Lite Mode -->
   <link rel="stylesheet" href="assets/power-tools.css">
   <script defer src="assets/power-tools.js"></script>
+  <!-- Native Share Link Loader (?share=<id>) -->
+  <script defer src="assets/share-loader.js"></script>
+  <!-- Pokédex Studio UI & Redesigned Scientific Settings Hub -->
+  <link rel="stylesheet" href="assets/pokedex-studio.css">
+  <script defer src="assets/pokedex-studio.js"></script>
+  <!-- Sci-Fi × Geometric × Pokédex Command Lab Theme Layer -->
+  <link rel="stylesheet" href="assets/scifi-pokedex.css">
+  <!-- Problem Tags, Difficulty & Algorithm Labels -->
+  <link rel="stylesheet" href="assets/problem-tags.css">
+  <script defer src="assets/problem-tags.js"></script>
+  <!-- Obsidian Pokédex OLED Dark Mode Upgrade -->
+  <link rel="stylesheet" href="assets/dark-obsidian.css">
+  <!-- Visual Page-Flow Studio for Exam Header / Cover / Overview / Story -->
+  <link rel="stylesheet" href="assets/exam-front-ux.css">
+  <script defer src="assets/exam-front-ux.js"></script>
 </head>
 
 <body class="min-h-screen tech-grid">
@@ -7196,6 +7211,9 @@ vector&lt;int&gt; solveGenius(vector&lt;int&gt; f)"></textarea>
           sub: JSON.parse(JSON.stringify(subtasks)),
           score: JSON.parse(JSON.stringify(scoring)),
           sol: solHook.get(),
+          metaTags: (window.__problemTags && typeof window.__problemTags.get === 'function')
+            ? window.__problemTags.get()
+            : (((problems[activeProblemIdx] || {}).state || {}).metaTags || undefined),
         };
       }
 
@@ -7206,6 +7224,9 @@ vector&lt;int&gt; solveGenius(vector&lt;int&gt; f)"></textarea>
         { const gcEl = document.getElementById('f-gcons'); if (gcEl && !(state.body && state.body['f-gcons'])) gcEl.value = ''; }   // dữ liệu cũ chưa có "Ràng buộc chung"
         const solShowEl = document.getElementById('f-sol-showprint');
         if (solShowEl) solShowEl.checked = !!(state.solution && state.solution.showInPrint);
+        if (window.__problemTags && typeof window.__problemTags.set === 'function') {
+          window.__problemTags.set(state.metaTags || null);
+        }
         ioSamples = JSON.parse(JSON.stringify(state.io || []));
         subtasks = JSON.parse(JSON.stringify(state.sub || []));
         scoring = normalizeScore(state.score);
@@ -9972,9 +9993,6 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             self: S('this super'),
             types: S('int long short byte char boolean float double String Integer Long Double Boolean Character Short Byte Float Object Number List ArrayList LinkedList Map HashMap TreeMap LinkedHashMap Set HashSet TreeSet LinkedHashSet Deque ArrayDeque Queue PriorityQueue Stack Vector Scanner BufferedReader InputStreamReader PrintWriter BufferedWriter OutputStreamWriter StringBuilder StringBuffer StringTokenizer Arrays Collections Math System Optional Iterator Comparator Random BigInteger BigDecimal'),
             consts: S('true false null'),
-            builtins: S('println print printf readLine nextInt nextLong nextDouble next nextLine parseInt parseLong parseDouble valueOf length size get put add remove contains sort append toString equals hashCode substring charAt split trim format max min abs sqrt pow flush close')
-          },
-          js: {
             types: S('int float str list dict set tuple bool bytes bytearray complex range object type frozenset deque defaultdict Counter OrderedDict'),
             consts: S('True False None Ellipsis NotImplemented __name__ __main__'),
             builtins: S('print input len sum min max abs sorted reversed enumerate zip map filter open isinstance any all round pow divmod chr ord hex bin oct id hash iter next sys stdin stdout readline split strip join append extend pop sort reverse heappush heappop heapify bisect_left bisect_right gcd sqrt floor ceil log')
@@ -12006,6 +12024,9 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           if ((meta['f-mem'] || '').trim()) cols.push([T('plainMemLimit'), inlineMath(trVal(meta['f-mem']))]);
           if (cols.length) h += `<table class="pl-info"><thead><tr>${cols.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody><tr>${cols.map(c => `<td>${c[1]}</td>`).join('')}</tr></tbody></table>`;
         }
+        if (typeof window.__renderPlainTagsHtml === 'function') {
+          h += window.__renderPlainTagsHtml(st);
+        }
         h += plainText(body['f-desc']);
         {
           const di = (body['f-desc-img'] || '').trim();
@@ -12274,6 +12295,25 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         renderProblemTabs();
         syncOverviewSettingsUI();
         syncExamHeaderSettingsUI();
+        window.__mainInitDone = true;
+        window.__problemMetaBridge = {
+          getProblems: () => problems,
+          getActiveProblemIdx: () => activeProblemIdx,
+          onTagsChanged: (mt) => {
+            if (problems[activeProblemIdx]) {
+              if (!problems[activeProblemIdx].state) problems[activeProblemIdx].state = collectState();
+              problems[activeProblemIdx].state.metaTags = mt;
+            }
+            scheduleAutosave();
+            if (document.body.classList.contains('v2-plain-view')) {
+              const seg = document.querySelector('#v2ModeSeg button[data-m="plain"]');
+              if (seg) renderPreview();
+            }
+          },
+        };
+        if (window.__problemTags && typeof window.__problemTags.set === 'function') {
+          window.__problemTags.set((problems[activeProblemIdx] && problems[activeProblemIdx].state && problems[activeProblemIdx].state.metaTags) || null);
+        }
         const ovEnabledEl = document.getElementById('ov-enabled');
         const ovNotesEl = document.getElementById('ov-notes');
         if (ovEnabledEl) ovEnabledEl.addEventListener('change', () => { settingsMeta().overviewEnabled = ovEnabledEl.checked; if (!printSettingsTarget) renderPreview(); scheduleAutosave(); });
@@ -12577,8 +12617,12 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
               }
               problems.forEach((pr, i) => {
                 applyState(pr.state || blankState());
-                const html = liveSheet.outerHTML
-                  .replace('id="printSheet"', `id="printSheet-mp-${i}"`)
+                const cloneNode = liveSheet.cloneNode(true);
+                cloneNode.id = `printSheet-mp-${i}`;
+                if (i < problems.length - 1) {
+                  cloneNode.querySelectorAll('.ef-end-block').forEach((n) => n.remove());
+                }
+                const html = cloneNode.outerHTML
                   .replace('<span class="footer-page-count"></span>', `<span class="footer-page-count">${esc(T('problemOf', i + 1, problems.length))}</span>`);
                 chunks.push(`<div class="pt-cm-page">${html}</div>`);
               });
@@ -12659,6 +12703,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
                       snippet: rawSnip.slice(0, 140),
                       subs,
                       ios,
+                      metaTags: (p.state && p.state.metaTags) || null,
                     };
                   }),
                 })),
@@ -12703,6 +12748,324 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
               reorderProblems(from, to);
               syncMultiVisibility();
             },
+          };
+          window.__printExamVariants = (variants, mode) => {
+            if (!Array.isArray(variants) || !variants.length) return;
+            const isPlain = mode !== 'color';
+            const container = document.getElementById('printAllContainer');
+            if (!container) return;
+            const savedIdx = activeProblemIdx;
+            const savedState = collectState();
+            if (problems[savedIdx]) problems[savedIdx].state = savedState;
+            const liveSheet = document.getElementById('printSheet');
+            const outParts = [];
+            try {
+              variants.forEach((v, vi) => {
+                const badgeHtml = `<div style="display:flex;justify-content:flex-end;margin:.35rem 0 .7rem;break-inside:avoid"><div style="border:2px solid #0F172A;border-radius:6px;padding:.24rem .8rem;font-weight:900;font-size:.92rem;letter-spacing:.08em;background:#FFFFFF;color:#0F172A">MÃ ĐỀ ${esc(v.code)}</div></div>`;
+                const order = Array.isArray(v.order) && v.order.length ? v.order : problems.map((_, i) => i);
+                if (isPlain) {
+                  let html = '';
+                  if (examMeta.examHeaderEnabled) html += buildPlainHeader(examMeta, order.length);
+                  html += badgeHtml;
+                  const ovItems = order.map((pi) => ({ fi: activeFolderIdx, pi }));
+                  if (examMeta.overviewEnabled) html += buildPlainOverview(ovItems, examMeta, true);
+                  html += order.map((pi, k) => {
+                    const pr = problems[pi];
+                    return buildPlainProblem((pr && pr.state) || blankState(), k + 1, {
+                      first: k === 0,
+                      flow: true,
+                      showLimits: true,
+                      expMode: (pr && pr.plainExpMode) || 'col3',
+                      hideExp: (pr && pr.plainExpHide) || [],
+                      pts: pr ? plainPtsOf(pr) : '',
+                    });
+                  }).join('');
+                  const efHtml = document.getElementById('efEndSingle') ? document.getElementById('efEndSingle').outerHTML.replace('id="efEndSingle"', '') : '';
+                  outParts.push(`<div class="print-multi-page${vi > 0 ? ' page-break' : ''}"><div class="plain-doc${getPlainFontCm() ? ' cm-all' : ''}${getPlainCodeColor() ? ' pl-cc' : ''}"><div class="pl-zoom" style="zoom:${(getPrintCfg('plain').scale / 100).toFixed(3)}">${html}${efHtml}</div></div></div>`);
+                } else {
+                  let html = '';
+                  let badgePlaced = false;
+                  const ovItems = order.map((pi) => ({ fi: activeFolderIdx, pi }));
+                  if (examMeta.overviewEnabled) {
+                    const ovNode = document.createElement('div');
+                    ovNode.innerHTML = buildOverviewHTML(ovItems, examMeta);
+                    const hdr = ovNode.querySelector('.exam-header-band, .official-exam-header, #examHeaderBlock');
+                    if (hdr) { hdr.insertAdjacentHTML('afterend', badgeHtml); badgePlaced = true; }
+                    html += ovNode.innerHTML;
+                  }
+                  order.forEach((pi, k) => {
+                    const pr = problems[pi];
+                    applyState((pr && pr.state) || blankState());
+                    const cloneNode = liveSheet.cloneNode(true);
+                    cloneNode.id = `printSheet-v-${vi}-${k}`;
+                    if (k === 0 && !badgePlaced) {
+                      const hdr = cloneNode.querySelector('.exam-header-band, .official-exam-header, header');
+                      if (hdr) hdr.insertAdjacentHTML('afterend', badgeHtml);
+                      else cloneNode.insertAdjacentHTML('afterbegin', badgeHtml);
+                      badgePlaced = true;
+                    }
+                    if (k < order.length - 1) {
+                      cloneNode.querySelectorAll('.ef-end-block').forEach((n) => n.remove());
+                    }
+                    const sheetHtml = cloneNode.outerHTML
+                      .replace('<span class="footer-page-count"></span>', `<span class="footer-page-count">${esc(T('problemOf', k + 1, order.length))} · Mã đề ${esc(v.code)}</span>`);
+                    html += `<div class="print-multi-page${k > 0 ? ' page-break' : ''}">${sheetHtml}</div>`;
+                  });
+                  outParts.push(`<div class="${vi > 0 ? 'page-break' : ''}">${html}</div>`);
+                }
+              });
+            } finally {
+              activeProblemIdx = savedIdx;
+              applyState(savedState);
+            }
+            container.dataset.efManual = '1';
+            container.innerHTML = outParts.join('');
+            document.title = sanitizeFileTitle(
+              (examMeta.examHeaderName || folders[activeFolderIdx].name || 'de-thi') +
+              '-ma-' + variants.map((v) => v.code).join('-'),
+            );
+            const go = () => {
+              document.body.classList.add('printing-all');
+              if (isPlain) document.body.classList.add('printing-plain');
+              window.print();
+            };
+            if (window.renderMathInElement) {
+              setTimeout(() => {
+                renderMathInElement(container, {
+                  delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+                  throwOnError: false,
+                });
+                go();
+              }, 120);
+            } else go();
+          };
+          function absolutizeHtmlImages(html) {
+            try {
+              const tmp = document.createElement('div');
+              tmp.innerHTML = html;
+              tmp.querySelectorAll('img[src]').forEach((img) => {
+                const raw = img.getAttribute('src') || '';
+                if (!raw || /^(data:|blob:|https?:|\/\/)/i.test(raw)) return;
+                try {
+                  img.setAttribute('src', new URL(raw, window.location.href).href);
+                } catch {}
+              });
+              return tmp.innerHTML;
+            } catch {
+              return html;
+            }
+          }
+          function collectPdfStylesAndFonts() {
+            const fontLinks = Array.from(document.querySelectorAll('link[rel="stylesheet"]'))
+              .map((l) => l.getAttribute('href') || '')
+              .filter((href) => /fonts\.googleapis|katex|computer-modern|font-awesome/i.test(href));
+            const styleCss = Array.from(document.querySelectorAll('style'))
+              .filter((s) => !/poke-bg|poke-cursor|tour/i.test(s.id || ''))
+              .map((s) => s.textContent || '')
+              .join('\n');
+            const rootStyle = getComputedStyle(document.documentElement);
+            const varNames = [
+              '--font-doc', '--font-title', '--font-mono', '--font-ui',
+              '--teal', '--teal-pale', '--amber-deep', '--ink', '--soft', '--line',
+              '--doc-fs', '--doc-lh', '--h-scale',
+            ];
+            const collected = new Map();
+            varNames.forEach((name) => {
+              const val = rootStyle.getPropertyValue(name).trim();
+              if (val) collected.set(name, val);
+            });
+            // Also grab ALL custom CSS properties set inline on :root (from Font/Setting tab)
+            const inlineStyle = document.documentElement.style;
+            for (let i = 0; i < inlineStyle.length; i++) {
+              const prop = inlineStyle[i];
+              if (prop.startsWith('--')) {
+                const val = inlineStyle.getPropertyValue(prop).trim();
+                if (val) collected.set(prop, val);
+              }
+            }
+            const rootVars = Array.from(collected.entries())
+              .map(([k, v]) => `${k}: ${v};`)
+              .join(' ');
+            const baseOrigin = window.location.href.replace(/[^/]*([?#].*)?$/, '');
+            return { fontLinks, styleCss, rootVars, baseOrigin };
+          }
+          window.__exportShareFolder = (scope) => {
+            const liveState = collectState();
+            if (problems[activeProblemIdx]) problems[activeProblemIdx].state = liveState;
+            syncCurrentIntoFolder();
+            const f = folders[activeFolderIdx];
+            const isFolder = scope === 'folder';
+            const curProb = f.problems[activeProblemIdx];
+            const liveTitle = (liveState.meta && liveState.meta['f-title'] && liveState.meta['f-title'].trim())
+              || (curProb && curProb.name)
+              || 'Bài thi chia sẻ';
+            const pickedProblems = isFolder
+              ? JSON.parse(JSON.stringify(f.problems))
+              : [{
+                  id: (curProb && curProb.id) || `p_${Date.now()}`,
+                  name: liveTitle,
+                  state: JSON.parse(JSON.stringify(liveState)),
+                  plainExpMode: (curProb && curProb.plainExpMode) || 'col3',
+                  plainExpHide: (curProb && curProb.plainExpHide) || [],
+                }];
+            const title = isFolder
+              ? ((f.examMeta && f.examMeta.examHeaderName) || f.name || 'Đề thi chia sẻ')
+              : liveTitle;
+            return {
+              title,
+              count: pickedProblems.length,
+              scope: isFolder ? 'folder' : 'current',
+              folderData: {
+                scope: isFolder ? 'folder' : 'current',
+                name: isFolder ? f.name : liveTitle,
+                examMeta: JSON.parse(JSON.stringify(f.examMeta || defaultExamMeta())),
+                activeProblemIdx: isFolder ? Math.min(activeProblemIdx, Math.max(0, pickedProblems.length - 1)) : 0,
+                problems: pickedProblems,
+                extra: {
+                  plainFontCm: localStorage.getItem('techai_plain_font_v2') || '0',
+                  examFooter: localStorage.getItem('printpdf_exam_footer_v1') || '',
+                  dockOpts: localStorage.getItem('examBuilder_dockopts_v1') || '',
+                  pageNum: localStorage.getItem('examBuilder_pagenum_v1') || '',
+                  prevMode: document.body.classList.contains('v2-plain-view') ? 'plain' : 'color',
+                },
+              },
+            };
+          };
+          window.__importShareFolder = (folderData, shareId) => {
+            if (!folderData || !Array.isArray(folderData.problems) || !folderData.problems.length) return false;
+            const hadUserData = Boolean(localStorage.getItem(STORAGE_KEY));
+            try {
+              const ex = folderData.extra || {};
+              if (ex.plainFontCm !== undefined) localStorage.setItem('techai_plain_font_v2', ex.plainFontCm);
+              if (ex.examFooter) localStorage.setItem('printpdf_exam_footer_v1', ex.examFooter);
+              if (ex.dockOpts) localStorage.setItem('examBuilder_dockopts_v1', ex.dockOpts);
+              if (ex.pageNum) localStorage.setItem('examBuilder_pagenum_v1', ex.pageNum);
+              if (ex.prevMode) localStorage.setItem('examBuilder_prevmode', ex.prevMode);
+            } catch {}
+            if (problems[activeProblemIdx]) problems[activeProblemIdx].state = collectState();
+            syncCurrentIntoFolder();
+
+            const targetId = `share_${shareId || Date.now()}`;
+            const newFolder = {
+              id: targetId,
+              name: folderData.name || 'Đề chia sẻ',
+              examMeta: Object.assign(defaultExamMeta(), folderData.examMeta || {}),
+              activeProblemIdx: Math.min(Math.max(0, Number(folderData.activeProblemIdx) || 0), folderData.problems.length - 1),
+              problems: JSON.parse(JSON.stringify(folderData.problems)),
+            };
+
+            const existingIdx = folders.findIndex((x) => x && x.id === targetId);
+            const looksLikeDefaultSample =
+              folders.length === 1 &&
+              folders[0].problems &&
+              folders[0].problems.length === 1 &&
+              String((folders[0].problems[0].state && folders[0].problems[0].state.meta && folders[0].problems[0].state.meta['f-title']) || folders[0].problems[0].name || '').includes('Dragonite Thu Hoạch Táo');
+            if (existingIdx !== -1) {
+              folders[existingIdx] = newFolder;
+              activeFolderIdx = existingIdx;
+            } else if ((!hadUserData && folders.length === 1) || looksLikeDefaultSample) {
+              // Replace default sample folder completely so ONLY the shared exam shows!
+              folders.splice(0, folders.length, newFolder);
+              activeFolderIdx = 0;
+            } else {
+              folders.unshift(newFolder);
+              activeFolderIdx = 0;
+            }
+
+            loadFolderIntoCurrent(activeFolderIdx);
+            renderFolderTabs();
+            renderProblemTabs();
+            syncExamHeaderSettingsUI();
+            syncOverviewSettingsUI();
+            const targetState = problems[activeProblemIdx] && problems[activeProblemIdx].state
+              ? problems[activeProblemIdx].state
+              : blankState();
+            applyState(targetState);
+            renderPreview();
+
+            // Persist synchronously so reloads / race conditions NEVER revert to the sample problem
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify({ folders, activeFolderIdx }));
+            } catch {}
+
+            const wantMode = (folderData.extra && folderData.extra.prevMode) === 'plain' ? 'plain' : 'color';
+            setMode(wantMode);
+            if (wantMode === 'plain') {
+              setTimeout(drawPlain, 40);
+            }
+            scheduleAutosave();
+            return true;
+          };
+          window.__buildShareHTML = (scope) => {
+            const isFolder = scope === 'folder';
+            const savedIdx = activeProblemIdx;
+            const savedState = collectState();
+            if (problems[savedIdx]) problems[savedIdx].state = savedState;
+            const list = isFolder ? problems : [problems[savedIdx]].filter(Boolean);
+            const title = isFolder
+              ? (examMeta.examHeaderName || folders[activeFolderIdx].name || 'Đề thi Tin học')
+              : ((savedState.meta && savedState.meta['f-title']) || (problems[savedIdx] && problems[savedIdx].name) || 'Bài thi Tin học');
+            let htmlPlain = '';
+            let htmlColor = '';
+            try {
+              // 1) Plain text HTML (exact .plain-doc markup + cover + header + overview + story)
+              let pInner = '';
+              if (coverActive(examMeta)) pInner += buildPlainCover(examMeta);
+              if (examMeta.examHeaderEnabled) pInner += buildPlainHeader(examMeta, list.length);
+              if (isFolder && examMeta.overviewEnabled) {
+                pInner += buildPlainOverview(problems.map((_, i) => ({ fi: activeFolderIdx, pi: i })), examMeta, true);
+              }
+              if (storyActive(examMeta) && !storyOnCover(examMeta)) pInner += buildPlainStory(examMeta);
+              pInner += list.map((pr, k) => buildPlainProblem((pr && pr.state) || blankState(), isFolder ? k + 1 : savedIdx + 1, {
+                first: k === 0,
+                flow: isFolder,
+                showLimits: true,
+                expMode: (pr && pr.plainExpMode) || 'col3',
+                hideExp: (pr && pr.plainExpHide) || [],
+                pts: pr ? plainPtsOf(pr) : '',
+              })).join('<hr class="pl-sep" style="border:0;border-top:1px dashed #CBD5E1;margin:1.4rem 0">');
+              const efNode = document.getElementById('efEndSingle');
+              const efMarkup = efNode ? efNode.outerHTML.replace(/id="efEndSingle"/g, '') : '';
+              htmlPlain = absolutizeHtmlImages(`<div class="plain-doc${getPlainFontCm() ? ' cm-all' : ''}${getPlainCodeColor() ? ' pl-cc' : ''}"><div class="pl-zoom">${pInner}${efMarkup}</div></div>`);
+
+              // 2) Color HTML (exact #printSheet clone + cover + overview + story)
+              const liveSheet = document.getElementById('printSheet');
+              const parts = [];
+              if (coverActive(examMeta)) parts.push(buildCoverPage(examMeta));
+              if (isFolder && examMeta.overviewEnabled) {
+                parts.push(buildOverviewHTML(problems.map((_, i) => ({ fi: activeFolderIdx, pi: i })), examMeta));
+              }
+              if (storyActive(examMeta) && !storyOnCover(examMeta) && (examMeta.storySeparatePage || !isFolder || !examMeta.overviewEnabled)) {
+                parts.push(buildStoryPage(examMeta));
+              }
+              list.forEach((pr, k) => {
+                applyState((pr && pr.state) || blankState());
+                const cloneNode = liveSheet.cloneNode(true);
+                cloneNode.id = `sh-ps-${k}`;
+                if (k < list.length - 1) {
+                  cloneNode.querySelectorAll('.ef-end-block').forEach((n) => n.remove());
+                }
+                const cloned = cloneNode.outerHTML
+                  .replace('<span class="footer-page-count"></span>', `<span class="footer-page-count">${esc(T('problemOf', isFolder ? k + 1 : savedIdx + 1, list.length))}</span>`);
+                parts.push(`<div class="${k > 0 ? 'page-break' : ''}">${cloned}</div>`);
+              });
+              htmlColor = absolutizeHtmlImages(parts.join(''));
+            } finally {
+              activeProblemIdx = savedIdx;
+              applyState(savedState);
+            }
+            const bundle = collectPdfStylesAndFonts();
+            return {
+              title,
+              htmlPlain,
+              htmlColor,
+              cmFont: getPlainFontCm(),
+              codeColor: getPlainCodeColor(),
+              fontLinks: bundle.fontLinks,
+              styleCss: bundle.styleCss,
+              rootVars: bundle.rootVars,
+              baseOrigin: bundle.baseOrigin,
+            };
           };
           const _rp = renderPreview;
           renderPreview = function () {
