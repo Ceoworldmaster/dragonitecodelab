@@ -347,17 +347,38 @@
     color: #FFFFFF;
   }
 
+  /* Let sidebar problem cards expand cleanly when tags are present — NEVER clip text! */
+  #navSidebar .poke-chip {
+    height: auto !important;
+    min-height: 46px !important;
+    padding: .42rem .48rem !important;
+    margin-bottom: 3px !important;
+    align-items: center !important;
+  }
+  #navSidebar .poke-chip-text {
+    gap: 2px !important;
+    overflow: hidden;
+  }
+  #navSidebar .poke-chip-name,
+  #navSidebar .poke-chip-sub {
+    line-height: 1.24 !important;
+  }
+  #navSidebar.nav-collapsed .ptg-chip-tags,
+  #navSidebar.nav-collapsed .ptg-side-filter {
+    display: none !important;
+  }
+
   .ptg-chip-tags {
     display: flex;
     flex-wrap: wrap;
-    gap: 2px;
+    gap: 3px;
     margin-top: 3px;
   }
   .ptg-mini {
     display: inline-flex;
     align-items: center;
     padding: 0 5px;
-    height: 15px;
+    height: 16px;
     border-radius: 4px;
     font-size: 9px;
     font-weight: 800;

@@ -1402,8 +1402,9 @@
           const m = data.memory;
           const color = m.freePct >= 40 ? '#10B981' : m.freePct >= 20 ? '#F59E0B' : '#EF4444';
           ramWrap.style.display = 'inline-flex';
-          ramFill.style.width = `${Math.max(4, m.freePct)}%`;
-          ramFill.style.background = color;
+          ramFill.style.display = 'block';
+          ramFill.style.width = `${Math.max(4, Math.min(100, m.freePct))}%`;
+          ramFill.style.backgroundColor = color;
           ramTxt.textContent = `Trống ${m.freePct}%`;
           ramTxt.style.color = color;
           ramHint = ` · RAM trống ${m.freeMB}/${m.totalMB} MB (đang dùng ${m.usedMB} MB)`;

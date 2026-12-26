@@ -7401,7 +7401,11 @@ vector&lt;int&gt; solveGenius(vector&lt;int&gt; f)"></textarea>
         examMeta = f.examMeta;
       }
 
-      const STORAGE_KEY = 'examBuilder_autosave_v2';
+      const __SHARE_PARAM_ID = (new URLSearchParams(window.location.search).get('share') || '').trim();
+      window.__isShareMode = Boolean(__SHARE_PARAM_ID);
+      const STORAGE_KEY = __SHARE_PARAM_ID
+        ? `examBuilder_share_session_${__SHARE_PARAM_ID}`
+        : 'examBuilder_autosave_v2';
       const LEGACY_STORAGE_KEY = 'examBuilder_autosave_v1'; // định dạng cũ (trước khi có thư mục) — dùng để migrate 1 lần
       let autosaveTimer = null;
 
@@ -8263,6 +8267,7 @@ vector&lt;int&gt; solveGenius(vector&lt;int&gt; f)"></textarea>
             }
           }
           // không có dữ liệu định dạng mới -> thử migrate dữ liệu bản cũ (trước khi có thư mục), chỉ 1 lần
+          if (__SHARE_PARAM_ID) return false;
           const legacyRaw = localStorage.getItem(LEGACY_STORAGE_KEY);
           if (legacyRaw) {
             const legacy = JSON.parse(legacyRaw);
@@ -12960,7 +12965,11 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
               folders[0].problems &&
               folders[0].problems.length === 1 &&
               String((folders[0].problems[0].state && folders[0].problems[0].state.meta && folders[0].problems[0].state.meta['f-title']) || folders[0].problems[0].name || '').includes('Dragonite Thu Hoạch Táo');
-            if (existingIdx !== -1) {
+            if (__SHARE_PARAM_ID) {
+              // Isolated share session: ALWAYS show only the shared exam & never touch main exams!
+              folders.splice(0, folders.length, newFolder);
+              activeFolderIdx = 0;
+            } else if (existingIdx !== -1) {
               folders[existingIdx] = newFolder;
               activeFolderIdx = existingIdx;
             } else if ((!hadUserData && folders.length === 1) || looksLikeDefaultSample) {
@@ -12983,7 +12992,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             applyState(targetState);
             renderPreview();
 
-            // Persist synchronously so reloads / race conditions NEVER revert to the sample problem
+            // Persist to isolated share session key (never touches examBuilder_autosave_v2 on main app)
             try {
               localStorage.setItem(STORAGE_KEY, JSON.stringify({ folders, activeFolderIdx }));
             } catch {}
