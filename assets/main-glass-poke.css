@@ -1,0 +1,727 @@
+/* =====================================================================
+ * Main Lobby — Crystal Ice-Sky × PokéLab Light Theme (v4 Refined)
+ * Gallery-grade visual hierarchy:
+ *   • Luminous airy sky-lavender aurora backdrop (never washed-out, never loud)
+ *   • Pure-white frosted glass surfaces with crisp hairline rims & soft depth
+ *   • High-contrast Slate-Navy ink (#0F172A) — zero muddy blue-on-blue text
+ *   • Bold color reserved for PRIMARY actions (+ Thêm bài, Sinh test, Active)
+ *
+ * STRICTLY @media screen & light mode (html:not([data-theme="dark"])).
+ * NEVER touches printable A4 paper or Obsidian Dark Mode!
+ * ===================================================================== */
+
+@media screen {
+  /* ---------- Hide competing legacy background layers in light mode ---------- */
+  html:not([data-theme="dark"]) .pkb-bg,
+  html:not([data-theme="dark"]) .poke-bg-blob {
+    display: none !important;
+  }
+
+  /* ---------- Luminous Aurora Ambient Layer ---------- */
+  .mgp-amb {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  html[data-theme="dark"] .mgp-amb { display: none !important; }
+
+  .mgp-amb .mgp-aurora {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(78px);
+    opacity: .68;
+    pointer-events: none;
+  }
+  .mgp-amb .a1 {
+    width: 660px; height: 480px; top: -160px; left: -120px;
+    background: radial-gradient(circle, rgba(56, 189, 248, .44), rgba(147, 197, 253, .18) 50%, transparent 74%);
+  }
+  .mgp-amb .a2 {
+    width: 620px; height: 460px; top: -130px; right: -120px;
+    background: radial-gradient(circle, rgba(167, 139, 250, .34), rgba(199, 210, 254, .18) 50%, transparent 74%);
+  }
+  .mgp-amb .a3 {
+    width: 740px; height: 460px; bottom: -200px; left: 30%;
+    background: radial-gradient(circle, rgba(96, 165, 250, .32), rgba(254, 215, 170, .16) 52%, transparent 74%);
+  }
+
+  /* Delicate Pokéball watermarks */
+  .mgp-amb .mgp-ball {
+    position: absolute;
+    border-radius: 50%;
+    border: 14px solid rgba(37, 99, 235, .07);
+    background: linear-gradient(180deg, rgba(59, 130, 246, .08) 0 46%, rgba(37, 99, 235, .08) 46% 54%, rgba(255, 255, 255, .24) 54% 100%);
+  }
+  .mgp-amb .mgp-ball::after {
+    content: "";
+    position: absolute; left: 50%; top: 50%;
+    width: 28%; height: 28%; transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: rgba(255, 255, 255, .75);
+    border: 8px solid rgba(37, 99, 235, .08);
+  }
+  .mgp-amb .b1 { width: 240px; height: 240px; top: 48px; left: 41%; opacity: .65; transform: rotate(-16deg); }
+  .mgp-amb .b2 { width: 190px; height: 190px; top: 120px; right: -60px; opacity: .55; transform: rotate(22deg); }
+  .mgp-amb .b3 { width: 220px; height: 220px; bottom: -80px; left: 20%; opacity: .5; transform: rotate(10deg); }
+
+  /* Subtle frosted 3D cubes */
+  .mgp-amb .mgp-cube {
+    position: absolute;
+    border-radius: 12px;
+    background: linear-gradient(135deg, rgba(255, 255, 255, .82), rgba(147, 197, 253, .28));
+    border: 1px solid rgba(255, 255, 255, .94);
+    box-shadow: 0 14px 30px -14px rgba(30, 64, 175, .22), inset 0 1.5px 0 #FFFFFF;
+    animation: mgpFloat 9s ease-in-out infinite;
+  }
+  .mgp-amb .c1 { width: 38px; height: 38px; top: 92px; left: 19.2%; transform: rotate(18deg); }
+  .mgp-amb .c2 { width: 26px; height: 26px; top: 53%; left: 16%; transform: rotate(-22deg); animation-delay: 2s; }
+  .mgp-amb .c3 { width: 40px; height: 40px; top: 112px; right: 2%; transform: rotate(26deg); animation-delay: 1s; }
+  .mgp-amb .c4 { width: 28px; height: 28px; bottom: 88px; right: 3.4%; transform: rotate(-14deg); animation-delay: 3.1s; }
+
+  /* Crisp Pokémon corner companions */
+  .mgp-amb .mgp-pika-corner {
+    position: absolute;
+    left: 2px;
+    bottom: 44px;
+    width: 132px;
+    height: auto;
+    opacity: .94;
+    filter: drop-shadow(0 12px 20px rgba(30, 64, 175, .18));
+    animation: mgpWave 6.5s ease-in-out infinite;
+    transform-origin: bottom center;
+  }
+  .mgp-amb .mgp-draco-corner {
+    position: absolute;
+    right: -8px;
+    bottom: 22px;
+    width: 122px;
+    height: auto;
+    opacity: .84;
+    filter: drop-shadow(0 12px 20px rgba(217, 119, 6, .18));
+    animation: mgpWave 7.5s ease-in-out 1.4s infinite;
+    transform-origin: bottom center;
+  }
+  @media (max-width: 1440px) { .mgp-amb .mgp-draco-corner { display: none; } }
+  @media (max-width: 1220px) { .mgp-amb .mgp-pika-corner { width: 92px; opacity: .58; } }
+  @media (max-width: 960px) { .mgp-amb .mgp-pika-corner, .mgp-amb .mgp-cube { display: none; } }
+
+  /* Crisp bottom-left signature pill */
+  .mgp-tagline {
+    position: fixed;
+    left: 14px;
+    bottom: 11px;
+    z-index: 25;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 4px 12px 4px 5px;
+    border-radius: 999px;
+    background: linear-gradient(135deg, #0F2654 0%, #1D4ED8 65%, #0284C7 100%);
+    border: 1px solid rgba(255, 255, 255, .55);
+    box-shadow: 0 8px 20px -10px rgba(15, 38, 84, .5), inset 0 1px 0 rgba(255, 255, 255, .3);
+    font-size: 11px;
+    font-weight: 800;
+    color: #FFFFFF;
+    letter-spacing: .02em;
+    pointer-events: none;
+  }
+  .mgp-tagline i {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 2px solid #0F172A;
+    background: linear-gradient(180deg, #EF4444 0 44%, #0F172A 44% 56%, #FFFFFF 56% 100%);
+    position: relative; flex-shrink: 0;
+  }
+  .mgp-tagline i::after {
+    content: ""; position: absolute; left: 50%; top: 50%;
+    width: 5px; height: 5px; transform: translate(-50%, -50%);
+    border-radius: 50%; background: #FFFFFF; border: 1.5px solid #0F172A;
+  }
+  html[data-theme="dark"] .mgp-tagline { display: none; }
+  @media (max-width: 1100px) { .mgp-tagline { display: none; } }
+
+  @keyframes mgpFloat {
+    0%, 100% { transform: translateY(0) rotate(14deg); }
+    50% { transform: translateY(-8px) rotate(21deg); }
+  }
+  @keyframes mgpWave {
+    0%, 100% { transform: rotate(-1.2deg) translateY(0); }
+    50% { transform: rotate(1.8deg) translateY(-5px); }
+  }
+
+  /* =====================================================================
+   * LIGHT MODE — Crystal Ice-Sky Canvas + Pure-White Elevated Cards
+   * ===================================================================== */
+  html:not([data-theme="dark"]),
+  html:not([data-theme="dark"]) body {
+    background-color: #DCEAFE !important;
+  }
+  html:not([data-theme="dark"]) body.tech-grid {
+    background-color: #DCEAFE !important;
+    background-image:
+      radial-gradient(rgba(37, 99, 235, .1) 1px, transparent 1px),
+      linear-gradient(155deg, #EDF5FF 0%, #D9E9FF 48%, #E5E8FF 82%, #F1ECFF 100%) !important;
+    background-size: 24px 24px, 100% 100% !important;
+    -webkit-font-smoothing: antialiased;
+    color: #0F172A;
+  }
+
+  html:not([data-theme="dark"]) main.print-wrap,
+  html:not([data-theme="dark"]) #navDock {
+    position: relative;
+    z-index: 2;
+  }
+
+  /* Remove harsh industrial wireframe brackets */
+  html:not([data-theme="dark"]) #navSidebar::before,
+  html:not([data-theme="dark"]) #formPanel::before,
+  html:not([data-theme="dark"]) #formPanel::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  /* ---------- Top Header: Crisp Porcelain Frost ---------- */
+  html:not([data-theme="dark"]) header.poke-topbar {
+    background: rgba(255, 255, 255, .86) !important;
+    backdrop-filter: blur(22px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+    border-bottom: 1px solid rgba(59, 130, 246, .2) !important;
+    box-shadow: 0 6px 24px -14px rgba(15, 42, 102, .18), inset 0 1px 0 #FFFFFF !important;
+    z-index: 40 !important;
+  }
+  html:not([data-theme="dark"]) header.poke-topbar::after {
+    height: 2.5px !important;
+    background: linear-gradient(90deg, #2563EB 0%, #0EA5E9 26%, #6366F1 52%, #F59E0B 78%, #2563EB 100%) !important;
+    background-size: 200% 100% !important;
+    opacity: .92 !important;
+    box-shadow: none !important;
+  }
+  html:not([data-theme="dark"]) .poke-title {
+    color: #0F172A !important;
+    font-weight: 800 !important;
+    font-size: 1.04rem !important;
+    letter-spacing: -.02em !important;
+  }
+  html:not([data-theme="dark"]) .poke-topbar p.text-stone-500 {
+    color: #475569 !important;
+    font-weight: 500 !important;
+    font-size: 10.5px !important;
+  }
+  html:not([data-theme="dark"]) #topbar-logo.poke-logo-ball {
+    border: 2px solid #0F172A !important;
+    box-shadow: 0 4px 12px -3px rgba(37, 99, 235, .36) !important;
+  }
+
+  /* Header pills — clean white glass, subtle slate-blue border */
+  html:not([data-theme="dark"]) .poke-topbar .chip-btn,
+  html:not([data-theme="dark"]) .poke-topbar .icon-btn,
+  html:not([data-theme="dark"]) .poke-topbar .pt-top-btn,
+  html:not([data-theme="dark"]) .poke-topbar button.hdr-dropdown-toggle {
+    height: 33px !important;
+    border-radius: 999px !important;
+    background: #FFFFFF !important;
+    border: 1px solid rgba(148, 163, 184, .38) !important;
+    color: #1E293B !important;
+    font-weight: 700 !important;
+    box-shadow: 0 2px 8px -4px rgba(15, 23, 42, .12), inset 0 1px 0 #FFFFFF !important;
+    transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease, color .14s ease !important;
+  }
+  html:not([data-theme="dark"]) .poke-topbar .chip-btn:hover,
+  html:not([data-theme="dark"]) .poke-topbar .icon-btn:hover,
+  html:not([data-theme="dark"]) .poke-topbar .pt-top-btn:hover {
+    border-color: #2563EB !important;
+    color: #1D4ED8 !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 6px 14px -6px rgba(37, 99, 235, .28) !important;
+  }
+
+  /* Jewel Pikachu-Gold "Sinh test" Button */
+  html:not([data-theme="dark"]) #btnOpenSinhtest {
+    height: 34px !important;
+    padding: 0 15px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(135deg, #FDE047 0%, #FACC15 48%, #F59E0B 100%) !important;
+    border: 1px solid rgba(217, 119, 6, .28) !important;
+    color: #451A03 !important;
+    font-weight: 800 !important;
+    box-shadow: 0 8px 18px -8px rgba(217, 119, 6, .52), inset 0 1.5px 0 rgba(255, 255, 255, .75) !important;
+  }
+  html:not([data-theme="dark"]) #btnOpenSinhtest:hover {
+    transform: translateY(-1px) scale(1.02) !important;
+    box-shadow: 0 12px 22px -8px rgba(217, 119, 6, .62) !important;
+  }
+  html:not([data-theme="dark"]) #btnOpenSinhtest i,
+  html:not([data-theme="dark"]) #btnOpenSinhtest svg { color: #78350F !important; }
+
+  /* Status & Autosave pills */
+  html:not([data-theme="dark"]) .pt-render-chip,
+  html:not([data-theme="dark"]) #autosaveIndicator {
+    border-radius: 999px !important;
+    border: 1px solid rgba(148, 163, 184, .32) !important;
+    background: rgba(255, 255, 255, .92) !important;
+    box-shadow: 0 2px 8px -4px rgba(15, 23, 42, .1) !important;
+  }
+
+  /* ---------- Primary Pure-White Glass Panels ---------- */
+  html:not([data-theme="dark"]) #navSidebar,
+  html:not([data-theme="dark"]) #formPanel {
+    background: rgba(255, 255, 255, .92) !important;
+    backdrop-filter: blur(20px) saturate(145%) !important;
+    -webkit-backdrop-filter: blur(20px) saturate(145%) !important;
+    border: 1px solid rgba(59, 130, 246, .22) !important;
+    border-radius: 20px !important;
+    box-shadow:
+      0 20px 44px -20px rgba(15, 42, 102, .2),
+      0 4px 12px -4px rgba(37, 99, 235, .07),
+      inset 0 1px 0 #FFFFFF !important;
+  }
+
+  /* ---------- Left Sidebar: Cấu trúc đề ---------- */
+  html:not([data-theme="dark"]) #navSidebar .nav-head {
+    padding-bottom: .5rem;
+    border-bottom: 1px solid #E8EEF7;
+    margin-bottom: .45rem;
+  }
+  html:not([data-theme="dark"]) #navSidebar .nav-title b {
+    color: #0F172A !important;
+    font-weight: 800 !important;
+    letter-spacing: -.015em !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .nav-title small {
+    color: #64748B !important;
+    font-weight: 600 !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .nav-ico-btn {
+    border-radius: 9px !important;
+    background: #F1F5F9 !important;
+    border: 1px solid transparent !important;
+    color: #475569 !important;
+    transition: all .14s ease !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .nav-ico-btn:hover {
+    background: #EFF6FF !important;
+    border-color: #BFDBFE !important;
+    color: #1D4ED8 !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .nav-new {
+    height: 40px !important;
+    border-radius: 12px !important;
+    background: linear-gradient(135deg, #2563EB 0%, #3B82F6 60%, #0EA5E9 100%) !important;
+    border: 0 !important;
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+    box-shadow: 0 10px 22px -10px rgba(37, 99, 235, .62), inset 0 1px 0 rgba(255, 255, 255, .32) !important;
+    transition: transform .14s ease, box-shadow .14s ease, filter .14s ease !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .nav-new:hover {
+    transform: translateY(-1px) !important;
+    filter: brightness(1.04) !important;
+    box-shadow: 0 14px 26px -10px rgba(37, 99, 235, .72) !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .nav-filter {
+    border-radius: 10px !important;
+    border: 1px solid #CBD5E1 !important;
+    background: #F8FAFC !important;
+    color: #0F172A !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .nav-filter:focus {
+    background: #FFFFFF !important;
+    border-color: #2563EB !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .14) !important;
+  }
+
+  /* Folder rows */
+  html:not([data-theme="dark"]) #navSidebar .folder-chip {
+    border-radius: 11px !important;
+    border: 1px solid transparent !important;
+    background: #F8FAFC !important;
+    color: #0F172A !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .folder-chip:hover {
+    background: #F1F5F9 !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .folder-chip.active {
+    background: #EFF6FF !important;
+    border-color: #BFDBFE !important;
+    box-shadow: none !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .folder-chip.active .folder-chip-icon,
+  html:not([data-theme="dark"]) #navSidebar .folder-chip.active .folder-chip-count {
+    background: linear-gradient(135deg, #2563EB, #0EA5E9) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 3px 8px -3px rgba(37, 99, 235, .45) !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .nav-children {
+    border-left: 1.5px solid #CBD5E1 !important;
+  }
+
+  /* Problem cards inside sidebar */
+  html:not([data-theme="dark"]) #navSidebar .poke-chip {
+    border-radius: 12px !important;
+    border: 1px solid #E2E8F0 !important;
+    background: #FFFFFF !important;
+    box-shadow: 0 2px 6px -4px rgba(15, 23, 42, .08) !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .poke-chip::before {
+    border-top: 1.5px solid #CBD5E1 !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .poke-chip:hover {
+    border-color: #93C5FD !important;
+    transform: translateX(2px) !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .poke-chip.active {
+    background: linear-gradient(135deg, #FFFBEB 0%, #FFFFFF 55%, #F8FBFF 100%) !important;
+    border: 1.5px solid #F59E0B !important;
+    box-shadow: 0 8px 18px -10px rgba(217, 119, 6, .34), 0 0 0 2.5px rgba(251, 191, 36, .16) !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .poke-chip.active .poke-chip-name {
+    color: #92400E !important;
+    font-weight: 800 !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .poke-chip-avatar {
+    border-radius: 9px !important;
+    background: #F1F5F9 !important;
+    border: 1px solid #E2E8F0 !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .poke-chip.active .poke-chip-avatar {
+    background: linear-gradient(135deg, #FEF3C7, #FDE68A) !important;
+    border-color: rgba(245, 158, 11, .4) !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .nav-actions .poke-tool-btn,
+  html:not([data-theme="dark"]) #navSidebar .folder-add-btn {
+    border-radius: 11px !important;
+    border: 1.5px dashed #CBD5E1 !important;
+    background: #F8FAFC !important;
+    color: #475569 !important;
+    font-weight: 700 !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar .nav-actions .poke-tool-btn:hover,
+  html:not([data-theme="dark"]) #navSidebar .folder-add-btn:hover {
+    border-style: solid !important;
+    border-color: #2563EB !important;
+    background: #EFF6FF !important;
+    color: #1D4ED8 !important;
+  }
+
+  /* ---------- Middle Editor Panel (#formPanel) ---------- */
+  html:not([data-theme="dark"]) #formPanel .poke-tabbar {
+    background: #F3F7FD !important;
+    border-bottom: 1px solid #E2EBF8 !important;
+    border-radius: 20px 20px 0 0 !important;
+    padding: .56rem .64rem !important;
+    gap: .28rem !important;
+    box-shadow: none !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .poke-tab {
+    border-radius: 10px !important;
+    padding: .46rem .66rem !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
+    transition: all .14s ease !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .poke-tab:not(.active) .poke-tab-icon {
+    color: #475569 !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .poke-tab:not(.active):hover {
+    background: #FFFFFF !important;
+    border-color: #DCE6F5 !important;
+    color: #1D4ED8 !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .poke-tab:not(.active):hover .poke-tab-icon {
+    color: #2563EB !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .poke-tab.active {
+    background: linear-gradient(135deg, #2563EB 0%, #3B82F6 60%, #0EA5E9 100%) !important;
+    border-color: transparent !important;
+    box-shadow: 0 6px 14px -6px rgba(37, 99, 235, .58), inset 0 1px 0 rgba(255, 255, 255, .3) !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .poke-tab.active::before { display: none !important; }
+  html:not([data-theme="dark"]) #formPanel .poke-tab.active .poke-tab-icon,
+  html:not([data-theme="dark"]) #formPanel .poke-tab.active .poke-tab-label {
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .poke-tab-smart:not(.active) {
+    background: linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%) !important;
+    border: 1px solid #DDD6FE !important;
+    box-shadow: none !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .poke-tab-smart:not(.active) .poke-tab-icon {
+    color: #7C3AED !important;
+  }
+
+  /* Hide redundant duplicate .panel-heading when rich hero banner exists */
+  html:not([data-theme="dark"]) #formPanel [data-panel="meta"] > .panel-heading,
+  html:not([data-theme="dark"]) #formPanel [data-panel="body"] > .panel-heading,
+  html:not([data-theme="dark"]) #formPanel [data-panel="io"] > .panel-heading,
+  html:not([data-theme="dark"]) #formPanel [data-panel="sub"] > .panel-heading,
+  html:not([data-theme="dark"]) #formPanel [data-panel="solx"] > .panel-heading {
+    display: none !important;
+  }
+
+  /* Refined soft-sky hero banner inside every tab */
+  html:not([data-theme="dark"]) #formPanel [data-pk-banner] {
+    border-radius: 14px !important;
+    border: 1px solid #DCE8FA !important;
+    background: linear-gradient(135deg, #EFF6FF 0%, #F8FBFF 55%, #F5F3FF 100%) !important;
+    box-shadow: 0 4px 14px -10px rgba(37, 99, 235, .24) !important;
+    padding: .72rem .9rem !important;
+  }
+  html:not([data-theme="dark"]) #formPanel [data-pk-banner] b,
+  html:not([data-theme="dark"]) #formPanel [data-pk-banner] [class*="title"] {
+    color: #0F172A !important;
+    font-weight: 800 !important;
+  }
+  html:not([data-theme="dark"]) #formPanel [data-pk-banner] small,
+  html:not([data-theme="dark"]) #formPanel [data-pk-banner] [class*="sub"] {
+    color: #475569 !important;
+    font-weight: 500 !important;
+  }
+
+  /* Crisp Fallback Section Heading */
+  html:not([data-theme="dark"]) #formPanel .panel-heading {
+    display: flex !important;
+    align-items: center !important;
+    gap: .62rem !important;
+    margin: 0 0 .9rem !important;
+    padding: .62rem .85rem !important;
+    background: #F4F8FE !important;
+    border: 1px solid #DCE8FA !important;
+    border-radius: 13px !important;
+    color: #0F172A !important;
+    font-weight: 800 !important;
+    box-shadow: none !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .panel-heading-icon {
+    width: 32px !important; height: 32px !important;
+    border-radius: 9px !important;
+    background: linear-gradient(135deg, #2563EB, #0EA5E9) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 4px 10px -4px rgba(37, 99, 235, .48) !important;
+  }
+
+  /* Clean Architectural White Cards & Hairline Inputs */
+  html:not([data-theme="dark"]) #formPanel .v2-card {
+    background: #FFFFFF !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 14px !important;
+    box-shadow: 0 2px 8px -6px rgba(15, 23, 42, .08) !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .field-label {
+    color: #334155 !important;
+    font-weight: 700 !important;
+    font-size: .78rem !important;
+    text-transform: none !important;
+    letter-spacing: 0 !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .field-input,
+  html:not([data-theme="dark"]) #formPanel .field-textarea,
+  html:not([data-theme="dark"]) #formPanel .formula-input,
+  html:not([data-theme="dark"]) #formPanel select {
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    border-radius: 10px !important;
+    color: #0F172A !important;
+    font-weight: 500 !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .03) !important;
+    transition: border-color .14s ease, box-shadow .14s ease !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .field-input:hover,
+  html:not([data-theme="dark"]) #formPanel .field-textarea:hover,
+  html:not([data-theme="dark"]) #formPanel select:hover {
+    border-color: #93C5FD !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .field-input:focus,
+  html:not([data-theme="dark"]) #formPanel .field-textarea:focus,
+  html:not([data-theme="dark"]) #formPanel .formula-input:focus,
+  html:not([data-theme="dark"]) #formPanel select:focus {
+    border-color: #2563EB !important;
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, .14) !important;
+    outline: 0 !important;
+  }
+
+  /* Soft Airy Dropzones */
+  html:not([data-theme="dark"]) #f-header-logo-drop,
+  html:not([data-theme="dark"]) #f-desc-img-drop,
+  html:not([data-theme="dark"]) #formPanel .imp-drop {
+    background: #F5F9FF !important;
+    border: 1.5px dashed #93C5FD !important;
+    border-radius: 12px !important;
+    color: #1E40AF !important;
+    box-shadow: none !important;
+  }
+  html:not([data-theme="dark"]) #f-header-logo-drop:hover,
+  html:not([data-theme="dark"]) #f-desc-img-drop:hover,
+  html:not([data-theme="dark"]) #formPanel .imp-drop:hover {
+    background: #EFF6FF !important;
+    border-style: solid !important;
+    border-color: #2563EB !important;
+  }
+  html:not([data-theme="dark"]) #f-header-logo-drop p,
+  html:not([data-theme="dark"]) #f-desc-img-drop p {
+    color: #334155 !important;
+    font-weight: 600 !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .chip-btn {
+    border-radius: 9px !important;
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    color: #334155 !important;
+    font-weight: 700 !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, .04) !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .chip-btn:hover {
+    border-color: #2563EB !important;
+    background: #EFF6FF !important;
+    color: #1D4ED8 !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .btn-primary-teal {
+    border-radius: 10px !important;
+    background: linear-gradient(135deg, #2563EB 0%, #3B82F6 60%, #0EA5E9 100%) !important;
+    border: 0 !important;
+    box-shadow: 0 8px 18px -8px rgba(37, 99, 235, .58) !important;
+  }
+
+  /* Settings Hub Hero Card */
+  html:not([data-theme="dark"]) .pk-hub-hero {
+    border-radius: 15px !important;
+    clip-path: none !important;
+    border: 1px solid #DCE8FA !important;
+    background: linear-gradient(135deg, #EFF6FF 0%, #F5F3FF 52%, #E0F2FE 100%) !important;
+    box-shadow: 0 8px 20px -14px rgba(37, 99, 235, .26) !important;
+  }
+
+  /* ---------- Right Preview Toolbar & Glass Frame ---------- */
+  html:not([data-theme="dark"]) .v2-prevbar {
+    background: rgba(255, 255, 255, .92) !important;
+    backdrop-filter: blur(20px) saturate(150%) !important;
+    border: 1px solid rgba(59, 130, 246, .22) !important;
+    border-radius: 15px !important;
+    box-shadow: 0 12px 28px -16px rgba(15, 42, 102, .2), inset 0 1px 0 #FFFFFF !important;
+  }
+  html:not([data-theme="dark"]) .v2-prevbar .v2-seg {
+    background: #F1F5F9 !important;
+    border: 1px solid #E2E8F0 !important;
+    border-radius: 10px !important;
+  }
+  html:not([data-theme="dark"]) .v2-prevbar .v2-seg button {
+    color: #475569 !important;
+    font-weight: 700 !important;
+  }
+  html:not([data-theme="dark"]) .v2-prevbar .v2-seg button.on {
+    background: linear-gradient(135deg, #2563EB, #0EA5E9) !important;
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 10px -4px rgba(37, 99, 235, .48) !important;
+  }
+  html:not([data-theme="dark"]) .v2-prevbar .v2-pbtn:not(.v2-print-trigger) {
+    border-radius: 10px !important;
+    background: #FFFFFF !important;
+    border: 1px solid #CBD5E1 !important;
+    color: #334155 !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+  }
+  html:not([data-theme="dark"]) .v2-prevbar .v2-pbtn:not(.v2-print-trigger):hover {
+    border-color: #2563EB !important;
+    color: #1D4ED8 !important;
+    background: #EFF6FF !important;
+  }
+  html:not([data-theme="dark"]) .v2-print-trigger {
+    border-radius: 10px !important;
+    background: linear-gradient(135deg, #2563EB 0%, #3B82F6 55%, #0EA5E9 100%) !important;
+    border: 0 !important;
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+    box-shadow: 0 8px 18px -8px rgba(37, 99, 235, .62), inset 0 1px 0 rgba(255, 255, 255, .32) !important;
+  }
+  html:not([data-theme="dark"]) .v2-print-trigger:hover {
+    filter: brightness(1.04);
+    transform: translateY(-1px);
+  }
+
+  /* Luminous soft frosted glass tablet frame around PURE WHITE A4 sheet */
+  html:not([data-theme="dark"]) #v2Stage .poke-tablet-frame {
+    background: rgba(255, 255, 255, .52) !important;
+    border: 1px solid rgba(59, 130, 246, .24) !important;
+    border-radius: 22px !important;
+    box-shadow:
+      0 24px 52px -22px rgba(15, 42, 102, .24),
+      inset 0 1px 0 rgba(255, 255, 255, .9) !important;
+  }
+  html:not([data-theme="dark"]) #printSheet,
+  html:not([data-theme="dark"]) #plainPreview,
+  html:not([data-theme="dark"]) #plainPreview .plain-doc {
+    background: #FFFFFF !important;
+  }
+
+  /* Sleek Floating Zoom Dock */
+  html:not([data-theme="dark"]) #v2FloatDock {
+    background: rgba(255, 255, 255, .94) !important;
+    border: 1px solid rgba(148, 163, 184, .34) !important;
+    box-shadow: 0 12px 26px -12px rgba(15, 42, 102, .26), inset 0 1px 0 #FFFFFF !important;
+    backdrop-filter: blur(14px) !important;
+  }
+
+  /* Highlight #togglePanel when in centered focus-preview mode */
+  html:not([data-theme="dark"]) body:has(#formPanel.hidden) #togglePanel {
+    background: linear-gradient(135deg, #2563EB, #0EA5E9) !important;
+    border-color: transparent !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 6px 14px -6px rgba(37, 99, 235, .58) !important;
+  }
+
+  /* Clean .imp-seg light mode (porcelain track, crisp active pill) */
+  html:not([data-theme="dark"]) .imp-seg {
+    background: #EEF4FC !important;
+    border: 1px solid #DCE8FA !important;
+    box-shadow: none !important;
+  }
+  html:not([data-theme="dark"]) .imp-seg-btn:not(.active) {
+    color: #475569 !important;
+  }
+  html:not([data-theme="dark"]) .imp-seg-btn:not(.active) .imp-seg-ico {
+    background: #FFFFFF !important;
+    color: #2563EB !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, .06);
+  }
+  html:not([data-theme="dark"]) .imp-seg-btn:not(.active):hover {
+    background: rgba(255, 255, 255, .72) !important;
+    border-color: #DCE8FA !important;
+    color: #0F172A !important;
+  }
+
+  /* Thin subtle scrollbars */
+  html:not([data-theme="dark"]) #formPanel::-webkit-scrollbar,
+  html:not([data-theme="dark"]) #navSidebar ::-webkit-scrollbar {
+    width: 6px; height: 6px;
+  }
+  html:not([data-theme="dark"]) #formPanel::-webkit-scrollbar-button,
+  html:not([data-theme="dark"]) #navSidebar ::-webkit-scrollbar-button {
+    display: none; width: 0; height: 0;
+  }
+  html:not([data-theme="dark"]) #formPanel::-webkit-scrollbar-thumb,
+  html:not([data-theme="dark"]) #navSidebar ::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, .28) !important;
+    border-radius: 999px !important;
+  }
+  html:not([data-theme="dark"]) #formPanel::-webkit-scrollbar-thumb:hover,
+  html:not([data-theme="dark"]) #navSidebar ::-webkit-scrollbar-thumb:hover {
+    background: rgba(37, 99, 235, .5) !important;
+  }
+
+  /* Floating right FAB stack */
+  html:not([data-theme="dark"]) .pt-hub-fab,
+  html:not([data-theme="dark"]) .ais-fab {
+    box-shadow: 0 10px 24px -8px rgba(37, 99, 235, .52), 0 0 0 3px rgba(255, 255, 255, .94) !important;
+  }
+}
+
+/* Strictly hide all ambient layers in print */
+@media print {
+  .mgp-amb,
+  .mgp-tagline {
+    display: none !important;
+  }
+}

@@ -340,7 +340,8 @@
       { id: 'undo', ico: 'fa-solid fa-rotate-left', label: 'Hoàn tác đề thi (Undo)', run: () => { closeModal(); doUndo(); } },
       { id: 'redo', ico: 'fa-solid fa-rotate-right', label: 'Làm lại đề thi (Redo)', run: () => { closeModal(); doRedo(); } },
       { id: 'ai', ico: 'fa-solid fa-wand-magic-sparkles', label: 'Mở khung AI Studio', run: () => { closeModal(); const fab = document.getElementById('aisFab'); if (fab) fab.click(); } },
-      { id: 'st', ico: 'fa-solid fa-flask', label: 'Mở Phòng Sinh Test', run: () => { closeModal(); const b = document.getElementById('btnOpenSinhtest'); if (b) b.click(); } },
+      { id: 'st', ico: 'fa-solid fa-flask', label: 'Mở Phòng Sinh Test (g++ Render)', run: () => { closeModal(); const b = document.getElementById('btnOpenSinhtest'); if (b) b.click(); } },
+      { id: 'stbr', ico: 'fa-solid fa-cubes', label: 'Sinh test kéo thả / Code Gen (/sinhtest-studio)', run: () => { closeModal(); const c = (document.getElementById('f-code')?.value || document.getElementById('f-file')?.value || '').replace(/\.\*$/, '').trim(); window.open(`/sinhtest-studio${c ? `?code=${encodeURIComponent(c)}` : ''}`, '_blank', 'noopener'); } },
       { id: 'copy', ico: 'fa-regular fa-copy', label: 'Copy thông số đề cho Sinh Test', run: () => { closeModal(); copySinhtestMeta(); } },
       { id: 'bk', ico: 'fa-solid fa-download', label: 'Sao lưu toàn bộ dữ liệu (.json)', run: () => { closeModal(); const b = document.getElementById('sgBackupBtn'); if (b) b.click(); } },
       { id: 'cursor', ico: 'fa-solid fa-computer-mouse', label: 'Bật / tắt chuột Pokémon', run: () => { closeModal(); togglePokemonCursor(); } },
@@ -679,6 +680,7 @@
           <button type="button" class="pt-util-item" id="ptUtilShare"><span><i class="fa-solid fa-link" style="width:16px"></i> Share link tạm (1h–6h)</span></button>
           <button type="button" class="pt-util-item" id="ptUtilMd"><span><i class="fa-brands fa-markdown" style="width:16px"></i> Xuất Markdown (VNOJ/OJ)</span></button>
           <button type="button" class="pt-util-item" id="ptUtilLint"><span><i class="fa-solid fa-stethoscope" style="width:16px"></i> Kiểm tra lỗi đề thi</span></button>
+          <button type="button" class="pt-util-item" id="ptUtilBrowserGen"><span><i class="fa-solid fa-cubes" style="width:16px"></i> Sinh test kéo thả (Trình duyệt)</span></button>
           <div class="pt-util-div"></div>
           <button type="button" class="pt-util-item" id="ptUtilCursor">
             <span><i class="fa-solid fa-computer-mouse" style="width:16px"></i> Chuột Pokémon</span>
@@ -709,6 +711,11 @@
       wrap.querySelector('#ptUtilShare').onclick = () => { wrap.classList.remove('open'); openShareModal(); };
       wrap.querySelector('#ptUtilMd').onclick = () => { wrap.classList.remove('open'); openMarkdownExportModal(); };
       wrap.querySelector('#ptUtilLint').onclick = () => { wrap.classList.remove('open'); openLinterModal(); };
+      wrap.querySelector('#ptUtilBrowserGen').onclick = () => {
+        wrap.classList.remove('open');
+        const c = (document.getElementById('f-code')?.value || document.getElementById('f-file')?.value || '').replace(/\.\*$/, '').trim();
+        window.open(`/sinhtest-studio${c ? `?code=${encodeURIComponent(c)}` : ''}`, '_blank', 'noopener');
+      };
       wrap.querySelector('#ptUtilCursor').onclick = () => togglePokemonCursor();
       wrap.querySelector('#ptUtilFx').onclick = () => { applyLiteMode(!isLiteMode()); syncUtilStates(); };
       wrap.querySelector('#ptUtilTour').onclick = () => {

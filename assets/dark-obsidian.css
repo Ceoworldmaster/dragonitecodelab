@@ -196,7 +196,7 @@
   html[data-theme="dark"] #formPanel input[type="text"],
   html[data-theme="dark"] #formPanel input[type="url"],
   html[data-theme="dark"] #formPanel input[type="number"],
-  html[data-theme="dark"] #formPanel textarea,
+  html[data-theme="dark"] #formPanel textarea:not(.ais-textarea),
   html[data-theme="dark"] #formPanel select {
     background: var(--obs-input) !important;
     border: 1px solid rgba(148, 163, 184, 0.2) !important;
@@ -210,7 +210,7 @@
   }
   html[data-theme="dark"] #formPanel .field-input:focus,
   html[data-theme="dark"] #formPanel input:focus,
-  html[data-theme="dark"] #formPanel textarea:focus,
+  html[data-theme="dark"] #formPanel textarea:not(.ais-textarea):focus,
   html[data-theme="dark"] #formPanel select:focus {
     background: #101A36 !important;
     border-color: var(--obs-cyan) !important;

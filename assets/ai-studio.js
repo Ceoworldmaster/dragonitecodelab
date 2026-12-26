@@ -181,16 +181,37 @@
     stage.className = 'ais-stage';
     backdrop.appendChild(stage);
 
+    // Sleek Sapphire Left Navigation Rail (shown inside expanded modal)
+    const navRail = document.createElement('aside');
+    navRail.className = 'ais-nav-rail';
+    navRail.setAttribute('aria-label', 'Điều hướng Pokédex AI Studio');
+    navRail.innerHTML = `
+      <div class="ais-rail-nav">
+        <button type="button" class="ais-rail-btn active" data-rail="studio"><i class="fa-solid fa-wand-magic-sparkles"></i><span>AI Studio</span></button>
+        <button type="button" class="ais-rail-btn" data-rail="history"><i class="fa-solid fa-clock-rotate-left"></i><span>Lịch sử</span></button>
+        <button type="button" class="ais-rail-btn" data-rail="files"><i class="fa-solid fa-file-arrow-up"></i><span>Tài liệu</span></button>
+        <button type="button" class="ais-rail-btn" data-rail="settings"><i class="fa-solid fa-gear"></i><span>Cài đặt</span></button>
+      </div>
+      <div class="ais-rail-decor" aria-hidden="true">
+        <span class="ais-rail-ball"></span>
+        <img class="ais-rail-pika" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="" loading="lazy" onerror="this.style.display='none'">
+      </div>
+    `;
+    stage.appendChild(navRail);
+
     const detailPane = document.createElement('div');
     detailPane.className = 'ais-detail-pane';
     detailPane.setAttribute('aria-label', 'Bảng thông tin chi tiết bài');
     detailPane.innerHTML = `
       <div class="ais-detail-head">
-        <div class="ais-detail-head-text">
-          <div class="ais-detail-title"><i class="fa-regular fa-rectangle-list"></i> <span>Chi tiết bài</span></div>
-          <div class="ais-detail-sub" id="aisDetailSub">Xem trước &amp; chỉnh sửa trước khi áp dụng</div>
+        <div class="ais-detail-head-left">
+          <span class="ais-detail-ico"><i class="fa-regular fa-rectangle-list"></i></span>
+          <div class="ais-detail-head-text">
+            <div class="ais-detail-title"><span>Chi tiết bài</span></div>
+            <div class="ais-detail-sub" id="aisDetailSub">Xem trước &amp; chỉnh sửa trước khi áp dụng</div>
+          </div>
         </div>
-        <button type="button" class="ais-icon-btn" id="aisCloseDetailBtn" title="Đóng bảng chi tiết (đưa khung AI về giữa)">
+        <button type="button" class="ais-icon-btn ais-close-pill" id="aisCloseDetailBtn" title="Đóng bảng chi tiết (đưa khung AI về giữa)">
           <i class="fa-solid fa-xmark"></i>
           <span>Đóng</span>
         </button>
@@ -321,6 +342,9 @@
           <span>Thả ảnh (PNG/JPG/WEBP), PDF hoặc DOCX vào đây</span>
         </div>
         <div class="ais-chips" id="aisChips"></div>
+        <div class="ais-upload-cue" id="aisUploadCue" aria-hidden="true">
+          <span class="ais-upload-badge"><i class="fa-solid fa-cloud-arrow-up"></i></span>
+        </div>
         <textarea id="aisPrompt" class="ais-textarea" rows="2"
           placeholder="Nhập mô tả, dán đề thô, hoặc dán ảnh trực tiếp (Ctrl+V)…&#10;Enter để biên dịch · Shift+Enter xuống dòng"></textarea>
         <div class="ais-toolbar">
@@ -351,6 +375,33 @@
     const elAttachBtn = root.querySelector('#aisAttachBtn');
     const elSendHost = root.querySelector('#aisSendHost');
     const elScrollBody = root.querySelector('#aisScrollBody');
+    const elUploadCue = root.querySelector('#aisUploadCue');
+
+    function syncUploadCue() {
+      if (!elUploadCue) return;
+      const busy = Boolean(elPrompt.value.trim()) || Boolean(state.files && state.files.length > 0);
+      elUploadCue.classList.toggle('is-hidden', busy);
+    }
+    elPrompt.addEventListener('input', syncUploadCue);
+
+    navRail.querySelectorAll('.ais-rail-btn').forEach((btn) => {
+      btn.onclick = () => {
+        navRail.querySelectorAll('.ais-rail-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        const key = btn.dataset.rail;
+        if (key === 'studio') {
+          if (backdrop.classList.contains('has-detail')) elCloseDetailBtn.click();
+          elPrompt.focus();
+        } else if (key === 'history') {
+          elScrollBody.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (key === 'files') {
+          elFileInput.click();
+        } else if (key === 'settings') {
+          setExpanded(false);
+          const tab = document.querySelector('#formPanel [data-tab="watermark"]');
+          if (tab) tab.click();
+        }
+      };
+    });
 
     function autoGrow(ta) {
       ta.style.height = 'auto';
@@ -436,34 +487,59 @@
 
     function renderHistory() {
       if (!state.turns.length && !state.activeResult && !state.loading) {
+        syncUploadCue();
         elHistory.innerHTML = `
           <div class="ais-empty">
             <div class="ais-empty-hero">
-              <div class="ais-empty-sprite">
-                <img src="${pokeSpriteUrl(479)}" alt="Rotom" loading="lazy" onerror="this.style.display='none'">
+              <div class="ais-empty-sprite ais-orbit-ball">
+                ${POKEBALL_SVG}
               </div>
-              <div>
+              <div class="ais-empty-hero-copy">
                 <div class="ais-empty-title">Xin chào Trainer! Gửi đề để AI biên dịch nhé</div>
                 <div class="ais-empty-sub">Kết hợp tự do 1 hoặc nhiều nguồn đầu vào trong cùng 1 lần gửi</div>
               </div>
+              <img class="ais-hero-sil" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
             </div>
             <div class="ais-empty-grid">
-              <div class="ais-cap cap-fire"><span class="ais-cap-ico"><i class="fa-regular fa-comment-dots"></i></span> Văn bản chat / đề thô</div>
-              <div class="ais-cap cap-elec"><span class="ais-cap-ico"><i class="fa-regular fa-image"></i></span> Ảnh PNG/JPG/WEBP (Ctrl+V)</div>
-              <div class="ais-cap cap-water"><span class="ais-cap-ico"><i class="fa-regular fa-file-pdf"></i></span> PDF gửi trực tiếp Gemini</div>
-              <div class="ais-cap cap-grass"><span class="ais-cap-ico"><i class="fa-regular fa-file-word"></i></span> DOCX (giữ tiêu đề &amp; bảng)</div>
+              <button type="button" class="ais-cap cap-fire" data-cap="text">
+                <span class="ais-cap-ico"><i class="fa-regular fa-comment-dots"></i></span>
+                <span class="ais-cap-text"><b>Văn bản chat / đề thô</b><small>Chat với AI, tạo đề nhanh</small></span>
+                <i class="fa-solid fa-chevron-right ais-cap-arr"></i>
+              </button>
+              <button type="button" class="ais-cap cap-elec" data-cap="img">
+                <span class="ais-cap-ico"><i class="fa-regular fa-image"></i></span>
+                <span class="ais-cap-text"><b>Ảnh PNG/JPG/WEBP (Ctrl+V)</b><small>Dán ảnh, phân tích nội dung</small></span>
+                <i class="fa-solid fa-chevron-right ais-cap-arr"></i>
+              </button>
+              <button type="button" class="ais-cap cap-water" data-cap="pdf">
+                <span class="ais-cap-ico"><i class="fa-regular fa-file-pdf"></i></span>
+                <span class="ais-cap-text"><b>PDF gửi trực tiếp Gemini</b><small>Xử lý file PDF nhanh chóng</small></span>
+                <i class="fa-solid fa-chevron-right ais-cap-arr"></i>
+              </button>
+              <button type="button" class="ais-cap cap-grass" data-cap="docx">
+                <span class="ais-cap-ico"><i class="fa-regular fa-file-word"></i></span>
+                <span class="ais-cap-text"><b>DOCX (giữ tiêu đề &amp; bảng)</b><small>Đọc file Word thông minh</small></span>
+                <i class="fa-solid fa-chevron-right ais-cap-arr"></i>
+              </button>
             </div>
             <div class="ais-quick-row">
-              <button type="button" class="ais-quick-btn" data-prompt="Chuẩn hóa nội dung sau thành đề thi Tin học chuẩn (tách riêng Ràng buộc chung, Subtask và Test mẫu). Giữ nguyên số liệu gốc.">⚡ Chuẩn hóa đề thô</button>
-              <button type="button" class="ais-quick-btn" data-prompt="Đọc toàn bộ file PDF/ảnh đính kèm, tách thành từng bài riêng nếu có nhiều bài và kiểm tra định dạng KaTeX.">🔮 Chuyển đề từ PDF/ảnh</button>
-              <button type="button" class="ais-quick-btn" data-prompt="Trích xuất đề bài từ file DOCX và giữ nguyên bảng điểm, công thức, danh sách.">🍃 Biên dịch từ DOCX</button>
+              <button type="button" class="ais-quick-btn q-gold" data-prompt="Chuẩn hóa nội dung sau thành đề thi Tin học chuẩn (tách riêng Ràng buộc chung, Subtask và Test mẫu). Giữ nguyên số liệu gốc."><i class="fa-solid fa-bolt"></i><span>Chuẩn hóa đề thô</span></button>
+              <button type="button" class="ais-quick-btn q-ball" data-prompt="Đọc toàn bộ file PDF/ảnh đính kèm, tách thành từng bài riêng nếu có nhiều bài và kiểm tra định dạng KaTeX."><span class="ais-mini-ball" aria-hidden="true"></span><span>Chuyển đề từ PDF/ảnh</span></button>
+              <button type="button" class="ais-quick-btn q-green" data-prompt="Trích xuất đề bài từ file DOCX và giữ nguyên bảng điểm, công thức, danh sách."><i class="fa-solid fa-arrows-rotate"></i><span>Biên dịch từ DOCX</span></button>
             </div>
           </div>
         `;
+        elHistory.querySelectorAll('.ais-cap').forEach((card) => {
+          card.onclick = () => {
+            if (card.dataset.cap === 'text') elPrompt.focus();
+            else elFileInput.click();
+          };
+        });
         elHistory.querySelectorAll('.ais-quick-btn').forEach((btn) => {
           btn.onclick = () => {
             elPrompt.value = btn.dataset.prompt || '';
             autoGrow(elPrompt);
+            syncUploadCue();
             elPrompt.focus();
           };
         });
@@ -544,6 +620,7 @@
     }
 
     function renderChips() {
+      syncUploadCue();
       if (!state.files.length) {
         elChips.innerHTML = '';
         return;
@@ -597,7 +674,7 @@
           if (state.abortCtrl) state.abortCtrl.abort();
         };
       } else {
-        elSendHost.innerHTML = `<button type="button" class="ais-send-btn" id="aisSendBtn"><i class="fa-solid fa-wand-magic-sparkles"></i> Biên dịch AI</button>`;
+        elSendHost.innerHTML = `<button type="button" class="ais-send-btn" id="aisSendBtn"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Biên dịch AI</span><i class="fa-solid fa-arrow-right ais-send-arr"></i></button>`;
         elSendHost.querySelector('#aisSendBtn').onclick = () => submitCompile();
       }
     }
@@ -790,72 +867,98 @@
         : '';
 
       return `
-        <div class="ais-pv-grid">
-          <div class="ais-pv-field full">
-            <label class="ais-pv-label">Tiêu đề bài</label>
-            <input class="ais-pv-input" data-edit="title" value="${esc(st.meta['f-title'])}">
+        <div class="ais-pv-cards">
+          <div class="ais-pv-card">
+            <div class="ais-pv-card-head">
+              <span class="ais-pv-badge b-blue"><i class="fa-solid fa-circle-info"></i></span>
+              <div><b>Thông tin chung</b><small>Tiêu đề, định danh, chuyên mục &amp; nhãn</small></div>
+            </div>
+            <div class="ais-pv-grid">
+              <div class="ais-pv-field full">
+                <label class="ais-pv-label">Tiêu đề bài</label>
+                <input class="ais-pv-input" data-edit="title" value="${esc(st.meta['f-title'])}" placeholder="Nhập tên bài toán…">
+              </div>
+              <div class="ais-pv-field">
+                <label class="ais-pv-label">Slug</label>
+                <input class="ais-pv-input ais-pv-mono" data-edit="slug" value="${esc(p.slug)}" placeholder="ten-bai-toan">
+              </div>
+              <div class="ais-pv-field">
+                <label class="ais-pv-label">Chuyên mục</label>
+                <input class="ais-pv-input" data-edit="category" value="${esc(p.category)}" placeholder="Đề thi Tin học">
+              </div>
+              <div class="ais-pv-field full">
+                <label class="ais-pv-label">Tóm tắt (Excerpt)</label>
+                <input class="ais-pv-input" data-edit="excerpt" value="${esc(p.excerpt)}" placeholder="Mô tả ngắn 1 dòng…">
+              </div>
+              <div class="ais-pv-field full">
+                <label class="ais-pv-label">Tags (ngăn cách bằng dấu phẩy)</label>
+                <input class="ais-pv-input" data-edit="tags" value="${esc(tagsStr)}" placeholder="dp, graph, greedy…">
+              </div>
+            </div>
           </div>
-          <div class="ais-pv-field">
-            <label class="ais-pv-label">Slug</label>
-            <input class="ais-pv-input ais-pv-mono" data-edit="slug" value="${esc(p.slug)}">
+
+          <div class="ais-pv-card">
+            <div class="ais-pv-card-head">
+              <span class="ais-pv-badge b-gold"><i class="fa-solid fa-gauge-high"></i></span>
+              <div><b>Cấu hình bài thi</b><small>Tên file, mã bài, giới hạn thời gian &amp; bộ nhớ</small></div>
+            </div>
+            <div class="ais-pv-grid">
+              <div class="ais-pv-field">
+                <label class="ais-pv-label">Tên file</label>
+                <input class="ais-pv-input ais-pv-mono" data-edit="file" value="${esc(st.meta['f-file'])}" placeholder="TASK.*">
+              </div>
+              <div class="ais-pv-field">
+                <label class="ais-pv-label">Mã bài</label>
+                <input class="ais-pv-input ais-pv-mono" data-edit="code" value="${esc(st.meta['f-code'])}" placeholder="BAI01">
+              </div>
+              <div class="ais-pv-field">
+                <label class="ais-pv-label">Thời gian</label>
+                <input class="ais-pv-input" data-edit="time" value="${esc(st.meta['f-time'])}" placeholder="1 giây / test">
+              </div>
+              <div class="ais-pv-field">
+                <label class="ais-pv-label">Bộ nhớ</label>
+                <input class="ais-pv-input" data-edit="mem" value="${esc(st.meta['f-mem'])}" placeholder="256 MB">
+              </div>
+            </div>
           </div>
-          <div class="ais-pv-field">
-            <label class="ais-pv-label">Chuyên mục</label>
-            <input class="ais-pv-input" data-edit="category" value="${esc(p.category)}">
+
+          <div class="ais-pv-card">
+            <div class="ais-pv-card-head">
+              <span class="ais-pv-badge b-green"><i class="fa-solid fa-scroll"></i></span>
+              <div><b>Nội dung đề bài</b><small>Mô tả, yêu cầu, Input/Output, ràng buộc &amp; ghi chú</small></div>
+            </div>
+            <div class="ais-pv-grid">
+              <div class="ais-pv-field full">
+                <label class="ais-pv-label">Mô tả</label>
+                <textarea class="ais-pv-textarea" rows="3" data-edit="desc" placeholder="Nội dung câu chuyện &amp; đề bài…">${esc(st.body['f-desc'])}</textarea>
+              </div>
+              <div class="ais-pv-field full">
+                <label class="ais-pv-label">Yêu cầu</label>
+                <textarea class="ais-pv-textarea" rows="2" data-edit="req" placeholder="Yêu cầu bài toán cần giải…">${esc(st.body['f-requirement'])}</textarea>
+              </div>
+              <div class="ais-pv-field">
+                <label class="ais-pv-label">Định dạng Input</label>
+                <textarea class="ais-pv-textarea" rows="2" data-edit="inReq" placeholder="Dòng đầu chứa n…">${esc(st.body['f-input-req'])}</textarea>
+              </div>
+              <div class="ais-pv-field">
+                <label class="ais-pv-label">Định dạng Output</label>
+                <textarea class="ais-pv-textarea" rows="2" data-edit="outReq" placeholder="In ra kết quả…">${esc(st.body['f-output-req'])}</textarea>
+              </div>
+              <div class="ais-pv-field full">
+                <label class="ais-pv-label">Ràng buộc chung (mỗi dòng 1 ràng buộc)</label>
+                <textarea class="ais-pv-textarea ais-pv-mono" rows="2" data-edit="gcons" placeholder="$1 \\le n \\le 10^5$">${esc(st.body['f-gcons'])}</textarea>
+              </div>
+              <div class="ais-pv-field full">
+                <label class="ais-pv-label">Ghi chú (hiện cho thí sinh)</label>
+                <textarea class="ais-pv-textarea" rows="2" data-edit="note" placeholder="Lưu ý thêm nếu có…">${esc(st.note['f-note'])}</textarea>
+              </div>
+            </div>
           </div>
-          <div class="ais-pv-field full">
-            <label class="ais-pv-label">Tóm tắt (Excerpt)</label>
-            <input class="ais-pv-input" data-edit="excerpt" value="${esc(p.excerpt)}">
-          </div>
-          <div class="ais-pv-field full">
-            <label class="ais-pv-label">Tags (ngăn cách bằng dấu phẩy)</label>
-            <input class="ais-pv-input" data-edit="tags" value="${esc(tagsStr)}">
-          </div>
-          <div class="ais-pv-field">
-            <label class="ais-pv-label">Tên file</label>
-            <input class="ais-pv-input ais-pv-mono" data-edit="file" value="${esc(st.meta['f-file'])}">
-          </div>
-          <div class="ais-pv-field">
-            <label class="ais-pv-label">Mã bài</label>
-            <input class="ais-pv-input ais-pv-mono" data-edit="code" value="${esc(st.meta['f-code'])}">
-          </div>
-          <div class="ais-pv-field">
-            <label class="ais-pv-label">Thời gian</label>
-            <input class="ais-pv-input" data-edit="time" value="${esc(st.meta['f-time'])}">
-          </div>
-          <div class="ais-pv-field">
-            <label class="ais-pv-label">Bộ nhớ</label>
-            <input class="ais-pv-input" data-edit="mem" value="${esc(st.meta['f-mem'])}">
-          </div>
-          <div class="ais-pv-field full">
-            <label class="ais-pv-label">Mô tả</label>
-            <textarea class="ais-pv-textarea" rows="3" data-edit="desc">${esc(st.body['f-desc'])}</textarea>
-          </div>
-          <div class="ais-pv-field full">
-            <label class="ais-pv-label">Yêu cầu</label>
-            <textarea class="ais-pv-textarea" rows="2" data-edit="req">${esc(st.body['f-requirement'])}</textarea>
-          </div>
-          <div class="ais-pv-field">
-            <label class="ais-pv-label">Định dạng Input</label>
-            <textarea class="ais-pv-textarea" rows="2" data-edit="inReq">${esc(st.body['f-input-req'])}</textarea>
-          </div>
-          <div class="ais-pv-field">
-            <label class="ais-pv-label">Định dạng Output</label>
-            <textarea class="ais-pv-textarea" rows="2" data-edit="outReq">${esc(st.body['f-output-req'])}</textarea>
-          </div>
-          <div class="ais-pv-field full">
-            <label class="ais-pv-label">Ràng buộc chung (mỗi dòng 1 ràng buộc)</label>
-            <textarea class="ais-pv-textarea ais-pv-mono" rows="2" data-edit="gcons">${esc(st.body['f-gcons'])}</textarea>
-          </div>
-          <div class="ais-pv-field full">
-            <label class="ais-pv-label">Ghi chú (hiện cho thí sinh)</label>
-            <textarea class="ais-pv-textarea" rows="2" data-edit="note">${esc(st.note['f-note'])}</textarea>
-          </div>
+          ${subHtml}
+          ${scoreHtml}
+          ${ioHtml}
+          ${solHtml}
         </div>
-        ${subHtml}
-        ${scoreHtml}
-        ${ioHtml}
-        ${solHtml}
       `;
     }
 
@@ -910,6 +1013,41 @@
       return { name: p.name, state: p.state };
     }
 
+    function highlightJson(jsonStr) {
+      const escaped = esc(jsonStr);
+      return escaped.replace(
+        /(&quot;(?:\\&quot;|\\.|[^&"\\]|&(?!quot;))*&quot;)(\s*:)?|\b(true|false|null)\b|(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?)/g,
+        (match, str, colon, boolNull, num) => {
+          if (str) {
+            if (colon) return `<span class="jk">${str}</span>${colon}`;
+            return `<span class="js">${str}</span>`;
+          }
+          if (boolNull === 'null') return `<span class="jnull">${boolNull}</span>`;
+          if (boolNull) return `<span class="jb">${boolNull}</span>`;
+          if (num) return `<span class="jn">${num}</span>`;
+          return match;
+        },
+      );
+    }
+
+    function renderKaTeXIn(container) {
+      if (!container || typeof window.renderMathInElement !== 'function') return;
+      try {
+        window.renderMathInElement(container, {
+          delimiters: [
+            { left: '$$', right: '$$', display: true },
+            { left: '\\[', right: '\\]', display: true },
+            { left: '$', right: '$', display: false },
+            { left: '\\(', right: '\\)', display: false },
+          ],
+          throwOnError: false,
+          strict: false,
+        });
+      } catch {
+        // ignore malformed math inside preview
+      }
+    }
+
     function renderNotesAndDiffTab(p) {
       const res = state.activeResult;
       const allNotes = [...(res.aiNotes || []), ...(p.notes || [])];
@@ -932,12 +1070,17 @@
           ['Lời giải', `${((curState.sol && curState.sol.subs) || []).length} mục`, `${((p.state.sol && p.state.sol.subs) || []).length} mục`],
         ];
         compare.forEach(([label, oldVal, newVal]) => {
-          const changed = String(oldVal || '').trim() !== String(newVal || '').trim();
+          const sOld = String(oldVal || '').trim();
+          const sNew = String(newVal || '').trim();
+          const changed = sOld !== sNew;
+          const badge = changed
+            ? `<span class="ais-diff-tag ${!sOld && sNew ? 'new' : 'chg'}">${!sOld && sNew ? 'Mới' : 'Đổi'}</span>`
+            : `<span class="ais-diff-tag same">Giữ</span>`;
           diffRows.push(`
             <div class="ais-diff-row ${changed ? 'ais-diff-changed' : ''}">
-              <div style="font-weight:700">${esc(label)}</div>
+              <div class="ais-diff-key"><span>${esc(label)}</span>${badge}</div>
               <div class="ais-diff-val">${esc(oldVal || '—')}</div>
-              <div class="ais-diff-val" style="color:var(--ais-ink)">${esc(newVal || '—')}</div>
+              <div class="ais-diff-val ais-diff-new">${esc(newVal || '—')}</div>
             </div>
           `);
         });
@@ -1127,17 +1270,37 @@
         bodyHtml = renderPreviewTab(p);
       } else if (state.previewTab === 'json') {
         const jsonStr = JSON.stringify(buildJsonPayload(p), null, 2);
+        const lines = jsonStr.split('\n');
+        const lineCount = lines.length;
+        const sizeStr = formatBytes(new Blob([jsonStr]).size);
+        const fileName = `${(p.state.meta['f-code'] || p.slug || 'problem').toString().toLowerCase()}_${state.jsonView === 'full' ? 'full' : 'state'}.json`;
+        const gutter = lines.map((_, i) => i + 1).join('\n');
         bodyHtml = `
           <div class="ais-json-toolbar">
             <div class="ais-seg-mini">
               <button type="button" class="${state.jsonView === 'state' ? 'active' : ''}" data-jview="state">Schema lưu web (state)</button>
               <button type="button" class="${state.jsonView === 'full' ? 'active' : ''}" data-jview="full">Đầy đủ (+ metadata)</button>
             </div>
-            <button type="button" class="ais-btn" id="aisPushText" title="Chuyển sang định dạng ### ở tab Nhập từ Text">
-              <i class="fa-solid fa-arrow-right-arrow-left"></i> Đẩy sang ô Text (###)
-            </button>
+            <div class="ais-json-acts">
+              <button type="button" class="ais-btn" id="aisJsonCopyBtn" title="Sao chép JSON">
+                <i class="fa-regular fa-copy"></i> Copy JSON
+              </button>
+              <button type="button" class="ais-btn ais-btn-pri" id="aisPushText" title="Chuyển sang định dạng ### ở tab Nhập từ Text">
+                <i class="fa-solid fa-arrow-right-arrow-left"></i> Đẩy sang ô Text (###)
+              </button>
+            </div>
           </div>
-          <pre class="ais-pre-json">${esc(jsonStr)}</pre>
+          <div class="ais-json-win">
+            <div class="ais-json-win-bar">
+              <div class="ais-json-dots"><span></span><span></span><span></span></div>
+              <span class="ais-json-fname"><i class="fa-regular fa-file-code"></i> ${esc(fileName)}</span>
+              <span class="ais-json-stats">${lineCount} dòng · ${sizeStr}</span>
+            </div>
+            <div class="ais-json-scroll">
+              <pre class="ais-json-gutter" aria-hidden="true">${gutter}</pre>
+              <pre class="ais-pre-json" data-raw-json="1">${highlightJson(jsonStr)}</pre>
+            </div>
+          </div>
         `;
       } else {
         bodyHtml = renderNotesAndDiffTab(p);
@@ -1184,21 +1347,23 @@
       });
       if (state.previewTab === 'preview') {
         bindPreviewEdits(p);
-        if (typeof window.renderMathInElement === 'function') {
-          elResult.querySelectorAll('.ais-pv-section').forEach((sec) => {
-            try {
-              window.renderMathInElement(sec, {
-                delimiters: [
-                  { left: '$$', right: '$$', display: true },
-                  { left: '$', right: '$', display: false },
-                ],
-                throwOnError: false,
-              });
-            } catch {
-              // ignore malformed math inside preview
-            }
-          });
-        }
+        elResult.querySelectorAll('.ais-pv-section').forEach((sec) => renderKaTeXIn(sec));
+      } else if (state.previewTab === 'notes') {
+        elResult.querySelectorAll('.ais-diff-val, .ais-note-list, .ais-pv-section').forEach((node) => renderKaTeXIn(node));
+      }
+
+      const jsonCopyBtn = elResult.querySelector('#aisJsonCopyBtn');
+      if (jsonCopyBtn) {
+        jsonCopyBtn.onclick = async () => {
+          const raw = JSON.stringify(buildJsonPayload(p), null, 2);
+          try {
+            await navigator.clipboard.writeText(raw);
+            jsonCopyBtn.innerHTML = '<i class="fa-solid fa-check"></i> Đã copy';
+            setTimeout(() => { jsonCopyBtn.innerHTML = '<i class="fa-regular fa-copy"></i> Copy JSON'; }, 1600);
+          } catch {
+            setBanner('warn', 'Chưa cấp quyền clipboard — hãy bôi đen và Ctrl+C.');
+          }
+        };
       }
 
       const pushTextBtn = elResult.querySelector('#aisPushText');

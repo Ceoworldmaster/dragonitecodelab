@@ -5784,9 +5784,35 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         const req = plainText(body['f-requirement']);
         if (req) h += '<div class="pl-req">' + plainRunIn(T('reqRun'), req) + '</div>';
 
-        // Dữ liệu vào
+        // Dữ liệu vào (tự thêm dấu đầu dòng • cho các dòng mô tả thuần, không nhân đôi nếu đã có list/bảng)
         {
-          const user = plainText(body['f-input-req']);
+          const rawIn = String(body['f-input-req'] || '');
+          let user = plainText(rawIn);
+          if (user && !/<(ul|ol|table|pre)\b/i.test(user)) {
+            const items = [];
+            const pRe = /<p[^>]*>([\s\S]*?)<\/p>/gi;
+            let m, matched = false;
+            while ((m = pRe.exec(user)) !== null) {
+              matched = true;
+              const inner = m[1].trim();
+              if (!inner) continue;
+              if (/katex-display|\$\$/i.test(inner)) {
+                items.push({ raw: `<p>${inner}</p>` });
+              } else {
+                inner.split(/<br\s*\/?>/i).forEach(seg => {
+                  const s = seg.trim().replace(/^([•\-*+]|\u2022|\u2013|\u2014)\s+/, '');
+                  if (s) items.push({ li: s });
+                });
+              }
+            }
+            if (matched && items.length) {
+              let out = '', buf = [];
+              const flush = () => { if (buf.length) { out += `<ul class="pl-in-list">${buf.map(x => `<li>${x}</li>`).join('')}</ul>`; buf = []; } };
+              items.forEach(it => { if (it.li) buf.push(it.li); else { flush(); out += it.raw; } });
+              flush();
+              user = out;
+            }
+          }
           if (isStd()) h += `<p class="pl-keep"><span class="pl-run">${T('dataRun')}</span> ${T('plainInStd')}</p>` + user;
           else if (base) h += `<p class="pl-keep"><span class="pl-run">${T('dataRun')}</span> ${T('plainInFile', esc(base))}</p>` + user;
           else if (user) h += plainRunIn(T('dataRun'), user);

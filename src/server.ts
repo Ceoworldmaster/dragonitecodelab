@@ -11,8 +11,9 @@ import {
   getGeminiConfig,
   type UploadedInputFile,
 } from './compile-service.js';
-import { mountSinhtestRoutes } from './sinhtest-service.js';
+import { mountSinhtestRoutes, stopSinhtestWorker } from './sinhtest-service.js';
 import { mountShareRoutes } from './share-service.js';
+import { generateTestSpecWithGemini } from './ai-testgen-service.js';
 import type { CompileErrorResponse, HistoryTurn } from './types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -257,6 +258,37 @@ function readServerMemory() {
   return { usedMB, freeMB, totalMB, freePct, usedPct };
 }
 
+// ---------- API AI đọc test mẫu -> tự ráp khối + viết code sinh test ----------
+app.post('/api/ai-testgen', aiRateLimiter, async (req: Request, res: Response) => {
+  try {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const sampleInput = String(body.sampleInput || '').trim();
+    const inputSpec = String(body.inputSpec || '').trim();
+    if (!sampleInput && !inputSpec) {
+      res.status(400).json({ ok: false, error: 'Hãy dán ít nhất một test mẫu (.INP) hoặc mô tả định dạng Input.' });
+      return;
+    }
+    const result = await generateTestSpecWithGemini({
+      sampleInput,
+      sampleOutput: String(body.sampleOutput || '').trim() || undefined,
+      inputSpec: inputSpec || undefined,
+      constraints: String(body.constraints || '').trim() || undefined,
+      subtasks: String(body.subtasks || '').trim() || undefined,
+      problemTitle: String(body.problemTitle || '').trim() || undefined,
+      code: String(body.code || '').trim() || undefined,
+    });
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    const e = err as Error & { status?: number; code?: string };
+    const status = e.status && e.status >= 400 && e.status < 600 ? e.status : 500;
+    res.status(status).json({
+      ok: false,
+      code: e.code || 'AI_TESTGEN_FAILED',
+      error: e.message || 'Không thể phân tích test mẫu bằng AI.',
+    });
+  }
+});
+
 // ---------- API Health (không bao giờ trả API key!) ----------
 app.get('/api/health', (_req: Request, res: Response) => {
   const { apiKey, model } = getGeminiConfig();
@@ -420,6 +452,8 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 
 // Đường dẫn đẹp tương thích các liên kết sẵn có trong index.html
 app.get('/huong-dan', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'huong-dan.html')));
+app.get('/sinhtest-studio', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'sinh-test-trinh-duyet.html')));
+app.get('/sinh-test-trinh-duyet', (_req, res) => res.redirect(301, '/sinhtest-studio'));
 app.get('/trinh-soan-van-ban', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'trinh-soan-van-ban.html')));
 
 // Phục vụ các file tĩnh công khai
@@ -436,7 +470,7 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
   sendError(res, 500, 'SERVER_ERROR', 'Lỗi máy chủ nội bộ.');
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   const { apiKey, model } = getGeminiConfig();
   const configured = Boolean(apiKey && apiKey !== 'your_gemini_api_key_here');
   console.log(`\n🚀 Trình soạn đề thi Tin học + Google AI Studio đang chạy tại: http://localhost:${PORT}`);
@@ -444,3 +478,37 @@ app.listen(PORT, () => {
   console.log(`   API Key      : ${configured ? '✓ Đã cấu hình (.env.local / env)' : '⚠ CHƯA cấu hình — tạo file .env.local từ .env.example'}`);
   console.log(`   Giới hạn tệp : Tối đa ${MAX_FILES} tệp · ${MAX_FILE_SIZE_MB} MB/tệp · ${MAX_TOTAL_SIZE_MB} MB/lần\n`);
 });
+
+server.on('error', (err: NodeJS.ErrnoException) => {
+  if (err.code === 'EADDRINUSE') {
+    console.error(`\n⚠ Cổng ${PORT} đang được sử dụng. Hãy tắt tiến trình cũ hoặc chạy với $env:PORT=3001; npm start\n`);
+  } else {
+    console.error('[server listen error]', err);
+  }
+  stopSinhtestWorker();
+  process.exit(1);
+});
+
+let shuttingDown = false;
+function gracefulShutdown(signal: string) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  console.log(`\n[shutdown] Nhận tín hiệu ${signal} — đang đóng server và tiến trình sinhtest.py...`);
+  stopSinhtestWorker();
+
+  const forceTimer = setTimeout(() => {
+    console.warn('[shutdown] Quá thời gian chờ — buộc thoát tiến trình.');
+    process.exit(0);
+  }, 3000);
+  if (typeof forceTimer.unref === 'function') forceTimer.unref();
+
+  server.close(() => {
+    clearTimeout(forceTimer);
+    console.log('[shutdown] Đã đóng sạch cổng ' + PORT + '. Tạm biệt!');
+    process.exit(0);
+  });
+}
+
+process.on('SIGINT', () => gracefulShutdown('SIGINT'));
+process.on('SIGTERM', () => gracefulShutdown('SIGTERM'));
+process.on('SIGHUP', () => gracefulShutdown('SIGHUP'));

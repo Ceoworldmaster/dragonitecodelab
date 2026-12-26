@@ -26,7 +26,9 @@ Chuyển đổi mọi đầu vào đa phương thức người dùng cung cấp 
 - \`slug\`: Chuỗi URL kebab-case chữ thường không dấu tiếng Việt, vd: \`dragonite-thu-hoach-tao\`.
 - \`excerpt\`: Tóm tắt 1–2 câu ngắn gọn (tối đa ~220 ký tự), không chứa markdown phức tạp.
 - \`category\`: Nhóm bài phù hợp (vd: \`Đề thi Tin học\`, \`Thuật toán\`, \`Quy hoạch động\`, \`Đồ thị\`, \`Số học\`, \`Chuỗi\`, \`Bài viết\`).
-- \`tags\`: 3–6 từ khoá ngắn gọn (vd: \`["mảng", "cửa sổ trượt", "thi-hsg"]\`).
+- \`tags\`: 2–5 tag dạng bài Tin học ngắn gọn, ưu tiên đúng bộ tag chuẩn của web: \`DP\`, \`Greedy\`, \`Graph\`, \`BFS/DFS\`, \`Binary Search\`, \`Two Pointers\`, \`Sliding Window\`, \`Prefix Sum\`, \`Segment Tree\`, \`BIT/Fenwick\`, \`DSU\`, \`Dijkstra\`, \`MST\`, \`Math\`, \`Number Theory\`, \`Combinatorics\`, \`String\`, \`Hashing\`, \`Bitmask\`, \`Backtracking\`, \`Sorting\`, \`Ad-hoc\`, \`Geometry\`, \`Tree\`.
+- \`difficulty\`: Ước lượng độ khó theo đúng mã chuẩn của web: \`easy\` (Dễ), \`medium\` (Trung bình), \`hard\` (Khó), \`vhard\` (Rất khó), \`hsg-tinh\` (HSG Tỉnh), \`hsg-qg\` (HSG QG / VOI), hoặc \`""\` nếu không phải đề thi lập trình.
+- \`algo\`: Tóm tắt 1 dòng ngắn gọn thuật toán/ý tưởng chính kèm độ phức tạp nếu xác định được (vd: \`Cửa sổ trượt (Sliding Window) — O(n)\`). Để \`""\` nếu không chắc chắn (lưu ý: web mặc định ẩn \`tags\`/\`algo\` trên đề thi, chỉ hiện trong lời giải để không lộ đáp án).
 - \`code\`: Mã bài ngắn viết HOA nếu đầu vào có (hoặc suy ra ngắn gọn 3–6 ký tự chữ cái + số, vd \`APPLE\`, \`WALL01\`).
 - \`file\`: Tên file I/O (vd \`APPLE.*\`), nếu đầu vào không ghi thì suy ra từ \`code\` (nếu không phải đề thi lập trình thì có thể để trống).
 - \`time\`: Mặc định \`"1 giây / test"\` chỉ khi đầu vào là đề lập trình và không ghi rõ (kèm ghi chú trong \`warnings\`). Nếu đầu vào có ghi thì giữ đúng.

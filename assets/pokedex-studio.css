@@ -432,7 +432,7 @@
   #formPanel input[type="url"],
   #formPanel input[type="search"],
   #formPanel select,
-  #formPanel textarea {
+  #formPanel textarea:not(.ais-textarea) {
     border-radius: 10px !important;
     transition: border-color .15s ease, box-shadow .15s ease, background-color .15s ease !important;
   }
@@ -441,7 +441,7 @@
   #formPanel input[type="url"]:focus,
   #formPanel input[type="search"]:focus,
   #formPanel select:focus,
-  #formPanel textarea:focus {
+  #formPanel textarea:not(.ais-textarea):focus {
     outline: none !important;
     border-color: var(--pk-blue) !important;
     box-shadow: var(--pk-glow) !important;

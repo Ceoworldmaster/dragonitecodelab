@@ -51,9 +51,16 @@ export const GEMINI_RESPONSE_SCHEMA: Schema = {
           tags: {
             type: Type.ARRAY,
             items: { type: Type.STRING },
-            description: '3-6 từ khóa ngắn gọn.',
+            description: '2-5 tag dạng bài Tin học ngắn gọn (ưu tiên: DP, Greedy, Graph, BFS/DFS, Binary Search, Two Pointers, Sliding Window, Prefix Sum, Segment Tree, BIT/Fenwick, DSU, Dijkstra, MST, Math, Number Theory, Combinatorics, String, Hashing, Bitmask, Backtracking, Sorting, Ad-hoc, Geometry, Tree).',
           },
-          difficulty: { type: Type.STRING, description: 'Độ khó nếu suy ra được (vd: Dễ, Trung bình, Khó), hoặc để trống.' },
+          difficulty: {
+            type: Type.STRING,
+            description: 'Độ khó chuẩn hóa: easy | medium | hard | vhard | hsg-tinh | hsg-qg (hoặc để trống nếu không rõ).',
+          },
+          algo: {
+            type: Type.STRING,
+            description: 'Tóm tắt 1 dòng ngắn gọn thuật toán/ý tưởng chính kèm độ phức tạp nếu rõ (vd: Cửa sổ trượt — O(n)). Để trống nếu không chắc chắn.',
+          },
           file: { type: Type.STRING, description: 'Tên tệp I/O, vd APPLE.*' },
           code: { type: Type.STRING, description: 'Mã bài viết hoa, vd DRB01 hoặc APPLE' },
           time: { type: Type.STRING, description: 'Giới hạn thời gian, vd 1 giây / test' },
@@ -151,6 +158,7 @@ export const GEMINI_RESPONSE_SCHEMA: Schema = {
           'category',
           'tags',
           'difficulty',
+          'algo',
           'file',
           'code',
           'time',
@@ -246,6 +254,7 @@ const RawProblemSchema = z.object({
   category: str,
   tags: strArr,
   difficulty: str,
+  algo: str.optional().default(''),
   file: str,
   code: str,
   time: str,
@@ -594,6 +603,23 @@ function cleanTextField(input: string): string {
   return repairLatexBackslashes(stripListTags((input || '').replace(/\r\n/g, '\n').trim()));
 }
 
+function normalizeDifficultyId(raw: string): string {
+  const s = (raw || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/đ/g, 'd')
+    .trim();
+  if (!s) return '';
+  if (s === 'easy' || s === 'de' || s.includes('co ban') || s.includes('nhap mon')) return 'easy';
+  if (s === 'medium' || s === 'trung binh' || s === 'tb' || s.includes('kha')) return 'medium';
+  if (s === 'vhard' || s === 'rat kho' || s.includes('cuc kho')) return 'vhard';
+  if (s === 'hard' || s === 'kho') return 'hard';
+  if (s === 'hsg-qg' || s.includes('quoc gia') || s.includes('hsg qg') || s.includes('voi')) return 'hsg-qg';
+  if (s === 'hsg-tinh' || s.includes('hsg tinh') || s.includes('cap tinh') || s.includes('tinh')) return 'hsg-tinh';
+  return '';
+}
+
 function buildProblemState(
   raw: RawCompiledProblem,
   defaults: { org?: string; orgSub?: string },
@@ -633,6 +659,17 @@ function buildProblemState(
       'f-code': (raw.code || '').trim().toUpperCase(),
       'f-time': (raw.time || '1 giây / test').trim(),
       'f-mem': (raw.mem || '256 MB').trim(),
+    },
+    metaTags: {
+      difficulty: normalizeDifficultyId(raw.difficulty || ''),
+      tags: (raw.tags || [])
+        .map((t) => String(t || '').trim().slice(0, 32))
+        .filter(Boolean)
+        .slice(0, 8),
+      algo: (raw.algo || '').trim().slice(0, 220),
+      showInColor: false,
+      showInPlain: false,
+      showInSol: true,
     },
     body: {
       'f-desc-img': '',

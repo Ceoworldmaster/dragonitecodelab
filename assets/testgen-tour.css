@@ -1,0 +1,103 @@
+/* =====================================================================
+ * Live Spotlight Tour inside /sinhtest-studio (PokéLab Test Studio)
+ * ===================================================================== */
+.tgt-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 9800;
+  pointer-events: auto;
+}
+.tgt-ring {
+  position: fixed;
+  z-index: 9801;
+  border-radius: 14px;
+  border: 2.5px solid #38BDF8;
+  box-shadow: 0 0 0 9999px rgba(6, 12, 28, .62), 0 0 26px 4px rgba(56, 189, 248, .65);
+  pointer-events: none;
+  transition: all .28s cubic-bezier(.22, 1, .36, 1);
+}
+.tgt-card {
+  position: fixed;
+  z-index: 9802;
+  width: min(360px, 92vw);
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1.5px solid rgba(255, 255, 255, .9);
+  background: linear-gradient(180deg, #FFFFFF 0%, #F4F8FF 100%);
+  box-shadow: 0 24px 60px -16px rgba(0, 0, 0, .55);
+  color: #0F172A;
+  font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+  transition: top .25s ease, left .25s ease;
+}
+html[data-theme="dark"] .tgt-card {
+  background: linear-gradient(180deg, #131E3A 0%, #0A1020 100%);
+  border-color: rgba(56, 189, 248, .4);
+  color: #F1F5F9;
+}
+.tgt-card::before {
+  content: "";
+  display: block;
+  height: 3.5px;
+  background: linear-gradient(90deg, #2563EB, #0EA5E9, #7C3AED, #FACC15);
+}
+.tgt-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 6px;
+}
+.tgt-head img {
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #DBEAFE, #EDE9FE);
+  padding: 3px;
+}
+.tgt-meta { flex: 1; min-width: 0; }
+.tgt-step {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .6rem;
+  font-weight: 800;
+  color: #2563EB;
+  letter-spacing: .04em;
+}
+html[data-theme="dark"] .tgt-step { color: #7DD3FC; }
+.tgt-head b { display: block; font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif; font-size: 1.05rem; font-weight: 800; line-height: 1.18; }
+.tgt-x {
+  width: 26px; height: 26px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, .35);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.tgt-body { padding: 4px 14px 12px; font-size: .78rem; line-height: 1.56; color: #334155; }
+html[data-theme="dark"] .tgt-body { color: #CBD5E1; }
+.tgt-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px 12px;
+  border-top: 1px solid rgba(148, 163, 184, .2);
+}
+.tgt-dots { display: flex; gap: 4px; }
+.tgt-dots i { width: 6px; height: 6px; border-radius: 999px; background: rgba(148, 163, 184, .4); display: block; }
+.tgt-dots i.on { width: 16px; background: #2563EB; }
+.tgt-acts { display: flex; gap: 6px; }
+.tgt-btn {
+  padding: 5px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, .4);
+  background: transparent;
+  color: inherit;
+  font-size: .72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.tgt-btn:disabled { opacity: .4; cursor: not-allowed; }
+.tgt-btn.pri {
+  background: linear-gradient(135deg, #2563EB, #0EA5E9);
+  border-color: transparent;
+  color: #FFFFFF;
+}

@@ -1,0 +1,307 @@
+/* =====================================================================
+ * Cosmic Sci-Fi × Geometric × Pokémon Animated FX Layer
+ * Shared across Main Lobby (index.html) & PokéLab Studio (/sinhtest-studio).
+ * Pure GPU transforms & opacity · zero JS overhead · pointer-events: none.
+ * STRICTLY @media screen — hidden in @media print & respects reduced-motion.
+ * ===================================================================== */
+
+@media screen {
+  .cfx-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ---------- Twinkling Constellation Stars ---------- */
+  .cfx-star {
+    position: absolute;
+    width: var(--sz, 4px);
+    height: var(--sz, 4px);
+    border-radius: 50%;
+    background: var(--sc, #FFFFFF);
+    box-shadow: 0 0 8px var(--sc, #38BDF8), 0 0 14px rgba(56, 189, 248, .55);
+    opacity: .25;
+    animation: cfxTwinkle var(--dur, 3.2s) ease-in-out var(--delay, 0s) infinite;
+  }
+  .cfx-star.cross {
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .cfx-star.cross::before,
+  .cfx-star.cross::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--sc, #FFFFFF);
+    border-radius: 999px;
+    box-shadow: 0 0 8px var(--sc, #38BDF8);
+  }
+  .cfx-star.cross::before { width: 100%; height: 2px; }
+  .cfx-star.cross::after { width: 2px; height: 100%; }
+
+  @keyframes cfxTwinkle {
+    0%, 100% { opacity: .18; transform: scale(.75) rotate(0deg); }
+    50% { opacity: .95; transform: scale(1.22) rotate(45deg); }
+  }
+
+  /* ---------- Luminous Shooting Stars / Meteors ---------- */
+  .cfx-meteor {
+    position: absolute;
+    top: var(--y, 12%);
+    left: var(--x, 10%);
+    width: var(--len, 150px);
+    height: 2.5px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, var(--mc, #38BDF8) 55%, #FFFFFF 100%);
+    box-shadow: 0 0 12px var(--mc, #38BDF8);
+    transform: rotate(30deg) translate3d(-120%, 0, 0);
+    opacity: 0;
+    animation: cfxShoot var(--dur, 6.5s) cubic-bezier(.16, .6, .32, 1) var(--delay, 0s) infinite;
+  }
+  .cfx-meteor::after {
+    content: "";
+    position: absolute;
+    right: -2px;
+    top: 50%;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    transform: translateY(-50%);
+    background: #FFFFFF;
+    box-shadow: 0 0 12px 3px var(--mc, #38BDF8), 0 0 22px 5px rgba(255, 255, 255, .65);
+  }
+  @keyframes cfxShoot {
+    0% { opacity: 0; transform: rotate(30deg) translate3d(-160px, 0, 0) scaleX(.7); }
+    6% { opacity: 1; }
+    24% { opacity: .95; transform: rotate(30deg) translate3d(520px, 0, 0) scaleX(1.1); }
+    30%, 100% { opacity: 0; transform: rotate(30deg) translate3d(680px, 0, 0) scaleX(.4); }
+  }
+
+  /* ---------- Spinning Sci-Fi Geometric Hexagons ---------- */
+  .cfx-hex {
+    position: absolute;
+    width: var(--sz, 68px);
+    height: var(--sz, 68px);
+    clip-path: polygon(25% 4%, 75% 4%, 98% 50%, 75% 96%, 25% 96%, 2% 50%);
+    background: linear-gradient(135deg, rgba(255, 255, 255, .68), rgba(59, 130, 246, .28));
+    border: 2px solid rgba(59, 130, 246, .42);
+    opacity: .68;
+    animation: cfxSpinSlow var(--dur, 24s) linear infinite;
+  }
+  .cfx-hex.outline {
+    background: transparent;
+    clip-path: none;
+    border: 0;
+    opacity: .72;
+  }
+  .cfx-hex.outline svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    filter: drop-shadow(0 6px 14px rgba(37, 99, 235, .28));
+  }
+  html[data-theme="dark"] .cfx-hex {
+    opacity: .42;
+  }
+  @keyframes cfxSpinSlow {
+    from { transform: rotate(0deg) translateY(0); }
+    50% { transform: rotate(180deg) translateY(-8px); }
+    to { transform: rotate(360deg) translateY(0); }
+  }
+
+  /* ---------- Dashed Orbital Sci-Fi Radar Rings ---------- */
+  .cfx-ring {
+    position: absolute;
+    width: var(--sz, 180px);
+    height: var(--sz, 180px);
+    border-radius: 50%;
+    border: 2px dashed rgba(37, 99, 235, .28);
+    animation: cfxOrbit var(--dur, 28s) linear infinite;
+  }
+  .cfx-ring::before {
+    content: "";
+    position: absolute;
+    inset: 14px;
+    border-radius: 50%;
+    border: 1.5px solid rgba(14, 165, 233, .28);
+  }
+  .cfx-ring::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    transform: translateX(-50%);
+    background: #38BDF8;
+    box-shadow: 0 0 10px 2px rgba(56, 189, 248, .75);
+  }
+  html[data-theme="dark"] .cfx-ring {
+    border-color: rgba(56, 189, 248, .26);
+  }
+  @keyframes cfxOrbit {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* ---------- Angular Floating Energy Diamonds ---------- */
+  .cfx-diamond {
+    position: absolute;
+    width: var(--sz, 22px);
+    height: var(--sz, 22px);
+    border-radius: 4px;
+    transform: rotate(45deg);
+    background: linear-gradient(135deg, rgba(255, 255, 255, .9), var(--dc, rgba(56, 189, 248, .55)));
+    border: 1.5px solid rgba(255, 255, 255, .86);
+    box-shadow: 0 8px 20px -6px var(--dc, rgba(37, 99, 235, .5));
+    animation: cfxBobDiamond var(--dur, 5.5s) ease-in-out var(--delay, 0s) infinite;
+  }
+  @keyframes cfxBobDiamond {
+    0%, 100% { transform: rotate(45deg) translate3d(0, 0, 0) scale(1); }
+    50% { transform: rotate(45deg) translate3d(6px, -12px, 0) scale(1.12); }
+  }
+
+  /* ---------- Extra Floating Pokémon Companions ---------- */
+  .cfx-poke {
+    position: absolute;
+    width: var(--sz, 64px);
+    height: auto;
+    opacity: var(--op, .42);
+    filter: drop-shadow(0 8px 14px rgba(29, 78, 216, .28));
+    animation: cfxPokeFloat var(--dur, 7s) ease-in-out var(--delay, 0s) infinite;
+  }
+  .cfx-poke.px { image-rendering: pixelated; }
+  html[data-theme="dark"] .cfx-poke { opacity: calc(var(--op, .42) * .72); }
+  @keyframes cfxPokeFloat {
+    0%, 100% { transform: translate3d(0, 0, 0) rotate(-3deg); }
+    35% { transform: translate3d(8px, -12px, 0) rotate(3deg); }
+    70% { transform: translate3d(-6px, -6px, 0) rotate(-2deg); }
+  }
+
+  /* ---------- Drifting Diagonal Aurora Beams ---------- */
+  .cfx-beam {
+    position: absolute;
+    top: -20%;
+    width: 240px;
+    height: 150%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .22), transparent);
+    transform: rotate(22deg) translateX(-160%);
+    animation: cfxBeamSweep 14s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .cfx-beam.b2 {
+    width: 160px;
+    background: linear-gradient(90deg, transparent, rgba(56, 189, 248, .18), transparent);
+    animation-delay: 6.5s;
+    animation-duration: 18s;
+  }
+  html[data-theme="dark"] .cfx-beam {
+    background: linear-gradient(90deg, transparent, rgba(56, 189, 248, .12), transparent);
+  }
+  @keyframes cfxBeamSweep {
+    0% { transform: rotate(22deg) translateX(-220%); opacity: 0; }
+    12% { opacity: 1; }
+    50% { transform: rotate(22deg) translateX(620%); opacity: .85; }
+    60%, 100% { transform: rotate(22deg) translateX(700%); opacity: 0; }
+  }
+
+  /* ---------- Attention-Grabbing Sheen Sweep on Key CTAs ---------- */
+  @keyframes cfxSheen {
+    0% { left: -75%; }
+    36%, 100% { left: 135%; }
+  }
+  .nav-new,
+  #btnOpenSinhtest,
+  .v2-print-trigger,
+  .tg-build-btn,
+  .ais-send-btn {
+    position: relative !important;
+    overflow: hidden !important;
+  }
+  .nav-new::before,
+  #btnOpenSinhtest::before,
+  .v2-print-trigger::before,
+  .tg-build-btn::before,
+  .ais-send-btn::before {
+    content: "";
+    position: absolute;
+    top: -45%;
+    left: -75%;
+    width: 38%;
+    height: 190%;
+    transform: rotate(24deg);
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .44), transparent);
+    pointer-events: none;
+    animation: cfxSheen 4.6s cubic-bezier(.22, 1, .36, 1) infinite;
+    z-index: 1;
+  }
+  #btnOpenSinhtest::before { animation-delay: 1.1s; }
+  .v2-print-trigger::before { animation-delay: 2.2s; }
+  .tg-build-btn::before { animation-delay: .8s; }
+
+  /* ---------- Live Status Beacon Pulse ---------- */
+  @keyframes cfxBeacon {
+    0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, .62); }
+    70% { box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+  }
+  .tg-srv-pill.ok .tg-dot,
+  .pt-render-chip .pt-r-dot,
+  .ais-status-dot.ok::before {
+    animation: cfxBeacon 2s ease-out infinite !important;
+  }
+
+  /* ---------- Subtle Pokéball Logo Spin on Hover ---------- */
+  #topbar-logo.poke-logo-ball,
+  .tg-pokeball {
+    transition: transform .45s cubic-bezier(.34, 1.56, .64, 1) !important;
+  }
+  #topbar-logo.poke-logo-ball:hover,
+  .tg-pokeball:hover {
+    transform: rotate(360deg) scale(1.1) !important;
+  }
+
+  /* Gallery-grade balanced opacity in Light Mode (magic without clutter!) */
+  html:not([data-theme="dark"]) .cfx-hex.outline { opacity: .48; }
+  html:not([data-theme="dark"]) .cfx-ring { opacity: .52; }
+  html:not([data-theme="dark"]) .cfx-diamond { opacity: .66; }
+  html:not([data-theme="dark"]) .cfx-meteor { opacity: .82; }
+  html:not([data-theme="dark"]) .cfx-beam { opacity: .55; }
+  html:not([data-theme="dark"]) .cfx-poke { opacity: calc(var(--op, .34) * .82); }
+
+  /* ---------- Lite Mode & Reduced Motion Respect ---------- */
+  body.ui-lite-mode .cfx-layer,
+  body.ui-lite-mode .cfx-meteor,
+  body.ui-lite-mode .cfx-beam { display: none !important; }
+  body.ui-lite-mode .nav-new::before,
+  body.ui-lite-mode #btnOpenSinhtest::before,
+  body.ui-lite-mode .v2-print-trigger::before,
+  body.ui-lite-mode .tg-build-btn::before { animation: none !important; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cfx-star,
+  .cfx-meteor,
+  .cfx-hex,
+  .cfx-ring,
+  .cfx-diamond,
+  .cfx-poke,
+  .cfx-beam,
+  .nav-new::before,
+  #btnOpenSinhtest::before,
+  .v2-print-trigger::before,
+  .tg-build-btn::before {
+    animation: none !important;
+  }
+}
+
+@media print {
+  .cfx-layer { display: none !important; }
+}

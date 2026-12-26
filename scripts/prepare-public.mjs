@@ -8,6 +8,7 @@ const PUBLIC_FILES = [
   'index.html',
   'huong-dan.html',
   'sinhtest-loading.html',
+  'sinh-test-trinh-duyet.html',
   'trinh-soan-van-ban.html',
   'backround.jpg',
   'Ceoworldmaster.png',

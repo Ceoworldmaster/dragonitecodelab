@@ -66,6 +66,10 @@
   <script defer src="assets/pokedex-studio.js"></script>
   <!-- Sci-Fi × Geometric × Pokédex Command Lab Theme Layer -->
   <link rel="stylesheet" href="assets/scifi-pokedex.css">
+  <!-- Main Lobby Pearl-Sky Aurora Glass × PokéLab Theme -->
+  <link rel="stylesheet" href="assets/main-glass-poke.css">
+  <!-- Cosmic Sci-Fi × Shooting Stars × Geometric × Pokémon Animated FX -->
+  <link rel="stylesheet" href="assets/cosmic-fx.css">
   <!-- Problem Tags, Difficulty & Algorithm Labels -->
   <link rel="stylesheet" href="assets/problem-tags.css">
   <script defer src="assets/problem-tags.js"></script>
@@ -74,6 +78,11 @@
   <!-- Visual Page-Flow Studio for Exam Header / Cover / Overview / Story -->
   <link rel="stylesheet" href="assets/exam-front-ux.css">
   <script defer src="assets/exam-front-ux.js"></script>
+  <!-- Automatic WebP Image Compressor (paste/upload/drag-drop) -->
+  <script defer src="assets/image-compress.js"></script>
+  <!-- LaTeX Snippet Bar & Real-Time Backslash Autocomplete -->
+  <link rel="stylesheet" href="assets/latex-helper.css">
+  <script defer src="assets/latex-helper.js"></script>
 </head>
 
 <body class="min-h-screen tech-grid">
@@ -81,6 +90,51 @@
   <!-- decorative background accents (screen only) -->
   <div class="poke-bg-blob poke-bg-blob-sky no-print" aria-hidden="true"></div>
   <div class="poke-bg-blob poke-bg-blob-grass no-print" aria-hidden="true"></div>
+  <div class="mgp-amb no-print" aria-hidden="true">
+    <span class="mgp-aurora a1"></span>
+    <span class="mgp-aurora a2"></span>
+    <span class="mgp-aurora a3"></span>
+    <span class="mgp-ball b1"></span>
+    <span class="mgp-ball b2"></span>
+    <span class="mgp-ball b3"></span>
+    <span class="mgp-cube c1"></span>
+    <span class="mgp-cube c2"></span>
+    <span class="mgp-cube c3"></span>
+    <span class="mgp-cube c4"></span>
+    <img class="mgp-pika-corner" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="" loading="lazy" onerror="this.style.display='none'">
+    <img class="mgp-draco-corner" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="" loading="lazy" onerror="this.style.display='none'">
+  </div>
+  <div class="cfx-layer no-print" aria-hidden="true">
+    <span class="cfx-beam"></span>
+    <span class="cfx-beam b2"></span>
+    <span class="cfx-meteor" style="--x:8%;--y:8%;--len:170px;--mc:#38BDF8;--dur:6.2s;--delay:0s"></span>
+    <span class="cfx-meteor" style="--x:42%;--y:4%;--len:150px;--mc:#818CF8;--dur:7.4s;--delay:2.1s"></span>
+    <span class="cfx-meteor" style="--x:66%;--y:14%;--len:160px;--mc:#FACC15;--dur:8.6s;--delay:4.2s"></span>
+    <span class="cfx-meteor" style="--x:18%;--y:42%;--len:140px;--mc:#06B6D4;--dur:9.2s;--delay:3.3s"></span>
+    <span class="cfx-meteor" style="--x:54%;--y:58%;--len:145px;--mc:#60A5FA;--dur:7.9s;--delay:5.6s"></span>
+    <span class="cfx-ring" style="top:72px;left:18%;--sz:136px;--dur:32s"></span>
+    <span class="cfx-ring" style="bottom:68px;right:6%;--sz:170px;--dur:36s;animation-direction:reverse"></span>
+    <span class="cfx-hex outline" style="top:18%;right:1.8%;--sz:78px;--dur:24s">
+      <svg viewBox="0 0 100 100" fill="none"><polygon points="25,4 75,4 98,50 75,96 25,96 2,50" stroke="#2563EB" stroke-opacity=".42" stroke-width="3"/><polygon points="32,18 68,18 84,50 68,82 32,82 16,50" stroke="#38BDF8" stroke-opacity=".5" stroke-width="1.8" stroke-dasharray="6 4"/></svg>
+    </span>
+    <span class="cfx-hex outline" style="bottom:28%;left:15.5%;--sz:60px;--dur:20s;animation-direction:reverse">
+      <svg viewBox="0 0 100 100" fill="none"><polygon points="25,4 75,4 98,50 75,96 25,96 2,50" stroke="#6366F1" stroke-opacity=".38" stroke-width="3"/></svg>
+    </span>
+    <span class="cfx-diamond" style="top:24%;left:17.2%;--sz:18px;--dc:#38BDF8;--dur:5.4s"></span>
+    <span class="cfx-diamond" style="top:64%;right:2.4%;--sz:20px;--dc:#818CF8;--dur:6.2s;--delay:1.2s"></span>
+    <span class="cfx-diamond" style="top:14%;left:48%;--sz:14px;--dc:#FACC15;--dur:4.8s;--delay:2.1s"></span>
+    <span class="cfx-star cross" style="top:12%;left:26%;--sz:12px;--sc:#FFFFFF;--dur:2.8s"></span>
+    <span class="cfx-star cross" style="top:18%;right:22%;--sz:14px;--sc:#38BDF8;--dur:3.4s;--delay:.9s"></span>
+    <span class="cfx-star" style="top:34%;left:16%;--sz:6px;--sc:#FACC15;--dur:2.6s;--delay:1.4s"></span>
+    <span class="cfx-star cross" style="bottom:22%;left:40%;--sz:11px;--sc:#818CF8;--dur:3.9s;--delay:2.2s"></span>
+    <span class="cfx-star" style="top:46%;right:3%;--sz:6px;--sc:#FFFFFF;--dur:2.4s;--delay:.5s"></span>
+    <span class="cfx-star" style="bottom:14%;right:28%;--sz:5px;--sc:#38BDF8;--dur:3.1s;--delay:1.8s"></span>
+    <img class="cfx-poke px" style="top:76px;left:43%;--sz:56px;--op:.32;--dur:6.8s" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/94.png" alt="" loading="lazy" onerror="this.style.display='none'">
+    <img class="cfx-poke px" style="top:38%;right:.6%;--sz:62px;--op:.38;--dur:7.6s;--delay:1.2s" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/448.png" alt="" loading="lazy" onerror="this.style.display='none'">
+    <img class="cfx-poke px" style="bottom:14%;left:17.5%;--sz:58px;--op:.34;--dur:8.2s;--delay:2.4s" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/151.png" alt="" loading="lazy" onerror="this.style.display='none'">
+    <img class="cfx-poke px" style="top:16%;right:24%;--sz:56px;--op:.3;--dur:9s;--delay:.6s" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/384.png" alt="" loading="lazy" onerror="this.style.display='none'">
+  </div>
+  <div class="mgp-tagline no-print" aria-hidden="true"><i></i>Code · Create · Conquer</div>
 
 
   <!-- ============ TOP APP BAR ============ -->
@@ -499,9 +553,18 @@
         <!-- ---- TAB: META ---- -->
         <div data-panel="import" class="space-y-3 hidden">
           <div class="imp-seg" role="tablist" aria-label="Chọn cách nhập đề">
-            <button type="button" class="imp-seg-btn active" data-mode="ai" role="tab" title="AI Studio" aria-label="AI Studio"><i class="fa-solid fa-wand-magic-sparkles"></i><span>AI Studio</span></button>
-            <button type="button" class="imp-seg-btn" data-mode="text" role="tab" title="Nhập từ Text" aria-label="Nhập từ Text"><i class="fa-solid fa-align-left"></i><span>Nhập từ Text</span></button>
-            <button type="button" class="imp-seg-btn" data-mode="json" role="tab" title="Nhập từ JSON" aria-label="Nhập từ JSON"><i class="fa-solid fa-file-code"></i><span>Nhập từ JSON</span></button>
+            <button type="button" class="imp-seg-btn active" data-mode="ai" role="tab" title="Biên dịch tự động từ Ảnh, PDF, DOCX hoặc Chat">
+              <span class="imp-seg-ico"><i class="fa-solid fa-wand-magic-sparkles"></i></span>
+              <span class="imp-seg-txt"><b>AI Studio</b><small>Ảnh · PDF · Chat</small></span>
+            </button>
+            <button type="button" class="imp-seg-btn" data-mode="text" role="tab" title="Dán đề nhanh theo định dạng mẫu ###">
+              <span class="imp-seg-ico"><i class="fa-solid fa-align-left"></i></span>
+              <span class="imp-seg-txt"><b>Văn bản</b><small>Dán mẫu ###</small></span>
+            </button>
+            <button type="button" class="imp-seg-btn" data-mode="json" role="tab" title="Nhập hoặc sao lưu đề dạng file .json">
+              <span class="imp-seg-ico"><i class="fa-solid fa-file-code"></i></span>
+              <span class="imp-seg-txt"><b>File JSON</b><small>Nhập / sao lưu</small></span>
+            </button>
           </div>
 
           <div id="impModeAi" class="space-y-3"></div>

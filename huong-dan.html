@@ -1,561 +1,593 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hướng dẫn sử dụng · Trình Soạn Đề Thi</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ccircle cx='32' cy='32' r='28' fill='%23fff' stroke='%231E293B' stroke-width='5'/%3E%3Cpath d='M4 32a28 28 0 0 1 56 0z' fill='%23EF4444' stroke='%231E293B' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='8' fill='%23fff' stroke='%231E293B' stroke-width='5'/%3E%3C/svg%3E">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<script>try{var _t=localStorage.getItem('printpdf_ui_theme_v1');if(!_t&&window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)_t='dark';document.documentElement.dataset.theme=_t==='dark'?'dark':'light';}catch(e){}</script>
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="assets/guide-theme.css">
-<style>
-:root{
-  --teal:#2563EB;--teal-pale:#EAF2FE;--orange:#EA580C;--amber-pale:#FFF1E6;
-  --ink:#1E293B;--soft:#475569;--line:#E2E8F0;--card:#fff;
-  --red:#EF4444;--yellow:#FACC15;--pink:#EC4899;--green:#10B981;
-  --c:#2563EB;
-}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:1rem}
-body{margin:0;color:var(--ink);font:400 15px/1.7 'Be Vietnam Pro',system-ui,sans-serif;
-  background:linear-gradient(180deg,#E0F2FF 0%,#F4F5F7 38%,#E0FBE9 100%) fixed;background-color:#EAF6FF;position:relative}
-body::before,body::after{content:"";position:fixed;z-index:0;pointer-events:none;border-radius:50%;filter:blur(70px)}
-body::before{width:380px;height:380px;left:-120px;top:22%;background:rgba(250,204,21,.25)}
-body::after{width:420px;height:420px;right:-140px;bottom:4%;background:rgba(236,72,153,.16)}
-a{color:var(--teal)}
-code,kbd{font-family:'JetBrains Mono',ui-monospace,monospace}
-code{background:#EEF2F7;border-radius:.35rem;padding:.08rem .38rem;font-size:.84em;color:#9A3412}
-kbd{font-size:.76rem;font-weight:700;background:#fff;border:1.5px solid #CBD5E1;border-bottom-width:3px;border-radius:.45rem;padding:.05rem .45rem;white-space:nowrap;color:var(--ink)}
-
-/* Pokéball vẽ bằng CSS */
-.ball{display:inline-block;position:relative;border-radius:50%;border:3px solid var(--ink);background:linear-gradient(180deg,#F87171 0 47%,var(--ink) 47% 53%,#fff 53%);box-shadow:0 4px 10px rgba(15,23,42,.25);overflow:hidden;flex:none}
-.ball::after{content:"";position:absolute;left:50%;top:50%;width:34%;height:34%;transform:translate(-50%,-50%);border-radius:50%;background:#fff;border:3px solid var(--ink)}
-
-/* ---------- Hero ---------- */
-.hero{position:relative;z-index:1;background:linear-gradient(135deg,var(--amber-pale) 0%,var(--teal-pale) 100%);padding:1.6rem 1.25rem 2.3rem;overflow:hidden}
-.hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,#FACC15,#F97316,#EC4899,#2563EB,#10B981)}
-.hero-in{max-width:1180px;margin:0 auto;position:relative}
-.hero-glow{position:absolute;right:2%;top:-10px;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(249,115,22,.30),rgba(249,115,22,0) 70%)}
-.hero-art{position:absolute;right:1.5%;top:-4px;width:170px;height:170px;object-fit:contain;filter:drop-shadow(0 12px 12px rgba(0,0,0,.25));animation:flo 2.8s ease-in-out infinite}
-@keyframes flo{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
-.back{display:inline-flex;align-items:center;gap:.4rem;font-size:.85rem;font-weight:700;text-decoration:none;margin-bottom:.9rem;padding:.25rem .8rem;border-radius:999px;background:#fff;border:1.5px solid var(--line);color:var(--teal)}
-.back:hover{border-color:var(--teal)}
-.brand{display:flex;align-items:center;gap:.7rem;margin-bottom:.4rem}
-.brand .ball{width:44px;height:44px}
-.brand span{font:800 .8rem/1 'Baloo 2',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#C2410C}
-.hero h1{font:800 2.3rem/1.15 'Baloo 2',sans-serif;margin:0;color:#0F766E;text-shadow:0 1px 0 rgba(255,255,255,.7);max-width:20ch}
-.hero p{margin:.55rem 0 0;max-width:62ch;color:var(--soft)}
-.flow{display:flex;flex-wrap:wrap;gap:.6rem;margin:1.5rem 0 0;padding:0;list-style:none;counter-reset:s}
-.flow li{counter-increment:s;position:relative;flex:1 1 170px;background:#fff;border:1.5px solid var(--line);border-radius:1rem;padding:.7rem .9rem .7rem 3rem;font-size:.86rem;font-weight:500;line-height:1.45;box-shadow:0 6px 14px -10px rgba(15,23,42,.4);transition:transform .15s,border-color .15s}
-.flow li:hover{transform:translateY(-3px);border-color:var(--c)}
-.flow li:nth-child(1){--c:#EF4444}.flow li:nth-child(2){--c:#F97316}.flow li:nth-child(3){--c:#EAB308}.flow li:nth-child(4){--c:#10B981}.flow li:nth-child(5){--c:#2563EB}
-.flow li::before{content:counter(s);position:absolute;left:.7rem;top:.62rem;width:1.7rem;height:1.7rem;border-radius:50%;
-  background:radial-gradient(circle,#fff 0 36%,var(--ink) 36% 47%,transparent 47%),linear-gradient(180deg,var(--c) 0 50%,#fff 50%);
-  border:2px solid var(--ink);color:var(--ink);font:800 .66rem/1 'JetBrains Mono',monospace;display:grid;place-items:center;text-indent:0}
-.flow b{display:block;font-weight:700}
-
-/* ---------- Bố cục ---------- */
-.wrap{position:relative;z-index:1;max-width:1180px;margin:0 auto;padding:1.5rem 1.25rem 4rem;display:grid;grid-template-columns:220px minmax(0,1fr);gap:2rem;align-items:start}
-.wrap>*{min-width:0}
-.toc{position:sticky;top:1rem;display:flex;flex-direction:column;gap:.15rem;font-size:.86rem;padding:.6rem;border-radius:1.2rem;background:rgba(255,255,255,.7);border:1.5px solid rgba(255,255,255,.9);backdrop-filter:blur(8px);box-shadow:0 10px 24px -16px rgba(15,23,42,.35)}
-.toc .t{font:800 .72rem/1 'Baloo 2',sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#94A3B8;padding:.3rem .8rem .5rem}
-.toc a{display:flex;align-items:center;gap:.55rem;text-decoration:none;color:var(--soft);padding:.38rem .8rem;border-radius:.8rem;border-left:3px solid transparent}
-.toc a i{width:.8rem;height:.8rem;border-radius:50%;border:2px solid var(--ink);background:linear-gradient(180deg,var(--d) 0 50%,#fff 50%);flex:none;opacity:.55;transition:opacity .15s,transform .15s}
-.toc a:hover{background:#fff;color:var(--ink)}
-.toc a:hover i{opacity:1}
-.toc a.on{background:#fff;color:var(--ink);font-weight:700;border-left-color:var(--d);box-shadow:0 4px 10px -6px rgba(15,23,42,.35)}
-.toc a.on i{opacity:1;transform:scale(1.2)}
-
-main section{position:relative;background:var(--card);border:1.5px solid var(--line);border-top:5px solid var(--c);border-radius:1.2rem;padding:1.4rem 1.6rem 1.6rem;margin-bottom:1.1rem;box-shadow:0 14px 28px -22px rgba(15,23,42,.45)}
-.sec-art{position:absolute;right:1rem;top:-26px;width:78px;height:78px;object-fit:contain;filter:drop-shadow(0 8px 8px rgba(0,0,0,.22));pointer-events:none}
-h2{font:800 1.4rem/1.25 'Baloo 2',sans-serif;margin:0 0 .6rem;display:flex;align-items:center;gap:.6rem;padding-right:5.5rem}
-h2::before{content:"";width:1.35rem;height:1.35rem;flex:none;border-radius:50%;border:2.5px solid var(--ink);background:radial-gradient(circle,#fff 0 30%,var(--ink) 30% 42%,transparent 42%),linear-gradient(180deg,var(--c) 0 50%,#fff 50%)}
-h3{font:700 1rem/1.4 'Be Vietnam Pro',sans-serif;margin:1.3rem 0 .3rem;color:var(--c);filter:brightness(.82)}
-p{margin:.45rem 0}
-ul{margin:.4rem 0;padding-left:1.2rem}
-li{margin:.2rem 0}
-li::marker{color:var(--c)}
-
-.tip{border-left:5px solid var(--orange);background:#FFF7ED;border-radius:0 .9rem .9rem 0;padding:.65rem .95rem;margin:.9rem 0;font-size:.9rem}
-.tip::before{content:"⚠ Lưu ý";display:block;font:800 .72rem/1 'Baloo 2',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--orange);margin-bottom:.3rem}
-.tip.ok{border-left-color:var(--green);background:#ECFDF5}
-.tip.ok::before{content:"✦ Mẹo của Giáo sư Oak";color:#047857}
-
-.tw{overflow-x:auto;margin:.7rem 0;border:1.5px solid var(--line);border-radius:1rem}
-table{border-collapse:collapse;width:100%;font-size:.88rem}
-th,td{text-align:left;vertical-align:top;padding:.55rem .75rem;border-bottom:1px solid var(--line)}
-tr:last-child td{border-bottom:0}
-th{font-weight:800;background:color-mix(in srgb,var(--c) 14%,#fff);color:var(--ink);white-space:nowrap;border-bottom:2px solid color-mix(in srgb,var(--c) 45%,#fff)}
-td:first-child{font-weight:700}
-tr:nth-child(even) td{background:#FAFBFD}
-tbody tr:hover td,tr:hover td{background:color-mix(in srgb,var(--c) 6%,#fff)}
-pre{margin:.7rem 0;background:#0F172A;color:#E2E8F0;border-radius:.9rem;padding:2rem 1.1rem .9rem;overflow-x:auto;font:500 .8rem/1.6 'JetBrains Mono',monospace;position:relative;border:2px solid #1E293B}
-pre::before{content:"";position:absolute;left:.9rem;top:.6rem;width:.7rem;height:.7rem;border-radius:50%;background:#EF4444;box-shadow:1.1rem 0 #FACC15,2.2rem 0 #10B981}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.3rem 2rem}
-.grid2 .r{display:flex;justify-content:space-between;align-items:center;gap:.8rem;border-bottom:1px dashed #CBD5E1;padding:.35rem 0;font-size:.9rem}
-
-.dl-row{display:flex;flex-wrap:wrap;gap:.6rem;margin:.9rem 0}
-.dl-btn{display:inline-flex;align-items:center;gap:.5rem;font:700 .9rem/1 'Be Vietnam Pro',sans-serif;padding:.7rem 1.05rem;border-radius:.9rem;border:2px solid var(--ink);background:#fff;color:var(--ink);cursor:pointer;box-shadow:0 4px 0 var(--ink);transition:transform .12s,box-shadow .12s,background .12s}
-.dl-btn:hover{transform:translateY(-1px);box-shadow:0 5px 0 var(--ink)}
-.dl-btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
-.dl-btn.main{background:var(--c);color:#fff}
-.dl-btn.done{background:#10B981;color:#fff}
-details.skill-view{margin:.8rem 0;border:1.5px solid var(--line);border-radius:.9rem;background:#FAFBFD}
-details.skill-view summary{cursor:pointer;font-weight:700;padding:.6rem .9rem}
-details.skill-view pre{margin:0;border-radius:0 0 .8rem .8rem;max-height:420px;overflow:auto;white-space:pre-wrap;word-break:break-word}
-footer{position:relative;z-index:1;text-align:center;padding:0 1rem 2.4rem;color:#64748B;font-size:.82rem}
-footer .ball{width:26px;height:26px;border-width:2.5px;vertical-align:middle;margin-right:.4rem}
-
-@media(max-width:860px){
- .wrap{grid-template-columns:1fr;gap:1rem}
- .toc{position:static;flex-direction:row;overflow-x:auto;padding:.4rem}
- .toc .t{display:none}
- .toc a{white-space:nowrap;border-left:none;border-bottom:3px solid transparent;border-radius:.6rem}
- .toc a.on{border-bottom-color:var(--d)}
- .grid2{grid-template-columns:1fr}
- main section{padding:1.1rem 1.1rem 1.3rem}
- .hero-art{width:96px;height:96px;opacity:.9}
- .hero h1{font-size:1.75rem}
- .sec-art{width:60px;height:60px;top:-20px}
-}
-@media(prefers-reduced-motion:reduce){.hero-art{animation:none}html{scroll-behavior:auto}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hướng dẫn toàn tập · PokéLab Studio</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <script src="assets/js/theme-boot.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <link rel="stylesheet" href="assets/cosmic-fx.css">
+  <link rel="stylesheet" href="assets/guide-v2.css">
+  <link rel="stylesheet" href="assets/poke-cursor.css">
+  <script defer src="assets/poke-cursor.js"></script>
+  <script defer src="assets/guide-v2.js"></script>
 </head>
 <body>
-<header class="hero"><div class="hero-in">
-  <span class="hero-glow"></span>
-  <img class="hero-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="" aria-hidden="true" onerror="this.style.display='none'">
-  <div class="hero-actions">
-    <a class="back" href="index.html">← Về trình soạn đề</a>
-    <a class="hero-tour-cta" href="index.html?tour=1">✨ Bắt đầu hướng dẫn từng bước</a>
-    <button type="button" class="guide-theme-btn" id="guideThemeBtn" aria-label="Đổi giao diện Sáng / Tối">🌙 Tối</button>
+  <!-- Subtle Cosmic × Pokémon Ambient Layer -->
+  <div class="cfx-layer" aria-hidden="true">
+    <span class="cfx-beam"></span>
+    <span class="cfx-beam b2"></span>
+    <span class="cfx-meteor" style="--x:6%;--y:6%;--len:170px;--mc:#38BDF8;--dur:6.4s;--delay:0s"></span>
+    <span class="cfx-meteor" style="--x:48%;--y:4%;--len:160px;--mc:#818CF8;--dur:7.8s;--delay:2.2s"></span>
+    <span class="cfx-meteor" style="--x:76%;--y:14%;--len:150px;--mc:#FACC15;--dur:7.2s;--delay:4s"></span>
+    <span class="cfx-ring" style="top:96px;left:5%;--sz:136px;--dur:32s"></span>
+    <span class="cfx-ring" style="top:180px;right:6%;--sz:160px;--dur:38s;animation-direction:reverse"></span>
+    <span class="cfx-hex outline" style="top:14%;right:22%;--sz:64px;--dur:24s">
+      <svg viewBox="0 0 100 100" fill="none"><polygon points="25,4 75,4 98,50 75,96 25,96 2,50" stroke="#2563EB" stroke-opacity=".34" stroke-width="3"/></svg>
+    </span>
+    <span class="cfx-diamond" style="top:22%;left:18%;--sz:15px;--dc:#38BDF8;--dur:5.4s"></span>
+    <span class="cfx-diamond" style="top:36%;right:10%;--sz:17px;--dc:#F59E0B;--dur:6.2s;--delay:1.2s"></span>
+    <span class="cfx-star cross" style="top:12%;left:36%;--sz:13px;--sc:#38BDF8;--dur:2.9s"></span>
+    <span class="cfx-star cross" style="top:46%;right:18%;--sz:12px;--sc:#6366F1;--dur:3.4s;--delay:.8s"></span>
+    <span class="cfx-star" style="top:64%;left:8%;--sz:6px;--sc:#FACC15;--dur:2.6s;--delay:1.4s"></span>
   </div>
-  <div class="brand"><span class="ball"></span><span>Sổ tay Huấn luyện viên</span></div>
-  <h1>Hướng dẫn sử dụng Trình Soạn Đề Thi</h1>
-  <p>Công cụ chạy ngay trên trình duyệt để soạn đề bài Tin học theo mẫu đề thi, xem trước trang A4 ngay bên cạnh và xuất PDF. Trang này mô tả toàn bộ giao diện, tính năng và cách dùng.</p>
-  <ol class="flow">
-    <li><b>Tạo cấu trúc</b>Thêm thư mục và bài ở thanh bên trái</li>
-    <li><b>Nhập nội dung</b>Gõ tay từng tab, hoặc dán cả đề cho Nhập AI</li>
-    <li><b>Xem trước</b>Trang A4 cập nhật ngay khi bạn gõ</li>
-    <li><b>Sao lưu</b>Bấm Lưu .json để giữ bản dự phòng</li>
-    <li><b>In / Xuất</b>PDF từng bài, in gộp, đáp án, tổng quan</li>
-  </ol>
-</div></header>
 
-<div class="wrap">
-<nav class="toc" id="toc">
-  <div class="t">Pokédex mục lục</div>
-  <a href="#tour-preview" style="--d:#EF4444"><i></i>Tour minh họa v3</a>
-  <a href="#tag-thuat-toan" style="--d:#0EA5E9"><i></i>Tag &amp; Thuật toán</a>
-  <a href="#giao-dien" style="--d:#F97316"><i></i>Giao diện</a>
-  <a href="#thu-muc-bai" style="--d:#10B981"><i></i>Thư mục và bài</a>
-  <a href="#soan-bai" style="--d:#F97316"><i></i>Soạn nội dung bài</a>
-  <a href="#dinh-dang" style="--d:#EC4899"><i></i>Định dạng văn bản</a>
-  <a href="#nhap-nhanh" style="--d:#EAB308"><i></i>Nhập nhanh cả đề</a>
-  <a href="#tai-skill" style="--d:#D946EF"><i></i>Tải skill cho AI</a>
-  <a href="#in-xuat" style="--d:#2563EB"><i></i>In và xuất PDF</a>
-  <a href="#ai-studio" style="--d:#6366F1"><i></i>Pokédex AI Studio</a>
-  <a href="#sinh-test" style="--d:#F59E0B"><i></i>Sinh Test (PokéLab)</a>
-  <a href="#luoi-canva" style="--d:#0D9488"><i></i>Lưới bài kiểu Canva</a>
-  <a href="#tien-ich" style="--d:#EC4899"><i></i>Tiện ích &amp; Đa nhiệm</a>
-  <a href="#luu-tru" style="--d:#0EA5E9"><i></i>Lưu trữ &amp; Sao lưu</a>
-  <a href="#phim-tat" style="--d:#8B5CF6"><i></i>Phím tắt</a>
-  <a href="#luu-y" style="--d:#14B8A6"><i></i>Lưu ý</a>
-</nav>
+  <!-- Sticky Glass Topbar -->
+  <header class="g-top">
+    <div class="g-top-in">
+      <a href="/" class="g-brand" title="Quay về Trình Soạn Đề Thi">
+        <span class="g-ball" aria-hidden="true"></span>
+        <span>
+          <b>PokéLab Field Guide</b>
+          <small>Cẩm nang Soạn đề &amp; Sinh test v2</small>
+        </span>
+      </a>
 
-<main>
-<section id="tour-preview" style="--c:#EF4444">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Chuyến tham quan tương tác (Spotlight Tour v3)</h2>
-  <p>Xem trước 4 chặng chính của <b>Tour hướng dẫn 18 bước v3</b> ngay bên dưới — hoặc bấm nút để hệ thống tự nạp đề mẫu kèm <b>Tag thuật toán</b> và dẫn bạn từng bước trực tiếp trên màn hình chính!</p>
-  <div class="tour-grid">
-    <div class="tour-card" style="--tc:#EF4444">
-      <div class="tour-shot">
-        <div class="tour-shot-bar"><span class="tour-shot-dot" style="background:#EF4444"></span><span class="tour-shot-dot" style="background:#F59E0B"></span><span class="tour-shot-dot" style="background:#10B981"></span></div>
-        <div class="tour-shot-ui">
-          <div class="tour-ui-box lit"><span class="tour-ui-line acc"></span><span class="tour-ui-line"></span><span class="tour-ui-line acc" style="width:65%"></span><span class="tour-ui-line"></span></div>
-          <div class="tour-ui-box"><span class="tour-ui-line" style="width:70%"></span><span class="tour-ui-line"></span><span class="tour-ui-line" style="width:45%"></span></div>
-          <div class="tour-ui-box"><span class="tour-ui-line" style="width:80%"></span><span class="tour-ui-line"></span><span class="tour-ui-line"></span></div>
-        </div>
-        <span class="tour-step-tag">Bước 1–4</span>
-        <img class="tour-poke-pin" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png" alt="Bulbasaur" loading="lazy">
+      <div class="g-search-wrap">
+        <i class="fa-solid fa-magnifying-glass"></i>
+        <input id="gSearch" class="g-search" type="search" placeholder="Tìm tính năng, phím tắt, LaTeX… (Ctrl+K hoặc /)" autocomplete="off">
       </div>
-      <div class="tour-card-body">
-        <h4>Cấu trúc đề &amp; Lưới bài Canva</h4>
-        <p>Tự nạp thư mục <b>Đề Mẫu Hướng Dẫn</b>, hướng dẫn tạo/kéo thả thư mục, bài thi và mở <b>Lưới bài kiểu Canva</b>.</p>
+
+      <div class="g-nav-acts">
+        <a href="/" class="g-pill pri" title="Mở Trình soạn đề thi"><i class="fa-solid fa-pen-nib"></i> Soạn đề</a>
+        <a href="/sinhtest-studio" class="g-pill gold" title="Mở Sinh bộ test PokéLab Studio"><i class="fa-solid fa-bolt"></i> Sinh test</a>
+        <button type="button" id="gCursorBtn" class="g-pill ico" title="Bật / tắt chuột Pokémon"><i class="fa-solid fa-computer-mouse"></i></button>
+        <button type="button" id="gThemeBtn" class="g-pill ico" title="Đổi giao diện Sáng / Tối"><i class="fa-solid fa-moon"></i></button>
       </div>
     </div>
+  </header>
 
-    <div class="tour-card" style="--tc:#6366F1">
-      <div class="tour-shot">
-        <div class="tour-shot-bar"><span class="tour-shot-dot" style="background:#EF4444"></span><span class="tour-shot-dot" style="background:#F59E0B"></span><span class="tour-shot-dot" style="background:#10B981"></span></div>
-        <div class="tour-shot-ui" style="grid-template-columns:1fr 1fr">
-          <div class="tour-ui-box lit"><span class="tour-ui-line acc" style="width:55%"></span><span class="tour-ui-line"></span><span class="tour-ui-line"></span><span class="tour-ui-line acc" style="width:80%"></span></div>
-          <div class="tour-ui-box lit"><span class="tour-ui-line acc" style="width:68%"></span><span class="tour-ui-line"></span><span class="tour-ui-line" style="width:50%"></span><span class="tour-ui-line"></span></div>
+  <main class="g-shell">
+    <!-- Hero Mission Deck -->
+    <section class="g-hero">
+      <div>
+        <span class="g-kicker"><i class="fa-solid fa-star"></i> POKÉLAB STUDIO · FIELD GUIDE V2</span>
+        <h1>Làm chủ Soạn đề thi &amp; Sinh bộ test chuẩn OI</h1>
+        <p>
+          Từ biên dịch đề thi bằng <b>Pokédex AI Studio</b>, chèn công thức <b>KaTeX</b>, in ấn <b>Bản màu &amp; Thuần văn bản</b>
+          cho đến kéo thả <b>12 khối input</b>, tự động chia <b>Subtask (%)</b> và đóng gói <b>.zip</b> — tất cả đều có hướng dẫn trực quan và Tour thực hành ngay tại đây.
+        </p>
+
+        <div class="g-cta-row">
+          <button type="button" class="g-cta blue" data-open-tour="exam">
+            <i class="fa-regular fa-compass"></i> Xem Tour Soạn đề (8 bước)
+          </button>
+          <button type="button" class="g-cta violet" data-open-tour="testgen">
+            <i class="fa-solid fa-route"></i> Xem Tour Sinh test (7 bước)
+          </button>
         </div>
-        <span class="tour-step-tag">Bước 5–8</span>
-        <img class="tour-poke-pin" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/479.png" alt="Rotom" loading="lazy">
+
+        <div class="g-stats">
+          <span class="g-stat"><i class="fa-solid fa-layer-group"></i> 2 Studio · 1 hệ sinh thái</span>
+          <span class="g-stat"><i class="fa-solid fa-cubes"></i> 12 khối sinh test</span>
+          <span class="g-stat"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Đề bài &amp; Test Architect</span>
+          <span class="g-stat"><i class="fa-solid fa-print"></i> A4 Màu · Thuần VB · QR</span>
+        </div>
       </div>
-      <div class="tour-card-body">
-        <h4>AI Studio Split-View &amp; KaTeX</h4>
-        <p>Mở khung AI phóng to ở giữa, trượt sang trái xem <b>bảng Chi tiết bài</b> có render công thức toán KaTeX bên phải.</p>
+
+      <div class="g-squad" aria-label="Đội hình trợ lý Pokémon">
+        <div class="g-squad-card" style="--tc:#FACC15">
+          <span class="g-dex-no">#025</span><span class="g-type-dot" aria-hidden="true"></span>
+          <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="Pikachu" loading="lazy">
+          <b>Pikachu</b>
+          <small>Cấu trúc &amp; Điều hướng</small>
+        </div>
+        <div class="g-squad-card" style="--tc:#F97316">
+          <span class="g-dex-no">#149</span><span class="g-type-dot" aria-hidden="true"></span>
+          <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="Dragonite" loading="lazy">
+          <b>Dragonite</b>
+          <small>Xuất PDF &amp; Xem trước</small>
+        </div>
+        <div class="g-squad-card" style="--tc:#6366F1">
+          <span class="g-dex-no">#376</span><span class="g-type-dot" aria-hidden="true"></span>
+          <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/376.png" alt="Metagross" loading="lazy">
+          <b>Metagross</b>
+          <small>AI Test Architect</small>
+        </div>
+        <div class="g-squad-card" style="--tc:#0EA5E9">
+          <span class="g-dex-no">#479</span><span class="g-type-dot" aria-hidden="true"></span>
+          <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/479.png" alt="Rotom" loading="lazy">
+          <b>Rotom</b>
+          <small>LaTeX &amp; Chẩn đoán lỗi</small>
+        </div>
       </div>
+    </section>
+
+    <!-- Trainer Mastery Checklist -->
+    <section class="g-prog-card" aria-label="Tiến độ làm chủ PokéLab">
+      <div class="g-prog-head">
+        <b><i class="fa-solid fa-trophy"></i> Tiến độ làm chủ của Trainer</b>
+        <span class="g-prog-pct" id="gProgPct">0/8 (0%)</span>
+      </div>
+      <div class="g-prog-bar"><div class="g-prog-fill" id="gProgFill"></div></div>
+      <div class="g-check-grid">
+        <label class="g-chk"><input type="checkbox" data-chk="folders"><span>Tạo thư mục &amp; nhiều bài</span></label>
+        <label class="g-chk"><input type="checkbox" data-chk="latex"><span>Dùng gợi ý LaTeX (\)</span></label>
+        <label class="g-chk"><input type="checkbox" data-chk="ai-exam"><span>Nhập đề bằng AI Studio</span></label>
+        <label class="g-chk"><input type="checkbox" data-chk="print"><span>In Bản màu &amp; Thuần VB</span></label>
+        <label class="g-chk"><input type="checkbox" data-chk="share"><span>Chia sẻ link ?share= an toàn</span></label>
+        <label class="g-chk"><input type="checkbox" data-chk="blocks"><span>Kéo thả khối &amp; Lặp T lần</span></label>
+        <label class="g-chk"><input type="checkbox" data-chk="subtask"><span>Chia Subtask (%) &amp; AI ráp</span></label>
+        <label class="g-chk"><input type="checkbox" data-chk="zip"><span>Chạy solution &amp; tải .zip</span></label>
+      </div>
+    </section>
+
+    <!-- Track Filter Tabs -->
+    <nav class="g-tabs" aria-label="Lọc theo chủ đề">
+      <button type="button" class="g-tab on" data-gtab="all"><i class="fa-solid fa-grip"></i> Tất cả</button>
+      <button type="button" class="g-tab" data-gtab="exam"><i class="fa-solid fa-pen-nib"></i> Soạn đề</button>
+      <button type="button" class="g-tab" data-gtab="testgen"><i class="fa-solid fa-cubes"></i> Sinh test</button>
+      <button type="button" class="g-tab" data-gtab="ai"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Studio</button>
+      <button type="button" class="g-tab" data-gtab="skill"><i class="fa-solid fa-download"></i> Tải AI Skill</button>
+      <button type="button" class="g-tab" data-gtab="print"><i class="fa-solid fa-print"></i> In &amp; Chia sẻ</button>
+      <button type="button" class="g-tab" data-gtab="keys"><i class="fa-solid fa-keyboard"></i> Phím tắt &amp; FAQ</button>
+    </nav>
+
+    <!-- ==================== SECTION: SOẠN ĐỀ THI ==================== -->
+    <section class="g-sec" data-cat="exam">
+      <div class="g-sec-head">
+        <h2><span class="g-sec-ico blue"><i class="fa-solid fa-pen-nib"></i></span> Trình Soạn Đề Thi (Exam Studio)</h2>
+        <a href="/?tour=1" class="g-pill pri"><i class="fa-solid fa-play"></i> Thực hành Tour trực tiếp trên /</a>
+      </div>
+      <div class="g-grid">
+        <article class="g-card" data-search="thư mục bài cấu trúc kéo thả sắp xếp tìm kiếm sidebar">
+          <div class="g-card-top">
+            <span class="g-ci"><i class="fa-solid fa-folder-tree"></i></span>
+            <h3>Cây Thư mục &amp; Quản lý bài</h3>
+          </div>
+          <p>Tổ chức nhiều đề thi trong cùng không gian làm việc bằng cấu trúc <b>Thư mục → Bài</b>. Kéo thả để đổi thứ tự, nhân bản nhanh hoặc ẩn bảng nhập để xem full trang A4 căn giữa.</p>
+          <ul>
+            <li>Nhấn <code>+ Thêm bài</code> hoặc <code>+ Thư mục mới</code> ở cột trái.</li>
+            <li>Mỗi bài lưu tự động vào trình duyệt, kèm tag độ khó trực quan.</li>
+          </ul>
+          <span class="g-badge">Cốt lõi</span>
+        </article>
+
+        <article class="g-card" data-search="logo ảnh nén webp ctrl+v dán hình dung lượng localstorage">
+          <div class="g-card-top">
+            <span class="g-ci g"><i class="fa-solid fa-image"></i></span>
+            <h3>Tự động nén ảnh WebP khi dán</h3>
+          </div>
+          <p>Dán ảnh trực tiếp bằng <code>Ctrl+V</code> hoặc tải file lên. Hệ thống tự nén sang <b>WebP</b> (giới hạn 1200px, chất lượng 80%) giúp giảm 70–85% dung lượng <code>localStorage</code> và làm nhẹ link share.</p>
+          <ul>
+            <li>Tự giữ nguyên ảnh nền trong suốt và GIF dung lượng nhỏ.</li>
+            <li>Hỗ trợ đặt kích thước &amp; căn lề ngay trong đề bài.</li>
+          </ul>
+          <span class="g-badge new">Tối ưu mới</span>
+        </article>
+
+        <article class="g-card" data-search="latex katex công thức toán gợi ý snippet \le \ge \sum \binom ma trận">
+          <div class="g-card-top">
+            <span class="g-ci v"><i class="fa-solid fa-square-root-variable"></i></span>
+            <h3>Thanh Snippet &amp; Gợi ý LaTeX (\)</h3>
+          </div>
+          <p>Gõ dấu <code>\</code> trong ô Mô tả, Yêu cầu, Ràng buộc hoặc Lời giải để mở bảng gợi ý tức thì gồm <code>\le</code>, <code>\ge</code>, <code>\sum</code>, <code>\binom</code>, <code>\lfloor \rfloor</code>, ma trận…</p>
+          <ul>
+            <li>Dùng phím <code>↑</code>/<code>↓</code> để di chuyển, <code>Tab</code> hoặc <code>Enter</code> để chèn nhanh.</li>
+            <li>Thử trực tiếp ở hộp <b>KaTeX Sandbox</b> phía dưới.</li>
+          </ul>
+          <span class="g-badge new">Gõ siêu nhanh</span>
+        </article>
+
+        <article class="g-card" data-search="tag độ khó thuật toán dp graph greedy metaTags huy hiệu">
+          <div class="g-card-top">
+            <span class="g-ci a"><i class="fa-solid fa-tags"></i></span>
+            <h3>Tag, Độ khó &amp; Thuật toán</h3>
+          </div>
+          <p>Gắn mức độ (Dễ → Cực khó), tag thuật toán (DP, Graph, Greedy, Segment Tree…) cho từng bài. Tuỳ chỉnh bật/tắt hiển thị độc lập trên <b>Bản màu</b>, <b>Thuần văn bản</b> và <b>Lời giải</b>.</p>
+          <ul>
+            <li>Đồng bộ tự động sang sidebar, Canva Grid và link chia sẻ.</li>
+            <li>AI biên dịch đề tự động điền luôn bộ tag &amp; độ khó phù hợp.</li>
+          </ul>
+          <span class="g-badge ai">Hỗ trợ AI</span>
+        </article>
+
+        <article class="g-card" data-search="trang bìa đầu đề tổng quan cốt truyện preset ngày tháng chân đề">
+          <div class="g-card-top">
+            <span class="g-ci"><i class="fa-solid fa-book-open"></i></span>
+            <h3>Trang bìa, Đầu đề &amp; Tổng quan</h3>
+          </div>
+          <p>Trong <b>Cài đặt → Đầu đề thi &amp; tổng quan</b>, sắp xếp 4 khối trực quan (<b>Trang bìa → Đầu đề → Tổng quan → Cốt truyện</b>) hoặc dùng preset 1 chạm theo chuẩn kỳ thi.</p>
+          <ul>
+            <li>Hỗ trợ điền ngày thi, tổng số trang tự động &amp; chân đề <code>-- HẾT --</code>.</li>
+            <li>Mã đề được đặt gọn gàng ngay bên dưới phần đầu đề.</li>
+          </ul>
+          <span class="g-badge">Chuyên nghiệp</span>
+        </article>
+
+        <article class="g-card" data-search="chuột pokemon light mode dark mode obsidian thanh trạng thái ram render">
+          <div class="g-card-top">
+            <span class="g-ci r"><i class="fa-solid fa-wand-sparkles"></i></span>
+            <h3>Giao diện Aurora, Dark Mode &amp; Cursor</h3>
+          </div>
+          <p>Chuyển đổi tức thì giữa <b>Pearl-Sky Light Mode</b> trong trẻo và <b>Obsidian Dark Mode</b> dịu mắt, kèm chuột Pokémon tương tác và thanh theo dõi trạng thái server / % RAM trống trên topbar.</p>
+          <ul>
+            <li>Màu giao diện web không bao giờ làm thay đổi tờ giấy in A4.</li>
+            <li>Tắt/bật chuột Pokémon bằng nút <i class="fa-solid fa-computer-mouse"></i> ở góc phải header.</li>
+          </ul>
+          <span class="g-badge">Trải nghiệm</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION: SINH BỘ TEST ==================== -->
+    <section class="g-sec" data-cat="testgen">
+      <div class="g-sec-head">
+        <h2><span class="g-sec-ico violet"><i class="fa-solid fa-cubes"></i></span> Sinh Bộ Test (PokéLab Test Studio)</h2>
+        <a href="/sinhtest-studio?tour=1" class="g-pill gold"><i class="fa-solid fa-play"></i> Thực hành Tour trực tiếp trên /sinhtest-studio</a>
+      </div>
+      <div class="g-grid">
+        <article class="g-card" data-search="12 khối input kéo thả mảng hoán vị chuỗi ma trận cặp truy vấn điểm 2d cây đồ thị lặp T lần">
+          <div class="g-card-top">
+            <span class="g-ci"><i class="fa-solid fa-shapes"></i></span>
+            <h3>Kho 12 khối input góc cạnh</h3>
+          </div>
+          <p>Kéo thả hoặc bấm để thêm: <b>Số nguyên, Số thực, Mảng, Hoán vị, Chuỗi (đối xứng / ngoặc đúng), Ma trận, Cặp (l, r), Truy vấn q, Điểm 2D, Cây, Đồ thị (DAG / liên thông), Lặp T lần</b>.</p>
+          <ul>
+            <li>Kéo thẳng các khối con vào bên trong khung <b>Lặp T lần</b> để tạo multi-test.</li>
+            <li>Hỗ trợ 6 mẫu nhanh 1 chạm (Mảng, Nhiều test, Đồ thị, Cây, Truy vấn, Hình học).</li>
+          </ul>
+          <span class="g-badge">12 khối chuẩn</span>
+        </article>
+
+        <article class="g-card" data-search="ngẫu nhiên xúc xắc kích thước min max auto fallback biến n chưa khai báo">
+          <div class="g-card-top">
+            <span class="g-ci a"><i class="fa-solid fa-dice"></i></span>
+            <h3>Kích thước ngẫu nhiên [từ .. đến]</h3>
+          </div>
+          <p>Trên mọi ô độ dài (Mảng, Chuỗi, Ma trận, Cây, Đồ thị…), bấm nút xúc xắc để bật ngẫu nhiên theo khoảng <code>từ .. đến</code>, hoặc gõ thẳng <code>3..10</code> / <code>auto</code>.</p>
+          <ul>
+            <li>Chưa khai báo biến <code>n</code> phía trên? Hệ thống tự hiện hộp <b>auto</b> màu vàng để fallback an toàn, không lỗi cả JS lẫn Python!</li>
+          </ul>
+          <span class="g-badge new">Cực thông minh</span>
+        </article>
+
+        <article class="g-card" data-search="subtask chia phần trăm 100% cân bằng điều kiện riêng s1 s2 s3">
+          <div class="g-card-top">
+            <span class="g-ci v"><i class="fa-solid fa-chart-pie"></i></span>
+            <h3>Chế độ Subtask (%)</h3>
+          </div>
+          <p>Chuyển gạt <b>Chung / Subtask</b> để tạo nhiều subtask (S1, S2, S3…), cấu hình khối riêng cho từng mức ràng buộc và chia tỉ lệ phần trăm test (có nút <b>Cân 100%</b> tự động).</p>
+          <ul>
+            <li>AI Test Architect tự đọc mục <code>Subtask:</code> từ đề bài để tách % điểm &amp; set sẵn ràng buộc (vd: <code>n ≤ 1000</code>, <code>k = n</code>).</li>
+          </ul>
+          <span class="g-badge ai">Tự chia Subtask</span>
+        </article>
+
+        <article class="g-card" data-search="code gen js gen.py gen.cpp sửa trực tiếp tô màu cú pháp tab wrap từ khối kéo cột">
+          <div class="g-card-top">
+            <span class="g-ci g"><i class="fa-solid fa-code"></i></span>
+            <h3>Code Gen sửa trực tiếp cả 3 tab</h3>
+          </div>
+          <p>Bật <b>Code Gen</b> để chỉnh sửa trực tiếp cả <code>JS</code>, <code>gen.py</code> và <code>gen.cpp</code> với tô màu cú pháp, đánh số dòng, thụt lề bằng phím <code>Tab</code> và nút <b>Wrap</b> chống cuộn ngang.</p>
+          <ul>
+            <li>Bấm <code>Từ khối</code> để đồng bộ lại code từ các khối kéo thả bất cứ lúc nào.</li>
+            <li>Kéo 2 thanh dọc giữa các cột để chỉnh bề ngang theo tỉ lệ tự co giãn.</li>
+          </ul>
+          <span class="g-badge new">Chỉnh full 3 ngôn ngữ</span>
+        </article>
+
+        <article class="g-card" data-search="preview full test danh sách trùng lặp wrap byte lớn lọc subtask mũi tên">
+          <div class="g-card-top">
+            <span class="g-ci"><i class="fa-solid fa-eye"></i></span>
+            <h3>Preview Full Test &amp; Phát hiện trùng</h3>
+          </div>
+          <p>Bấm <b>Sinh xem hết</b> (<code>Ctrl+Enter</code>) để duyệt từng test <code>#01..#N</code>, lọc theo subtask, kiểm tra cảnh báo test trùng và chạy thử <code>.OUT</code> cho từng test riêng lẻ.</p>
+          <ul>
+            <li>Dùng phím <code>↑</code>/<code>↓</code> để duyệt nhanh; dữ liệu quá lớn tự rút gọn dạng <code>… byte</code>.</li>
+            <li>Thanh cuộn siêu gọn 4px tự ẩn mũi tên &amp; tự hiện khi rê chuột.</li>
+          </ul>
+          <span class="g-badge">Tốc độ cao</span>
+        </article>
+
+        <article class="g-card" data-search="bài giải solution c++ g++ python js worker psyduck rotom popup lỗi log zip">
+          <div class="g-card-top">
+            <span class="g-ci r"><i class="fa-solid fa-shield-halved"></i></span>
+            <h3>Chạy solution, Popup Psyduck &amp; .zip</h3>
+          </div>
+          <p>Nạp code <b>C++ (g++)</b>, <b>Python 3</b> hoặc <b>JS Offline</b> (Web Worker chống TLE). Khi lỗi biên dịch, popup <b>Psyduck</b> hiện <code>output.log</code> đã rút gọn đường dẫn kèm nút <b>Copy log</b>.</p>
+          <ul>
+            <li>Tuỳ chỉnh cấu trúc thư mục <code>.zip</code>: Chuẩn OI, Themis, Theo Subtask, OJ phẳng hoặc mẫu riêng.</li>
+          </ul>
+          <span class="g-badge">Chuẩn OI</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION: AI STUDIO ==================== -->
+    <section class="g-sec" data-cat="ai">
+      <div class="g-sec-head">
+        <h2><span class="g-sec-ico gold"><i class="fa-solid fa-wand-magic-sparkles"></i></span> Hệ sinh thái AI (Pokédex AI Studio &amp; Test Architect)</h2>
+      </div>
+      <div class="g-grid c2">
+        <article class="g-card" data-search="pokedex ai studio ảnh pdf docx chat thô 3 chế độ văn bản ### file json chi tiết bài">
+          <div class="g-card-top">
+            <span class="g-ci v"><i class="fa-solid fa-robot"></i></span>
+            <h3>Pokédex AI Studio — Biên dịch đề bài siêu tốc</h3>
+          </div>
+          <p>Nằm ở tab <b>Nhập AI</b> với 3 chế độ rõ ràng: <b>AI Studio</b> (Gemini), <b>Văn bản ###</b> và <b>File JSON</b>. Chỉ cần dán ảnh chụp đề, PDF, DOCX hoặc đoạn chat thô để AI tự điền toàn bộ trường.</p>
+          <ul>
+            <li>Tự gắn luôn <code>metaTags</code> (độ khó, thuật toán, tag), subtask và test mẫu.</li>
+            <li>Bấm <b>Mở rộng</b> để mở khung Chi tiết bài gồm 3 nhóm thẻ gọn gàng, <b>JSON cấu trúc</b> tô màu full chiều cao &amp; công thức <b>KaTeX</b> chuẩn xác.</li>
+          </ul>
+          <span class="g-badge ai">Gemini Vision + PDF</span>
+        </article>
+
+        <article class="g-card" data-search="ai test architect đọc test mẫu offline tự ráp khối tự chia subtask điểm %">
+          <div class="g-card-top">
+            <span class="g-ci"><i class="fa-solid fa-microchip"></i></span>
+            <h3>AI Test Architect — Đọc test mẫu, ráp khối &amp; chia Subtask</h3>
+          </div>
+          <p>Khi bấm <b>Sinh test</b> từ trang chính, thông tin đề bài (mẫu <code>.INP/.OUT</code>, ràng buộc, subtask) tự động gửi sang <code>/sinhtest-studio</code>. Bấm <b>AI ráp khối</b> để tự thiết kế bộ sinh test!</p>
+          <ul>
+            <li><b>AI đọc &amp; ráp test:</b> gọi Gemini (<code>POST /api/ai-testgen</code>) sinh khối kéo thả, chia % Subtask và code <code>gen.py / JS / gen.cpp</code>.</li>
+            <li><b>Phân tích nhanh (Offline):</b> chạy ngay trong trình duyệt không cần API key — tự suy luận khối từ test mẫu &amp; đọc bảng subtask!</li>
+          </ul>
+          <span class="g-badge new">Mới tích hợp</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== INTERACTIVE PLAYGROUNDS ==================== -->
+    <section class="g-sec" data-cat="exam testgen">
+      <div class="g-sec-head">
+        <h2><span class="g-sec-ico green"><i class="fa-solid fa-flask"></i></span> Phòng thí nghiệm tương tác (Thử ngay!)</h2>
+      </div>
+      <div class="g-grid">
+        <!-- Lab 1: KaTeX -->
+        <div class="g-lab" data-search="playground katex latex sandbox công thức thử nghiệm">
+          <h3><i class="fa-solid fa-square-root-variable" style="color:#7C3AED"></i> KaTeX Sandbox</h3>
+          <div class="g-lab-pills">
+            <button type="button" class="g-mini-btn" data-tex="S = \max_{1 \le l \le r \le n} \sum_{i=l}^{r} a_i">Tổng đoạn</button>
+            <button type="button" class="g-mini-btn" data-tex="\binom{n}{k} = \frac{n!}{k!(n-k)!}">Tổ hợp</button>
+            <button type="button" class="g-mini-btn" data-tex="dp[i] = \min(dp[i-1], dp[i-2]) + c_i">QĐĐ</button>
+          </div>
+          <input id="gLatexIn" class="g-lab-in" type="text" value="S = \max_{1 \le l \le r \le n} \sum_{i=l}^{r} a_i" aria-label="Nhập công thức LaTeX">
+          <div id="gLatexOut" class="g-lab-out"></div>
+        </div>
+
+        <!-- Lab 2: Random Size Tester -->
+        <div class="g-lab" data-search="playground random ngẫu nhiên kích thước 3..10 auto biểu thức">
+          <h3><i class="fa-solid fa-dice" style="color:#D97706"></i> Thử biểu thức kích thước</h3>
+          <div class="g-lab-pills">
+            <span style="font-size:.72rem;color:var(--g-muted);font-weight:600">Thử gõ: <code>3..10</code>, <code>rand(5,20)</code>, <code>12</code> hoặc <code>auto</code></span>
+          </div>
+          <div style="display:flex;gap:6px">
+            <input id="gExprIn" class="g-lab-in" type="text" value="3..10" aria-label="Biểu thức kích thước">
+            <button type="button" id="gExprBtn" class="g-pill pri" style="height:38px;flex-shrink:0"><i class="fa-solid fa-dice"></i> Thử</button>
+          </div>
+          <div id="gExprOut" class="g-lab-out dark"></div>
+        </div>
+
+        <!-- Lab 3: ZIP Structure Preview -->
+        <div class="g-lab" data-search="playground zip cấu trúc thư mục oi themis subtask phẳng">
+          <h3><i class="fa-regular fa-file-zipper" style="color:#2563EB"></i> Xem trước cây .zip</h3>
+          <div class="g-lab-pills">
+            <button type="button" class="g-mini-btn on" data-zlab="sinhtest">Chuẩn OI</button>
+            <button type="button" class="g-mini-btn" data-zlab="themis">Themis</button>
+            <button type="button" class="g-mini-btn" data-zlab="sub">Subtask</button>
+            <button type="button" class="g-mini-btn" data-zlab="flat">Phẳng</button>
+          </div>
+          <div id="gZipOut" class="g-lab-out dark" style="min-height:112px"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION: TẢI AI SKILL ==================== -->
+    <section id="tai-skill" class="g-sec" data-cat="ai skill">
+      <div class="g-sec-head">
+        <h2><span class="g-sec-ico violet"><i class="fa-solid fa-file-arrow-down"></i></span> Tải Skill cho AI (<code>techai-exam-writer</code>)</h2>
+        <span class="g-pill" style="cursor:default"><i class="fa-solid fa-check-circle" style="color:#10B981"></i> Bản mới nhất · đồng bộ SKILL.md</span>
+      </div>
+
+      <div class="g-skill-deck" data-search="tải ai skill techai-exam-writer claude chatgpt gemini zip SKILL.md sao chép prompt cú pháp ###">
+        <div class="g-skill-hero">
+          <div>
+            <span class="g-skill-tag"><i class="fa-solid fa-wand-magic-sparkles"></i> POKÉDEX #137 · PORYGON AI SKILL</span>
+            <h3>Cài 1 lần — AI viết đề đúng 100% cú pháp PokéLab</h3>
+            <p>
+              “Skill” là tệp hướng dẫn giúp <b>Claude, ChatGPT, Gemini…</b> hiểu trọn vẹn cú pháp của trình soạn đề
+              (<code>### Mô tả</code>, <code>### Ràng buộc chung</code>, <code>#sub1</code>, <code>#test1</code>, bảng điểm, <code>### Lời giải</code>, LaTeX, khung code, bảng…).
+              Chỉ cần nêu ý tưởng, AI trả đề hoàn chỉnh — dán thẳng vào <b>Nhập AI</b> rồi bấm <b>Biên dịch</b>!
+            </p>
+            <div class="g-dl-row">
+              <button type="button" class="g-dl-btn main" id="dlZip"><i class="fa-solid fa-file-zipper"></i> Tải skill (.zip) cho Claude</button>
+              <button type="button" class="g-dl-btn" id="dlMd"><i class="fa-brands fa-markdown"></i> Tải SKILL.md</button>
+              <button type="button" class="g-dl-btn" id="dlCopy"><i class="fa-regular fa-copy"></i> Sao chép nội dung</button>
+            </div>
+          </div>
+          <img class="g-skill-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/137.png" alt="Porygon" loading="lazy">
+        </div>
+
+        <div class="g-skill-grid">
+          <div class="g-skill-box">
+            <h4><i class="fa-solid fa-plug" style="color:#C026D3"></i> Cách cài nhanh</h4>
+            <ul>
+              <li><b>Claude:</b> Tải file <b>.zip</b> → vào Cài đặt → <b>Skills</b> → Tải lên file <code>techai-exam-writer.zip</code> và bật skill.</li>
+              <li><b>ChatGPT / Gemini / AI khác:</b> Bấm <b>Sao chép nội dung</b> (hoặc tải <code>SKILL.md</code>) rồi dán vào <i>Custom instructions / Project / Gem / GPT</i> hoặc dán ở đầu cuộc trò chuyện.</li>
+            </ul>
+          </div>
+          <div class="g-skill-box">
+            <h4><i class="fa-solid fa-paper-plane" style="color:#2563EB"></i> 3 bước dùng thực tế</h4>
+            <ol>
+              <li>Copy toàn bộ khối code AI trả về.</li>
+              <li>Mở tab <b>Nhập AI</b> → chế độ <b>Văn bản ###</b> (hoặc <code>Ctrl+Alt+V</code>).</li>
+              <li>Bấm <b>Biên dịch</b>, xem trước bên phải rồi chỉnh tay nếu cần.</li>
+            </ol>
+          </div>
+        </div>
+
+        <div class="g-prompt-box" id="gSkillPrompt"><span id="gSkillPromptTxt">Dùng skill techai-exam-writer. Soạn cho mình 1 bài tên "Đếm cặp số",
+có Ràng buộc chung riêng, 3 subtask (30/30/40 điểm), 2 test mẫu có giải thích và phần Lời giải kèm code C++.</span>
+          <button type="button" class="g-prompt-copy" id="dlPromptCopy">Copy mẫu</button>
+        </div>
+
+        <details class="g-skill-view">
+          <summary><i class="fa-solid fa-code" style="margin-right:6px;color:#C026D3"></i> Xem trước toàn bộ nội dung SKILL.md</summary>
+          <pre id="skillPreview"></pre>
+        </details>
+
+        <div class="g-skill-tip">
+          <i class="fa-solid fa-circle-check"></i> Skill này được xuất trực tiếp từ bản <code>SKILL.md</code> mới nhất trong dự án (đã cập nhật <code>### Ràng buộc chung</code>, <code>### Lời giải</code>, <code>#### Code C++</code>, và khối rào <code>```</code> an toàn cho dữ liệu có ký tự <code>#</code>).
+        </div>
+        <div class="g-skill-tip warn">
+          <i class="fa-solid fa-triangle-exclamation"></i> AI vẫn có thể sai output test mẫu hoặc tổng điểm. Luôn chạy thử bằng <b>PokéLab Test Studio</b> trước khi in phát đề!
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION: IN & CHIA SẺ ==================== -->
+    <section class="g-sec" data-cat="print">
+      <div class="g-sec-head">
+        <h2><span class="g-sec-ico rose"><i class="fa-solid fa-print"></i></span> In ấn, Trộn đề &amp; Chia sẻ an toàn</h2>
+      </div>
+      <div class="g-grid">
+        <article class="g-card" data-search="bản màu thuần văn bản in pdf thụt đầu dòng 1.5em dấu đầu dòng bullet dữ liệu vào">
+          <div class="g-card-top">
+            <span class="g-ci"><i class="fa-solid fa-file-pdf"></i></span>
+            <h3>2 chế độ in: Bản màu &amp; Thuần VB</h3>
+          </div>
+          <p><b>Bản màu</b> nổi bật cho lớp học/CLB; <b>Thuần văn bản</b> đen trắng chuẩn đề thi HSG với font Computer Modern, tự <b>thụt đầu dòng 1.5em</b> và thêm <b>dấu đầu dòng (•)</b> cho các dòng trong mục <i>Dữ liệu</i>.</p>
+          <span class="g-badge new">Typography chuẩn</span>
+        </article>
+
+        <article class="g-card" data-search="trộn nhiều mã đề 101 102 103 mã qr in gộp đề không trùng">
+          <div class="g-card-top">
+            <span class="g-ci g"><i class="fa-solid fa-qrcode"></i></span>
+            <h3>In gộp nhiều mã đề &amp; QR chuẩn</h3>
+          </div>
+          <p>Sinh hàng loạt mã đề (101, 102, 103…) với mã QR dẫn tới link nộp bài/đáp án. Đã khắc phục triệt để lỗi nhân đôi mã QR khi in gộp đề và tự căn mã đề dưới phần đầu đề.</p>
+          <span class="g-badge">Không lỗi trùng QR</span>
+        </article>
+
+        <article class="g-card" data-search="chia sẻ link share cô lập dữ liệu không mất bài gốc chỉnh sửa">
+          <div class="g-card-top">
+            <span class="g-ci v"><i class="fa-solid fa-share-nodes"></i></span>
+            <h3>Link chia sẻ <code>?share=</code> cô lập dữ liệu</h3>
+          </div>
+          <p>Tạo link chia sẻ tạm thời nạp đúng bài cần share vào chính giao diện web gốc. Người nhận có toàn quyền sửa/xoá để tùy biến in ấn trên phiên lưu trữ riêng — <b>không bao giờ ảnh hưởng bài gốc của bạn!</b></p>
+          <span class="g-badge">An toàn 100%</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION: PHÍM TẮT & FAQ ==================== -->
+    <section class="g-sec" data-cat="keys">
+      <div class="g-sec-head">
+        <h2><span class="g-sec-ico blue"><i class="fa-solid fa-keyboard"></i></span> Bảng phím tắt &amp; Câu hỏi thường gặp</h2>
+      </div>
+
+      <div class="g-table-wrap" data-search="phím tắt shortcut ctrl+k ctrl+z ctrl+y ctrl+enter tab esc">
+        <table class="g-table">
+          <thead>
+            <tr>
+              <th>Phím tắt</th>
+              <th>Khu vực</th>
+              <th>Chức năng</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="g-kbd-key">Ctrl + K</span> hoặc <span class="g-kbd-key">/</span></td><td>Toàn hệ thống</td><td>Mở bảng lệnh nhanh / nhảy vào ô tìm kiếm hướng dẫn</td></tr>
+            <tr><td><span class="g-kbd-key">\</span> rồi <span class="g-kbd-key">Tab</span></td><td>Soạn đề</td><td>Mở bảng gợi ý công thức LaTeX &amp; chèn nhanh</td></tr>
+            <tr><td><span class="g-kbd-key">Ctrl + V</span></td><td>Soạn đề / AI Studio</td><td>Dán ảnh chụp đề — tự động nén sang WebP siêu nhẹ</td></tr>
+            <tr><td><span class="g-kbd-key">Ctrl + Z</span> / <span class="g-kbd-key">Ctrl + Y</span></td><td>Sinh bộ test</td><td>Hoàn tác / Làm lại mọi thao tác khối &amp; Subtask</td></tr>
+            <tr><td><span class="g-kbd-key">Ctrl + Enter</span></td><td>Sinh bộ test</td><td>Sinh xem trước toàn bộ bộ test (#01..#N)</td></tr>
+            <tr><td><span class="g-kbd-key">↑</span> / <span class="g-kbd-key">↓</span></td><td>Preview test / Tour</td><td>Duyệt nhanh danh sách test hoặc qua lại bước gợi ý</td></tr>
+            <tr><td><span class="g-kbd-key">Tab</span></td><td>Code Gen / Solution</td><td>Thụt lề 4 dấu cách chuẩn code ngay trong trình soạn thảo</td></tr>
+            <tr><td><span class="g-kbd-key">←</span> / <span class="g-kbd-key">→</span> / <span class="g-kbd-key">Esc</span></td><td>Tour hướng dẫn</td><td>Lùi bước / Tới bước / Đóng tour nhanh</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="g-faq" style="margin-top:16px">
+        <details data-search="lỗi eaddrinuse cổng 3000 server tắt">
+          <summary>Tại sao chạy <code>npm start</code> thỉnh thoảng báo lỗi cổng 3000 đang bận (<code>EADDRINUSE</code>)?</summary>
+          <div class="ans">Server đã bổ sung cơ chế tắt sạch tiến trình con (graceful shutdown). Hãy nhấn <code>Ctrl + C</code> ở cửa sổ terminal cũ trước khi chạy lại <code>npm start</code>, hoặc tắt tiến trình Node đang giữ cổng 3000.</div>
+        </details>
+        <details data-search="chưa thấy api ai-testgen offline phân tích nhanh">
+          <summary>Nút “AI đọc &amp; ráp test” báo lỗi kết nối hoặc chưa có API key thì sao?</summary>
+          <div class="ans">Hãy kiểm tra đã khởi động lại server bằng <code>npm start</code> sau khi cập nhật chưa. Nếu không dùng Gemini, bạn luôn có thể bấm <b>Phân tích nhanh (Offline)</b> — bộ suy luận cục bộ vẫn đọc <code>.INP/.OUT</code>, ráp khối và chia Subtask hoàn toàn miễn phí!</div>
+        </details>
+        <details data-search="tại sao nên dùng ctrl+f5 làm mới cache trình duyệt">
+          <summary>Sau khi cập nhật giao diện mới mà chưa thấy thay đổi thì làm gì?</summary>
+          <div class="ans">Nhấn <code>Ctrl + F5</code> (tải lại bỏ qua cache trình duyệt) để nạp ngay các tệp CSS/JS mới nhất của PokéLab Studio.</div>
+        </details>
+        <details data-search="g++ biên dịch lỗi psyduck copy log">
+          <summary>Khi code C++ solution bị lỗi biên dịch, làm sao xem chi tiết lỗi?</summary>
+          <div class="ans">Popup <b>Psyduck</b> sẽ tự mở và hiển thị <code>output.log</code> được tô màu rõ ràng, đã lược bỏ đường dẫn thư mục tạm. Bấm nút <b>Copy log</b> để sao chép nhanh hoặc nhấn <code>Esc</code> để đóng.</div>
+        </details>
+      </div>
+    </section>
+
+    <div id="gEmpty" class="g-empty g-hidden">
+      <i class="fa-solid fa-magnifying-glass" style="font-size:1.5rem;opacity:.5;margin-bottom:8px;display:block"></i>
+      Không tìm thấy mục nào khớp từ khoá. Thử xoá ô tìm kiếm hoặc chuyển tab <b>Tất cả</b> nhé!
     </div>
 
-    <div class="tour-card" style="--tc:#F59E0B">
-      <div class="tour-shot">
-        <div class="tour-shot-bar"><span class="tour-shot-dot" style="background:#EF4444"></span><span class="tour-shot-dot" style="background:#F59E0B"></span><span class="tour-shot-dot" style="background:#10B981"></span></div>
-        <div class="tour-shot-ui" style="grid-template-columns:1fr 1fr">
-          <div class="tour-ui-box"><span class="tour-ui-line" style="width:60%"></span><span class="tour-ui-line"></span><span class="tour-ui-line" style="width:45%"></span></div>
-          <div class="tour-ui-box lit"><span class="tour-ui-line acc" style="width:72%"></span><span class="tour-ui-line"></span><span class="tour-ui-line acc" style="width:52%"></span></div>
-        </div>
-        <span class="tour-step-tag">Bước 9–12</span>
-        <img class="tour-poke-pin" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="Pikachu" loading="lazy">
-      </div>
-      <div class="tour-card-body">
-        <h4>Sinh Test PokéLab &amp; Kiểm lỗi</h4>
-        <p>Chạy sinh test Python + Linux <code>g++</code> kèm màn hình Pokémon Loading, dùng <b>Ctrl+K</b> và <b>Exam Linter</b> quét lỗi trước khi in.</p>
-      </div>
-    </div>
+    <footer class="g-foot">
+      <span class="g-ball" aria-hidden="true"></span>
+      <span>Chúc Trainer soạn đề &amp; sinh test thật mượt — bắt trọn mọi bài toán!</span>
+    </footer>
+  </main>
 
-    <div class="tour-card" style="--tc:#10B981">
-      <div class="tour-shot">
-        <div class="tour-shot-bar"><span class="tour-shot-dot" style="background:#EF4444"></span><span class="tour-shot-dot" style="background:#F59E0B"></span><span class="tour-shot-dot" style="background:#10B981"></span></div>
-        <div class="tour-shot-ui" style="grid-template-columns:54px 1fr 1.2fr">
-          <div class="tour-ui-box"><span class="tour-ui-line"></span><span class="tour-ui-line"></span></div>
-          <div class="tour-ui-box"><span class="tour-ui-line" style="width:65%"></span><span class="tour-ui-line"></span></div>
-          <div class="tour-ui-box lit"><span class="tour-ui-line acc" style="width:75%"></span><span class="tour-ui-line"></span><span class="tour-ui-line"></span><span class="tour-ui-line acc" style="width:45%"></span></div>
-        </div>
-        <span class="tour-step-tag">Bước 13–16</span>
-        <img class="tour-poke-pin" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/149.png" alt="Dragonite" loading="lazy">
-      </div>
-      <div class="tour-card-body">
-        <h4>Xem nhiều bài &amp; Xuất PDF chuẩn</h4>
-        <p>Xem trước nhiều bài cả <b>Bản màu</b> lẫn <b>Văn bản thuần</b>, bật <b>Computer Modern</b>, dòng <code>— HẾT —</code> và in gộp.</p>
-      </div>
-    </div>
-  </div>
-  <div class="tour-cta-bar">
-    <span style="font-size:.86rem;font-weight:700">Sẵn sàng trải nghiệm trực tiếp trên trình soạn đề?</span>
-    <a class="hero-tour-cta" href="index.html?tour=1"><i class="fa-solid fa-bullseye"></i> Chạy Tour v3 (18 bước) ngay <i class="fa-solid fa-arrow-right"></i></a>
-  </div>
-</section>
-
-<section id="tag-thuat-toan" style="--c:#0EA5E9">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/376.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Tag, Độ khó &amp; Thuật toán bài toán</h2>
-  <p>Mỗi bài toán giờ có thể gắn đầy đủ <b>Độ khó</b> (<i>Dễ, Trung bình, Khó, Rất khó, HSG Tỉnh, HSG QG</i>), <b>24 tag dạng bài mẫu</b> (<code>DP</code>, <code>Greedy</code>, <code>Graph</code>, <code>Two Pointers</code>, <code>Segment Tree</code>…) hoặc tag tự nhập, và dòng <b>Thuật toán / Ý tưởng ngắn</b>.</p>
-  <div class="tw"><table>
-    <tr><th>Vị trí hiển thị</th><th>Tính năng</th></tr>
-    <tr><td>Tab Meta</td><td>Thẻ <b>Tag, Độ khó &amp; Thuật toán</b> cho phép chọn độ khó, thêm/xoá tag nhanh và ghi chú thuật toán.</td></tr>
-    <tr><td>Sidebar &amp; Lưới Canva</td><td>Hiện huy hiệu mini màu theo dạng bài + <b>thanh lọc nhanh</b> ngay phía trên danh sách bài.</td></tr>
-    <tr><td>Xem trước &amp; In PDF</td><td>Mặc định <b>ẩn trên đề thi</b> để không lộ đáp án, tự hiện ở <b>Lời giải</b> — có công tắc bật/tắt riêng cho <i>Bản đề màu</i>, <i>Thuần VB</i> và <i>Lời giải</i>.</td></tr>
-    <tr><td>Lưu trữ &amp; Chia sẻ</td><td>Tự lưu vào trình duyệt, giữ nguyên khi <b>Xuất JSON</b>, <b>Xuất Markdown</b> và <b>Share link tạm</b>.</td></tr>
-  </table></div>
-  <div class="tip ok">Dùng <b>Tour v3</b> để thử ngay nút bật/tắt hiển thị Tag trực tiếp trên tờ đề mẫu A4!</div>
-</section>
-
-<section id="giao-dien" style="--c:#EF4444">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Giao diện chính</h2>
-  <p>Màn hình chia làm bốn vùng:</p>
-  <div class="tw"><table>
-    <tr><th>Vùng</th><th>Dùng để</th></tr>
-    <tr><td>Thanh trên cùng</td><td>Nhập đề, lưu .json, các nút in/xuất PDF, tổng quan tự do, thiết lập lề và tỷ lệ in. Có chỉ báo <b>Đã lưu tự động</b> cho biết dữ liệu đã được ghi vào trình duyệt.</td></tr>
-    <tr><td>Thanh bên “Cấu trúc đề”</td><td>Cây thư mục và bài, luôn ghim cố định khi bạn cuộn trang. Dòng đầu cho biết tổng số thư mục và bài.</td></tr>
-    <tr><td>Bảng nhập (giữa)</td><td>Khối đầu đề thi của thư mục, rồi các tab soạn nội dung của bài đang mở: Nhập AI, Meta, Nội dung, IO, Constraints, Lời giải, Setting.</td></tr>
-    <tr><td>Xem trước (phải)</td><td>Trang A4 của bài đang mở, cập nhật ngay khi bạn sửa. Dùng nút <b>Ẩn/hiện bảng nhập</b> ở thanh trên để xem trước rộng hơn.</td></tr>
-  </table></div>
-</section>
-
-<section id="thu-muc-bai" style="--c:#10B981">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Thư mục và bài</h2>
-  <p>Một đề thi gồm nhiều <b>thư mục</b> (ví dụ mỗi thư mục là một ngày thi hoặc một vòng), mỗi thư mục chứa nhiều <b>bài</b>. Bài của thư mục đang mở hiện thụt vào ngay bên dưới thư mục đó.</p>
-  <h3>Thao tác với thư mục</h3>
-  <ul>
-    <li><b>Mở thư mục:</b> bấm vào dòng thư mục. Bấm mũi tên đầu dòng để ẩn hoặc hiện danh sách bài của thư mục đang mở.</li>
-    <li><b>Thêm:</b> bấm “Thư mục mới” ở cuối cây.</li>
-    <li><b>Đổi tên:</b> nhấp đúp vào tên, hoặc rê chuột vào dòng rồi bấm biểu tượng bút. <b>Xoá:</b> biểu tượng dấu ✕ (chỉ hiện khi còn từ hai thư mục).</li>
-    <li><b>Sắp xếp:</b> kéo thả thư mục để đổi thứ tự.</li>
-  </ul>
-  <h3>Thao tác với bài</h3>
-  <ul>
-    <li><b>Thêm bài</b> vào thư mục đang mở: nút “Thêm bài” ở đầu thanh bên. <b>Nhân bản</b> bài đang mở: nút dưới danh sách bài.</li>
-    <li><b>Chuyển bài:</b> bấm vào bài. Đổi tên và xoá làm tương tự thư mục.</li>
-    <li><b>Sắp xếp:</b> kéo thả để đổi thứ tự. Kéo một bài thả lên một thư mục khác để chuyển bài sang thư mục đó.</li>
-    <li><b>Chọn nhiều:</b> bật chế độ chọn, tích các bài cần thao tác chung.</li>
-    <li><b>Tìm bài:</b> khi một thư mục có từ 9 bài trở lên, ô “Tìm bài…” tự hiện ở đầu thanh bên.</li>
-  </ul>
-  <p>Nút mũi tên ở đầu thanh bên thu gọn nó thành cột biểu tượng để có thêm chỗ cho vùng soạn thảo.</p>
-</section>
-
-<section id="soan-bai" style="--c:#F97316">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/4.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Soạn nội dung bài</h2>
-  <h3>Đầu đề thi (phía trên các tab)</h3>
-  <p>Khối này thuộc về cả <b>thư mục</b>, không phải từng bài. Bật “Hiện tiêu đề đầu đề thi” để in phần đầu đề; khi in gộp cả đề, đầu đề chỉ hiện một lần ở trang đầu. Gồm: tổ chức ra đề (hai dòng và tổ chức phụ), tên kỳ thi (hai dòng), môn thi, thời gian làm bài kèm ghi chú, nhãn và ngày thi, số trang, và ghi chú chung (mỗi dòng là một gạch đầu dòng). Có thêm lựa chọn kèm trang tổng quan (bảng các bài cùng thời gian và bộ nhớ) ở trang đầu tiên.</p>
-  <h3>Các tab của từng bài</h3>
-  <p>Điền từ trái sang phải; phần nào để trống sẽ không in.</p>
-  <div class="tw"><table>
-    <tr><th>Tab</th><th>Nội dung</th></tr>
-    <tr><td>✦ Nhập AI</td><td>Dán nguyên văn đề theo cú pháp <code>###</code> rồi bấm Biên dịch để điền cả bài một lần. Xem mục “Nhập nhanh cả đề”.</td></tr>
-    <tr><td>Meta</td><td>Đơn vị / kỳ thi, tiêu đề phụ, logo đầu đề (để trống thì dùng logo mặc định; kéo thả, dán Ctrl+V hoặc bấm chọn ảnh), tiêu đề bài tập, tên file, ký hiệu bài, giới hạn thời gian, giới hạn bộ nhớ và ảnh minh hoạ (dán link hoặc kéo thả).</td></tr>
-    <tr><td>Nội dung</td><td>Mô tả đề bài, Yêu cầu (câu lệnh chính), Input (định dạng dữ liệu vào) và Output (định dạng kết quả).</td></tr>
-    <tr><td>IO</td><td>Các bộ Input/Output mẫu. Bấm “+ Thêm bộ test” để thêm; mỗi bộ có ô Giải thích tuỳ chọn.</td></tr>
-    <tr><td>Constraints</td><td>Danh sách ràng buộc theo Subtask (“+ Thêm ràng buộc”) và Bảng điểm gồm đoạn mở đầu, bảng, đoạn ghi chú sau bảng. Bảng điểm có hai mẫu dựng sẵn: “theo Subtask” (tự lấy từ danh sách ràng buộc) và “theo công thức” (ô điểm là công thức). Dùng “+ Thêm dòng” và “+ Cột” để mở rộng bảng.</td></tr>
-    <tr><td>Lời giải</td><td>Chú thích (Dragon Note), hướng dẫn / ý tưởng giải, độ phức tạp (thời gian và bộ nhớ), ngôn ngữ và code mẫu. Tích “Hiển thị Lời giải &amp; Code mẫu khi xuất PDF/In” nếu muốn phần này xuất hiện trong bản in bài; nếu không tích, nó chỉ hiện ở xem trước. Nút Xuất PDF Đáp án luôn kèm lời giải.</td></tr>
-    <tr><td>Setting</td><td>Watermark: chữ, độ mờ từ 0 đến 100% và logo đặt giữa trang A4.</td></tr>
-  </table></div>
-  <div class="tip ok">Khi in, các bài thiếu tiêu đề hoặc thiếu phần Yêu cầu sẽ được cảnh báo trước để bạn bổ sung.</div>
-</section>
-
-<section id="dinh-dang" style="--c:#EC4899">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/39.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Định dạng văn bản</h2>
-  <p>Phía trên mỗi ô văn bản có thanh công cụ. Công cụ có thể bấm bằng chuột hoặc phím tắt, và hiển thị dưới dạng cú pháp ngay trong ô để bạn tự gõ khi cần. Ô Mô tả có đủ bộ công cụ; ô Yêu cầu, Input, Output có các công cụ định dạng chữ, danh sách, công thức và code (không có tô nền, căn lề, bảng, ảnh).</p>
-  <div class="tw"><table>
-    <tr><th>Công cụ</th><th>Cú pháp</th><th>Phím tắt</th></tr>
-    <tr><td>In đậm</td><td><code>**chữ**</code></td><td><kbd>Ctrl</kbd> <kbd>B</kbd></td></tr>
-    <tr><td>In nghiêng</td><td><code>__chữ__</code></td><td><kbd>Ctrl</kbd> <kbd>I</kbd></td></tr>
-    <tr><td>Công thức</td><td><code>$n \le 10^5$</code> trong dòng, <code>$$...$$</code> cả khối</td><td><kbd>Ctrl</kbd> <kbd>M</kbd></td></tr>
-    <tr><td>Tô nền</td><td><code>==y:chữ==</code> (<code>y</code> là mã màu, chọn màu từ bảng màu)</td><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>H</kbd></td></tr>
-    <tr><td>Gạch chân</td><td><code>[u]chữ[/u]</code></td><td><kbd>Ctrl</kbd> <kbd>U</kbd></td></tr>
-    <tr><td>Gạch ngang</td><td><code>[s]chữ[/s]</code></td><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>X</kbd></td></tr>
-    <tr><td>Chỉ số trên / dưới</td><td><code>x[sup]2[/sup]</code>, <code>H[sub]2[/sub]O</code></td><td><kbd>Ctrl</kbd> <kbd>.</kbd> / <kbd>,</kbd></td></tr>
-    <tr><td>Màu chữ</td><td><code>[color=#dc2626]chữ[/color]</code> (chọn từ bảng màu hoặc màu tuỳ chọn)</td><td></td></tr>
-    <tr><td>Cỡ chữ</td><td><code>[size=125]chữ[/size]</code> (số là % so với cỡ gốc, từ 50 đến 300)</td><td></td></tr>
-    <tr><td>Xoá định dạng</td><td>Gỡ đậm, nghiêng, gạch chân, màu, cỡ, font, tô nền khỏi đoạn đang chọn</td><td></td></tr>
-    <tr><td>Căn lề</td><td><code>[align=center]...[/align]</code> (left, center, right, justify = căn đều hai bên)</td><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>L</kbd> / <kbd>E</kbd> / <kbd>R</kbd> / <kbd>J</kbd></td></tr>
-    <tr><td>Danh sách</td><td><code>[ul]</code> chấm tròn, <code>[ol]</code> đánh số, <code>[ol=a]</code> a. b. c. (cũng có <code>A</code>, <code>i</code>, <code>I</code>); mỗi dòng giữa thẻ mở và thẻ đóng là một mục</td><td><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>8</kbd> / <kbd>7</kbd></td></tr>
-    <tr><td>Thụt lề</td><td><code>[indent]...[/indent]</code></td><td></td></tr>
-    <tr><td>Đường kẻ ngang</td><td><code>[hr]</code> đứng riêng một dòng</td><td></td></tr>
-    <tr><td>Sửa bảng</td><td>Đặt con trỏ trong bảng, bấm “Sửa bảng” để thêm/xoá hàng, thêm/xoá cột, đổi căn lề cột đó</td><td></td></tr>
-    <tr><td>Bảng</td><td>Hộp thoại chọn số hàng, số cột, kiểu tiêu đề và căn dữ liệu từng cột</td><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>B</kbd></td></tr>
-    <tr><td>Ảnh</td><td>Hộp thoại chèn ảnh vào giữa đoạn văn</td><td><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>A</kbd></td></tr>
-    <tr><td>Khung code</td><td>Hộp thoại chọn ngôn ngữ và nhập nội dung code</td><td><kbd>Ctrl</kbd> <kbd>E</kbd></td></tr>
-    <tr><td>Hoàn tác / làm lại</td><td>Có lịch sử riêng cho từng ô, kể cả khi chèn bằng công cụ</td><td><kbd>Ctrl</kbd> <kbd>Z</kbd> / <kbd>Y</kbd></td></tr>
-  </table></div>
-</section>
-
-<section id="nhap-nhanh" style="--c:#EAB308">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Nhập nhanh cả đề</h2>
-  <p>Có ba đường nhập, đều nằm ở nút <b>Nhập đề</b> trên thanh trên cùng hoặc tab <b>✦ Nhập AI</b>.</p>
-  <h3>Dán văn bản theo cú pháp</h3>
-  <p>Dán nội dung vào ô Nhập AI rồi bấm <b>Biên dịch</b>. Cấu trúc mẫu:</p>
-<pre>### Mô tả
-Trong khu vườn có $n$ cây táo...
-### Yêu cầu
-Tính tổng lớn nhất có thể hái được...
-### Input
-Dòng đầu chứa n và k...
-### Output
-In ra một số nguyên...
-### Subtask
-#sub1: 30 điểm | $n \le 1000$
-#sub2: 30 điểm | $k = n$
-#sub3
-Không có ràng buộc gì thêm
-### Test mẫu
-#test1
-input: 5 2
-output: 16
-explain: giải thích ngắn gọn...
-### Scoring
-title: Cách chấm điểm
-total: 100
-| Subtask | Điều kiện | Điểm |
-| 1 | $n \le 1000$ | 30 |
-### Note
-Ghi chú thêm (độ phức tạp, gợi ý thuật toán...)</pre>
-  <ul>
-    <li><b>Nhiều đề trong một lần:</b> ngăn cách các đề bằng dòng <code>=== Bài 2 ===</code>, <code>=== Bài 3 ===</code>...</li>
-    <li><b>Nơi đặt đề sau khi biên dịch:</b> “Tự động” (một đề thì điền vào bài đang mở, nhiều đề thì thêm bài mới vào thư mục đang mở), “Luôn thêm thành bài mới” hoặc “Tạo thư mục mới chứa các đề này”.</li>
-    <li><b>Biên dịch không cần dán:</b> copy đề (đúng cú pháp trên), rồi bấm <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>V</kbd>. Trang tự đọc clipboard, điền vào ô Nhập AI và biên dịch ngay. Trình duyệt có thể hỏi quyền đọc clipboard ở lần đầu. Trước khi biên dịch, đề hiện có được sao lưu tự động để bạn khôi phục bằng <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>R</kbd>. Nếu đang gõ trong ô Nhập AI, <kbd>Ctrl</kbd> <kbd>Enter</kbd> sẽ biên dịch.</li>
-    <li>Có sẵn nút tải file mẫu một đề, file mẫu nhiều đề (.txt) và tải file .txt lên.</li>
-  </ul>
-  <h3>Nhập từ file JSON</h3>
-  <p>Chọn “Nhập nhiều đề từ JSON” để dán JSON hoặc chọn một hay nhiều file .json. Chọn “Chọn nhanh file .json…” để mở thẳng hộp chọn file. Cả hai đều cho xem danh sách xem trước trước khi nhập thật.</p>
-  <h3>Đề mẫu</h3>
-  <p>“Đề mẫu” trong menu Nhập đề nạp sẵn một đề hoàn chỉnh để bạn xem cách điền các tab.</p>
-</section>
-
-<section id="tai-skill" style="--c:#D946EF">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/137.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Tải skill cho AI</h2>
-  <p>“Skill” là một file hướng dẫn để AI (Claude, ChatGPT, Gemini…) biết cách viết đề đúng cú pháp của trình soạn này. Khi có skill, bạn chỉ cần nói ý tưởng bài; AI sẽ trả về đề hoàn chỉnh, dùng đủ các tính năng của web: các mục đề (mô tả, yêu cầu, input/output, subtask, scoring, test mẫu, lời giải), công thức, bảng, danh sách, căn lề, màu chữ, tô nền, khung code, ảnh... Bạn dán kết quả vào ô <b>Nhập AI</b> rồi bấm <b>Biên dịch</b>.</p>
-  <div class="dl-row">
-    <button type="button" class="dl-btn main" id="dlZip">⬇ Tải skill (.zip) cho Claude</button>
-    <button type="button" class="dl-btn" id="dlMd">⬇ Tải SKILL.md</button>
-    <button type="button" class="dl-btn" id="dlCopy">⧉ Sao chép nội dung</button>
-  </div>
-  <h3>Cách dùng</h3>
-  <div class="tw"><table>
-    <tr><th>AI</th><th>Cách cài skill</th></tr>
-    <tr><td>Claude</td><td>Tải file <b>.zip</b>, mở phần cài đặt, vào mục <b>Skills</b>, chọn tải lên và chọn file .zip. Bật skill <code>techai-exam-writer</code> rồi bắt đầu trò chuyện.</td></tr>
-    <tr><td>ChatGPT, Gemini, AI khác</td><td>Bấm <b>Sao chép nội dung</b> (hoặc tải <b>SKILL.md</b>), dán vào phần hướng dẫn tuỳ chỉnh: Custom instructions, Project, Gem hoặc GPT riêng. Dùng tạm cũng được: dán vào đầu cuộc trò chuyện rồi mới nhờ soạn đề.</td></tr>
-  </table></div>
-  <h3>Nhờ AI soạn đề</h3>
-  <p>Ví dụ câu lệnh:</p>
-<pre>Dùng skill techai-exam-writer. Soạn cho mình 1 bài tên "Đếm cặp số",
-có 3 subtask (30/30/40 điểm), 2 test mẫu có giải thích, thêm bảng chấm điểm.</pre>
-  <ol>
-    <li>Copy toàn bộ khối code AI trả về.</li>
-    <li>Mở tab <b>✦ Nhập AI</b>, dán vào ô văn bản (hoặc copy rồi bấm <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>V</kbd>).</li>
-    <li>Bấm <b>Biên dịch</b>, kiểm tra xem trước bên phải rồi chỉnh tay nếu cần.</li>
-  </ol>
-  <details class="skill-view"><summary>Xem nội dung skill</summary><pre id="skillPreview"></pre></details>
-  <div class="tip ok">Skill được viết theo đúng bản trình soạn này (gồm cả các công cụ gạch chân, màu chữ, cỡ chữ, danh sách, thụt lề, đường kẻ). Khi trình soạn có tính năng mới, hãy tải lại skill mới để AI biết dùng.</div>
-  <div class="tip">AI vẫn có thể sai test mẫu hoặc tổng điểm. Luôn tự chạy thử output của test mẫu và kiểm tra tổng điểm subtask trước khi in.</div>
-</section>
-
-<section id="in-xuat" style="--c:#2563EB">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/7.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>In và xuất PDF</h2>
-  <div class="tw"><table>
-    <tr><th>Nút</th><th>Kết quả</th></tr>
-    <tr><td>In / Xuất ▾ (thanh preview)</td><td>Gom toàn bộ tùy chọn in vào 1 menu gọn ngay dưới khung xem trước: <b>In bản màu</b>, <b>In văn bản thuần</b>, <b>Xem nhiều bài</b> (công tắc <code>1 BÀI</code> / <code>CẢ THƯ MỤC</code>), <b>Sắp xếp lưới bài (Canva)</b>, <b>In gộp bản màu</b>, <b>In thuần nhiều đề</b> (<kbd>Ctrl+Shift+P</kbd>), <b>Xuất PDF đáp án</b>, <b>Lề / tỷ lệ trang in</b>.</td></tr>
-    <tr><td>Xem nhiều bài (Bản màu &amp; Thuần)</td><td>Hỗ trợ xem trước liên tiếp toàn bộ bài trong thư mục đang mở trên <b>cả Bản màu và Văn bản thuần</b> (kèm trang bìa, tổng quan, cốt truyện nếu bật và công thức KaTeX).</td></tr>
-    <tr><td>Ngày thi &amp; Số trang tự động</td><td>Trong khối Đầu đề thi: chọn ngày từ lịch + nút <b>Hôm nay</b>; chuyển nhanh giữa <b>Tự điền số trang</b> (tự đếm từ đề) và <b>Nhập tay</b>.</td></tr>
-    <tr><td>Cuối đề — HẾT — &amp; Lưu ý</td><td>Trong tab <b>Setting</b>: bật/tắt dòng kẻ <b>— HẾT —</b> kèm lưu ý mặc định (<i>Thí sinh không được sử dụng tài liệu / Giám thị không giải thích gì thêm</i>). Tự động theo font đang chọn, kể cả <b>Computer Modern</b>.</td></tr>
-    <tr><td>Bảng chấm điểm bản màu nâng cấp</td><td>Bo góc, viền xanh tinh tế, tiêu đề gradient, sọc zebra, cột điểm cuối nổi bật màu hổ phách và dòng tổng kết in màu sắc nét (<code>print-color-adjust: exact</code>).</td></tr>
-    <tr><td>Cảnh báo rớt lẻ — HẾT —</td><td>Tự hiện nhãn vàng cạnh số trang ước tính nếu dòng cuối đề có nguy cơ bị đẩy lẻ sang đầu trang A4 cuối.</td></tr>
-    <tr><td>Tổng quan tự do</td><td>Trang tổng quan đề thi tự lập: nhập tên bài, mã bài (tệp <code>.INP</code>/<code>.OUT</code> tự sinh theo mã), thời gian, bộ nhớ, điểm. Hộp thoại toàn màn hình, có thể bật tiêu đề đầu đề thi và ghi chú chung.</td></tr>
-  </table></div>
-</section>
-
-<section id="ai-studio" style="--c:#6366F1">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/479.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Pokédex AI Studio (Gemini)</h2>
-  <p>Bấm nút tròn <b>Pokéball AI</b> góc dưới bên phải hoặc mở tab <b>Nhập AI</b> để biên dịch đề từ <b>văn bản chat, ảnh chụp (Ctrl+V), PDF hoặc DOCX</b> thành cấu trúc JSON chuẩn.</p>
-  <ul>
-    <li><b>Chế độ phóng to thông minh (Split View):</b> khi phóng to cửa sổ AI sẽ nằm <b>chính giữa màn hình</b>; khi bấm vào 1 câu trả lời để xem chi tiết, khung AI <b>trượt mượt sang trái</b> và <b>bảng Chi tiết bài</b> mở ra bên phải (có nút <b>Đóng</b> để đưa về giữa).</li>
-    <li><b>Xem trước công thức toán KaTeX:</b> bảng Chi tiết bài tự render công thức <code>$...$</code> và <code>$$...$$</code> ở Subtask, Bảng điểm, Giải thích test và Lời giải.</li>
-    <li><b>Thanh thao tác ghim gọn:</b> ngay trên ô nhập prompt cho phép chọn nơi đặt bài (<i>Tự động / + Bài mới / + Thư mục mới</i>), <b>Áp dụng</b>, <b>Góp ý biên dịch lại</b>, <b>Lưu nháp</b> và <b>Copy JSON</b>.</li>
-    <li><b>Bảo vệ thông minh:</b> tự giới hạn số request/phút và độ dài prompt trên backend Render.</li>
-  </ul>
-</section>
-
-<section id="sinh-test" style="--c:#F59E0B">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Phòng Sinh Test (PokéLab)</h2>
-  <p>Bấm nút <b><i class="fa-solid fa-bolt"></i> Sinh test</b> trên thanh trên cùng để mở công cụ sinh bộ test bằng <b>Python3 + Linux g++</b> chạy trực tiếp trên máy chủ Render.</p>
-  <ul>
-    <li><b>Màn hình Pokémon Loading:</b> khi server Render đang ngủ, trang loading 14 Pokémon bay quanh sẽ hiện tức thì (ẩn hoàn toàn màn hình chờ của Render) và tự chuyển thẳng vào PokéLab ngay khi server thức dậy.</li>
-    <li><b>Truyền nhanh thông tin bài:</b> tự gắn <code>?code=...&amp;file=...</code> của bài đang mở; hoặc dùng nút <b>Copy thông số Sinh Test</b> trong hộp Kiểm lỗi / <kbd>Ctrl</kbd><kbd>K</kbd>.</li>
-    <li><b>Tách riêng từng phiên &amp; giải phóng RAM:</b> mỗi tab trình duyệt có danh sách test riêng biệt; khi tải lại/đóng trang hệ thống tự giải phóng RAM ngay.</li>
-  </ul>
-</section>
-
-<section id="luoi-canva" style="--c:#0D9488">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Lưới bài &amp; thư mục kiểu Canva</h2>
-  <p>Mở từ nút <b>Lưới</b> trên <b>thanh nav bên trái</b>, từ menu <b>In / Xuất ▾</b>, menu <b>⚙️ Tiện ích ▾</b> hoặc nhấn <kbd>Ctrl</kbd><kbd>K</kbd>.</p>
-  <ul>
-    <li><b>Thư mục phía trên:</b> bấm để chuyển nhanh, <b>kéo thả</b> để đổi thứ tự thư mục.</li>
-    <li><b>Ô vuông slide bài thi:</b> hiển thị <code>#số thứ tự</code>, mã bài, tiêu đề, tên file, giới hạn thời gian, số subtask/test và <b>1 phần nội dung xem trước (mini preview)</b>.</li>
-    <li><b>Sắp xếp siêu nhanh:</b> kéo thả trực tiếp giữa các ô vuông hoặc bấm nút <b>← / →</b> để đổi thứ tự và tự lưu ngay. Bấm vào ô để nhảy thẳng tới bài đó.</li>
-  </ul>
-</section>
-
-<section id="tien-ich" style="--c:#EC4899">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/700.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Tiện ích, Kiểm lỗi &amp; Nút đa nhiệm</h2>
-  <div class="tw"><table>
-    <tr><th>Tính năng</th><th>Cách mở &amp; công dụng</th></tr>
-    <tr><td><i class="fa-solid fa-magnifying-glass"></i> Tìm nhanh &amp; Lệnh</td><td>Nhấn <kbd>Ctrl</kbd><kbd>K</kbd> để tìm bài tiếng Việt <b>không dấu</b>, nhảy nhanh tới mọi lệnh (Kiểm lỗi, Lưới Canva, Undo/Redo, AI Studio, Sinh Test, Sao lưu JSON...).</td></tr>
-    <tr><td><i class="fa-solid fa-stethoscope"></i> Kiểm lỗi đề thi (Exam Linter)</td><td>Trong <b><i class="fa-solid fa-gear"></i> Tiện ích</b>: tự phát hiện thiếu tiêu đề/mã/file/TL/ML, <b>dấu <code>$</code> LaTeX bị lẻ</b>, tổng <code>%</code> subtask ≠ 100%, test mẫu thiếu Input/Output. Bấm vào dòng lỗi để nhảy thẳng tới ô cần sửa.</td></tr>
-    <tr><td>Undo / Redo cấp đề thi</td><td>Nhấn <kbd>Ctrl</kbd><kbd>Z</kbd> / <kbd>Ctrl</kbd><kbd>Y</kbd> (khi không gõ trong ô nhập) để hoàn tác/làm lại tối đa 25 trạng thái bài đang mở.</td></tr>
-    <tr><td><i class="fa-solid fa-computer-mouse"></i> Chuột Pokémon</td><td>Công tắc <b>BẬT / TẮT</b> độc lập ngay trong <b><i class="fa-solid fa-gear"></i> Tiện ích</b> (dùng chuột Pokémon ngẫu nhiên kèm vệt lấp lánh hoặc trở về chuột hệ thống).</td></tr>
-    <tr><td><i class="fa-solid fa-wand-magic-sparkles"></i> Hiệu ứng nền động (Chế độ nhẹ)</td><td>Bật/tắt nhanh nền động &amp; animation trong <b><i class="fa-solid fa-gear"></i> Tiện ích</b> — cực hữu ích cho máy yếu hoặc khi trình chiếu trên máy chiếu lớp học.</td></tr>
-    <tr><td><i class="fa-solid fa-globe"></i> Nút đa nhiệm (trên nút AI)</td><td>Nút tròn xanh ngay phía trên nút Pokéball AI giúp mở nhanh các web hữu ích (<b>Yuantiji</b>, <b>Dragonite Library</b>, Codeforces, CSES, VNOJ...). Tự động lấy <b>favicon thật</b> của mỗi web và cho phép thêm/xoá liên kết riêng.</td></tr>
-    <tr><td><i class="fa-solid fa-link"></i> Share đề online (web gốc nạp sẵn)</td><td>Tạo link tạm (30p / 1h / 2h / 6h) kèm mã QR mở thẳng <b>chính web gốc</b> đã nạp sẵn toàn bộ đề, ảnh, font, bìa, tổng quan, câu chuyện, watermark &amp; QR. Có <b>Link Chủ đề (FULL quyền)</b> và nút <b>Lưu lên link</b>.</td></tr>
-    <tr><td><i class="fa-solid fa-shuffle"></i> Trộn nhiều mã đề (101, 102, 103…)</td><td>Tự xáo thứ tự bài (tùy chọn giữ nguyên Bài 1), xem trước &amp; copy bảng đối chiếu, in hàng loạt hoặc xuất riêng từng mã đề kèm nhãn <code>MÃ ĐỀ XXX</code>.</td></tr>
-    <tr><td><i class="fa-brands fa-markdown"></i> Xuất Markdown chuẩn OJ</td><td>Chuyển nhanh bài đang mở sang Markdown sạch (giữ nguyên LaTeX <code>$...$</code>, Subtask, Test mẫu) để dán thẳng lên VNOJ / DMOJ / Codeforces / GitHub hoặc tải file <code>.md</code>.</td></tr>
-    <tr><td><i class="fa-solid fa-server"></i> Trạng thái Render &amp; % RAM trống</td><td>Huy hiệu ngay cạnh logo trên topbar hiển thị trạng thái Online/Offline, độ trễ <code>ms</code> và <b>thanh màu % RAM trống</b> trên server. Bấm vào để ping / đánh thức Render ngay.</td></tr>
-    <tr><td><i class="fa-solid fa-sliders"></i> Trung tâm Cài đặt &amp; Sci-Fi Studio</td><td>Phân 6 danh mục có nhãn rõ ràng, 4 chip telemetry sống, tìm nhanh bằng phím <code>/</code>, thu gọn từng thẻ (accordion), <b>Preset 1 chạm</b> (<i>Chuẩn thi HSG / Tiết kiệm giấy / CLB Pokédex</i>) và banner kiểm tra <code>$</code> lẻ ngay trên tab <b>Nội dung</b>.</td></tr>
-  </table></div>
-</section>
-
-<section id="luu-tru" style="--c:#0EA5E9">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Lưu trữ &amp; Sao lưu dữ liệu</h2>
-  <ul>
-    <li><b>Tự lưu:</b> mọi thay đổi được ghi vào bộ nhớ trình duyệt; chỉ báo “Đã lưu tự động” xác nhận điều đó.</li>
-    <li><b>Theo dõi dung lượng localStorage:</b> trong tab <b>Setting</b> có thẻ <b>Dung lượng &amp; Sao lưu dữ liệu</b> hiển thị thanh % / 5 MB, riêng phần lịch sử AI, nút <b>Sao lưu JSON</b>, <b>Dọn lịch sử AI</b> và <b>Đo lại</b>.</li>
-    <li><b>Nhắc sao lưu mỗi 7 ngày:</b> tự nhắc nhẹ nếu quá 7 ngày bạn chưa tải bản dự phòng <code>.json</code>.</li>
-    <li><b>Lưu .json:</b> tải về file <code>de-thi-tên-thư-mục-ngày.json</code> chứa <u>thư mục đang mở</u>.</li>
-    <li><b>Sao lưu nhanh:</b> bấm <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>S</kbd> để chụp lại toàn bộ thư mục và bài hiện có vào bộ nhớ trình duyệt (giữ 10 bản gần nhất). Bấm <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>R</kbd> để khôi phục.</li>
-    <li><b>Lưu nhanh:</b> bấm <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd> để lưu toàn bộ đề vào ô riêng ghi đè bản cũ.</li>
-    <li><b>Mở lại:</b> dùng “Chọn nhanh file .json…” hoặc “Nhập nhiều đề từ JSON”.</li>
-  </ul>
-  <div class="tip">Dữ liệu tự lưu gắn với trình duyệt và máy này. Xoá cache hoặc đổi máy là mất, nên hãy thường xuyên bấm <b>Sao lưu JSON</b> trong tab Setting!</div>
-</section>
-
-<section id="phim-tat" style="--c:#8B5CF6">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/448.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Phím tắt</h2>
-  <p>Bấm <kbd>Ctrl</kbd> <kbd>/</kbd> trong trình soạn để mở bảng phím tắt ngay trên màn hình.</p>
-  <h3>Thêm và chuyển nhanh</h3>
-  <div class="grid2">
-    <div class="r"><span>Bài mới</span><span><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>N</kbd></span></div>
-    <div class="r"><span>Thư mục mới</span><span><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>F</kbd></span></div>
-    <div class="r"><span>Nhân bản bài đang mở</span><span><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>D</kbd></span></div>
-    <div class="r"><span>Mở bài số 1–9</span><span><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>1…9</kbd></span></div>
-    <div class="r"><span>Bài trước / sau</span><span><kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span></div>
-    <div class="r"><span>Thư mục trước / sau</span><span><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>↑</kbd> <kbd>↓</kbd></span></div>
-  </div>
-  <h3>Tệp và in</h3>
-  <div class="grid2">
-    <div class="r"><span>Biên dịch nhanh nội dung vừa copy</span><span><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>V</kbd></span></div>
-    <div class="r"><span>Biên dịch ô Nhập AI</span><span><kbd>Ctrl</kbd> <kbd>Enter</kbd></span></div>
-    <div class="r"><span>Mở file .json</span><span><kbd>Ctrl</kbd> <kbd>O</kbd></span></div>
-    <div class="r"><span>Lưu file .json</span><span><kbd>Ctrl</kbd> <kbd>S</kbd></span></div>
-    <div class="r"><span>Sao lưu nhanh vào trình duyệt</span><span><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>S</kbd></span></div>
-    <div class="r"><span>Lưu nhanh, ghi đè bản cũ</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>S</kbd></span></div>
-    <div class="r"><span>Mở danh sách khôi phục</span><span><kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>R</kbd></span></div>
-        <div class="r"><span>Tìm nhanh &amp; Bảng lệnh</span><span><kbd>Ctrl</kbd> <kbd>K</kbd></span></div>
-        <div class="r"><span>Hoàn tác / Làm lại đề thi</span><span><kbd>Ctrl</kbd> <kbd>Z</kbd> / <kbd>Ctrl</kbd> <kbd>Y</kbd></span></div>
-        <div class="r"><span>In bài đang mở</span><span><kbd>Ctrl</kbd> <kbd>P</kbd></span></div>
-    <div class="r"><span>In thuần nhiều đề</span><span><kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd></span></div>
-  </div>
-  <p>Phím soạn thảo (đậm, nghiêng, công thức, ảnh, bảng, code...) xem ở mục “Định dạng văn bản”. Khi một hộp thoại đang mở, các phím tắt toàn trang tạm tắt.</p>
-  <div class="tip">Trình duyệt không cho trang web bắt <kbd>Ctrl</kbd> <kbd>N</kbd>, <kbd>T</kbd>, <kbd>W</kbd>, nên “bài mới” và “thư mục mới” dùng thêm phím <kbd>Alt</kbd>.</div>
-</section>
-
-<section id="luu-y" style="--c:#14B8A6">
-  <img class="sec-art" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/151.png" alt="" aria-hidden="true" loading="lazy" onerror="this.style.display='none'">
-  <h2>Lưu ý và mẹo</h2>
-  <ul>
-    <li>Xem trước luôn là kết quả sẽ in: nếu chữ hay bảng bị tràn, chỉnh lại nội dung hoặc đổi tỷ lệ ở “Lề / tỷ lệ in”.</li>
-    <li>Soạn nhiều bài có cùng đơn vị, logo, giới hạn? Điền một bài cho đủ rồi dùng <b>Nhân bản</b>, chỉ sửa phần nội dung.</li>
-    <li>Muốn đưa đề từ máy này sang máy khác hoặc gửi cho đồng đội: Lưu .json rồi nhập ở nơi cần dùng.</li>
-    <li>Công thức dùng cú pháp LaTeX giữa hai dấu <code>$</code>; kiểm tra ở xem trước trước khi in.</li>
-  </ul>
-</section>
-</main>
-</div>
-<footer><span class="ball"></span>Chúc bạn soạn đề thật vui — hãy bắt trọn mọi bài toán!</footer>
-
-<script type="text/plain" id="skillSrc">---
-name: techai-exam-writer
-description: Viết đề thi Tin học (kiểu thi lập trình thi đấu: mô tả, yêu cầu, input/output, subtask, scoring, test mẫu, lời giải) đúng cú pháp của "Trình soạn đề thi Tin học" (TechAIFriends) để dán thẳng vào ô Nhập AI và dùng đủ mọi tính năng định dạng của web. Dùng khi người dùng nhờ soạn, viết lại, dịch hoặc chuyển một đề bài lập trình sang định dạng của trình soạn đề này.
+  <script type="text/plain" id="skillSrc">
+---
+name: "techai-exam-writer"
+description: "Viết đề thi Tin học (kiểu thi lập trình thi đấu: mô tả, yêu cầu, input/output, ràng buộc chung, subtask, scoring, test mẫu, lời giải có subtask/nhận xét/code) đúng cú pháp của \"Trình soạn đề thi Tin học\" (TechAIFriends) để dán thẳng vào ô Nhập AI hoặc ô Nhập nhanh lời giải, và dùng đủ mọi tính năng định dạng của web. Dùng khi người dùng nhờ soạn, viết lại, dịch, chuyển một đề bài lập trình sang định dạng của trình soạn đề này, hoặc nhờ viết lời giải/nhận xét/code mẫu cho đề."
 ---
 
 # Viết đề cho Trình soạn đề thi Tin học
 
-Mục tiêu: tạo ra văn bản mà người dùng chỉ cần **copy → dán vào ô "Nhập AI" → bấm Biên dịch** là có đề hoàn chỉnh, hiển thị và in đúng, dùng đúng các tính năng định dạng của web. Mặc định viết bằng tiếng Việt (trừ khi người dùng yêu cầu ngôn ngữ khác).
+Mục tiêu: tạo ra văn bản mà người dùng chỉ cần **copy → dán → bấm** là có đề (và lời giải) hoàn chỉnh, hiển thị và in đúng. Mặc định viết bằng tiếng Việt (trừ khi người dùng yêu cầu ngôn ngữ khác).
+
+Web có **hai ô nhập**, dùng cùng một "cơ chế Markdown" (xem mục "Cơ chế Markdown"):
+
+| Ô nhập | Dán gì | Khi nào |
+|---|---|---|
+| **Nhập AI** (tab đầu tiên, nút Biên dịch) | Cả đề: Mô tả → Test mẫu → **Lời giải** | Người dùng cần đề mới / nhiều đề |
+| **Nhập nhanh lời giải** (tab Lời giải, thẻ "Nhập nhanh lời giải bằng ###") | Chỉ lời giải của bài đang mở | Đề đã có sẵn, chỉ cần thêm / thay lời giải |
 
 ## Cách trả lời
 
 1. Nếu thiếu thông tin cốt lõi (ý tưởng bài, giới hạn, số subtask, số bài) thì hỏi ngắn gọn một lần; nếu đủ thì viết luôn, ghi rõ giả định ở cuối.
-2. Đặt **toàn bộ đề trong MỘT khối code** (```), không chèn lời bình bên trong khối đó. Nhiều bài: cùng một khối, ngăn cách bằng dòng `=== Bài 2 ===`, `=== Bài 3 ===`…
-3. Sau khối code, chỉ viết vài dòng: giả định đã dùng, điều cần người dùng kiểm tra (test mẫu, điểm subtask).
-4. Tuyệt đối không dùng Markdown thường trong nội dung (không `# tiêu đề`, không bảng `| |` ngoài mục Scoring, không `- ` làm danh sách, không `` ` `` quanh code); hãy dùng cú pháp của web ở dưới.
+2. Đặt **toàn bộ văn bản dán vào web trong MỘT khối code**, không chèn lời bình bên trong. **Vì nội dung có thể chứa khối ``` bên trong (test mẫu, code), khối ngoài phải rào bằng 4 dấu huyền (````) hoặc `~~~~`** để khỏi bị đóng sớm. Nhiều bài: cùng một khối, ngăn cách bằng dòng `=== Bài 2 ===`, `=== Bài 3 ===`…
+3. Sau khối code, chỉ viết vài dòng: giả định đã dùng, điều cần người dùng kiểm tra (test mẫu, điểm subtask, code mẫu).
+4. Nội dung theo cú pháp của web ở dưới. **Chỉ dùng Markdown ở đúng hai việc**: tiêu đề mục `### …` (và `#### …` trong Lời giải) và **khối code rào bằng ``` **. Không dùng `# tiêu đề` lẻ, không `**` kiểu bảng Markdown ngoài mục Scoring, **KHÔNG dùng thẻ `[ul]` / `[/ul]` / `[ol]` / `[/ol]`** (dễ bị hiển thị nguyên chữ `[ul]` trên bản in nếu thiếu dòng trống — hãy viết mỗi ý trên 1 dòng sạch hoặc `- ý` cho `### Ràng buộc chung` và `### Lời giải`), không `` `code` `` nội dòng (nó không được dựng thành code; viết `$…$` hoặc `[code:…]`).
+
+## Cơ chế Markdown của ô nhập (rất quan trọng để khỏi lỗi)
+
+- **Tiêu đề** = dòng bắt đầu bằng 2–6 dấu `#` **rồi một dấu cách**: `### Mô tả`. `###Mô tả` (dính liền) hay `#include` **không** phải tiêu đề. Chấp nhận có dấu `:` hoặc dấu `#` đóng ở cuối (`### Mô tả ###`).
+- **Khối code rào** = dòng ``` (hoặc `~~~`) mở, tuỳ chọn kèm tên ngôn ngữ (```cpp), đến dòng ``` đóng (dài ≥ dòng mở). **Mọi thứ bên trong được giữ nguyên từng dòng**: `#`, `##`, `###`, `#test1`, `input:`, `output:`, `[table]`… đều chỉ là chữ thường.
+- Trong các ô văn bản (Mô tả, Yêu cầu, Input, Output, Note, explain), khối ```cpp … ``` được tự đổi thành khung code có tô màu (tương đương `[code:cpp] … [/code]`).
+- Trong **Test mẫu**, dữ liệu `input:`/`output:` có thể đặt trong khối ``` — **bắt buộc dùng khi dữ liệu có dòng bắt đầu bằng `#`** (lưới `#..#`, comment…). Web lấy phần bên trong, bỏ dòng rào.
+- Marker `#sub1`, `#test1` (một dấu #) chỉ hợp lệ ở mục Subtask/Test mẫu. Khi đã có `#test…`, dòng `# 5` trơn trong dữ liệu **không** tách test — nhưng vẫn nên rào ``` cho an toàn.
+- **Đề nhiều bài**: dòng `=== Bài 2 ===` (hoặc `# Bài 2: Tên`) ngăn các bài; không dùng dòng `===` làm trang trí.
 
 ## Khung đề (mỗi mục bắt đầu bằng dòng `### Tên mục`)
 
@@ -567,26 +599,44 @@ Thứ tự khuyến nghị. Mục nào không cần thì bỏ. Tên mục không
 | `### Đơn vị phụ` | Tên đề / vòng thi | **1 dòng** |
 | `### Tiêu đề` | Tên bài | **1 dòng**, bắt buộc nên có |
 | `### File` | Tên tệp, vd `APPLE.*` | **1 dòng** |
-| `### Mã bài` | Ký hiệu bài, vd `DRB01` | **1 dòng**; web tự sinh `MÃ.INP`/`MÃ.OUT` từ mã này |
+| `### Mã bài` | Ký hiệu bài, vd `DRB01` | **1 dòng**; web tự sinh `MÃ.INP`/`MÃ.OUT` |
 | `### Thời gian` | vd `1 giây / test` | **1 dòng** |
 | `### Bộ nhớ` | vd `256 MB` | **1 dòng** |
 | `### Mô tả` | Đề bài, bối cảnh | nhiều đoạn, có định dạng |
 | `### Yêu cầu` | Việc cần tính / in ra | nhiều đoạn |
-| `### Input` | Định dạng dữ liệu vào + giới hạn | nhiều dòng |
+| `### Input` | Định dạng dữ liệu vào (**không** ghi miền giá trị trong ngoặc — để ở Ràng buộc chung) | nhiều dòng |
 | `### Output` | Định dạng kết quả | nhiều dòng |
-| `### Subtask` | Các ràng buộc từng subtask | xem dưới |
+| `### Ràng buộc chung` | Ràng buộc áp dụng cho **cả bài** (miền giá trị của các biến, giới hạn tổng…) | mỗi dòng 1 gạch đầu dòng; **đặt ngay trước Subtask** |
+| `### Subtask` | Ràng buộc riêng từng subtask | xem dưới |
 | `### Scoring` | Bảng chấm điểm | xem dưới |
 | `### Test mẫu` | Các test ví dụ | xem dưới |
-| `### Note` | Ghi chú thêm | nhiều đoạn |
-| `### Ý tưởng giải` | Hướng giải (đáp án) | nhiều đoạn |
-| `### Độ phức tạp` | vd `$O(n)$` | **1 dòng** |
-| `### Ngôn ngữ code mẫu` | `cpp`, `py`, `pas` hoặc `java` | 1 dòng |
-| `### Code mẫu` | Mã nguồn lời giải | đặt trong `[code]…[/code]` hoặc để nguyên |
+| `### Note` | Ghi chú in ngay dưới đề (hiện cho thí sinh) | nhiều đoạn |
+| `### Lời giải` | **Đáp án**: nhận xét + subtask + code | xem dưới |
 
-Không viết dòng kiểu "Dữ liệu vào lấy từ tệp …" — web tự thêm dòng đó (hoặc stdin/stdout) vào đầu Input/Output.
+Không viết dòng kiểu "Dữ liệu vào lấy từ tệp …" — web tự thêm vào đầu Input/Output.
+
+Các mục cũ `### Ý tưởng giải`, `### Độ phức tạp`, `### Ngôn ngữ code mẫu`, `### Code mẫu` vẫn đọc được (web tự chuyển thành một mục "Lời giải"), **nhưng khi viết mới hãy dùng `### Lời giải`** để có nhiều subtask, nhận xét và code đúng chỗ.
+
+### Ràng buộc chung
+Mục này **thay cho các ghi chú ràng buộc đặt trong ngoặc** ở Mô tả / Input / Output (kiểu `$(1 \le n \le 10^5)$`, `(|a_i| \le 10^9)`, "(đảm bảo …)"). Gom tất cả vào đây; Input/Output chỉ còn mô tả **định dạng** dữ liệu.
+```
+### Input
+Dòng đầu chứa hai số nguyên $n, k$.
+Dòng thứ hai chứa $n$ số nguyên $a_1, a_2, \dots, a_n$.
+
+### Ràng buộc chung
+$1 \le k \le n \le 10^5$
+$0 \le a_i \le 10^4$
+Tổng $n$ trên mọi test không vượt quá $2 \cdot 10^5$.
+```
+- **Mỗi dòng là một gạch đầu dòng**; có thể gõ hoặc không gõ `- ` ở đầu dòng (web tự bỏ). Công thức trong `$…$`, chữ đậm `**…**` dùng được như mọi ô văn bản.
+- Chỉ khi cần bảng/danh sách phức tạp mới dùng `[table]`, `[ul]`, `[code]`…; lúc đó web dựng như văn bản thường (không tự thêm gạch đầu dòng).
+- Web in mục này **ngay trước Subtask** (bản màu: khung "Ràng buộc chung"; bản thuần văn bản: nhãn đậm "Ràng buộc chung:" + danh sách chấm tròn). Khi có mục này, phần bên dưới tự đổi tên thành **"Subtask"**.
+- **Tên mục phải đúng là `### Ràng buộc chung`.** `### Ràng buộc` (không có chữ "chung") là tên cũ của mục Subtask — nếu viết nhầm, nội dung sẽ bị hiểu là Subtask.
+- Bỏ mục này nếu bài không có ràng buộc nào đáng ghi. Không lặp lại trong Subtask những gì đã nêu ở đây; Subtask chỉ ghi điều kiện **thêm / chặt hơn** của từng subtask.
 
 ### Subtask
-Mỗi subtask bắt đầu bằng `#sub1`, `#sub2`… Dạng `#subN: nhãn | điều kiện`; dấu `|` đầu tiên (ngoài `$…$`) ngăn nhãn và điều kiện. Mỗi dòng điều kiện là một gạch đầu dòng; viết công thức trong `$…$`.
+Mỗi subtask bắt đầu bằng `#sub1`, `#sub2`… Dạng `#subN: nhãn | điều kiện`; dấu `|` đầu tiên (ngoài `$…$`) ngăn nhãn và điều kiện. Mỗi dòng điều kiện là một gạch đầu dòng; công thức trong `$…$`.
 ```
 ### Subtask
 #sub1: 30 điểm | $n \le 1000$
@@ -594,10 +644,10 @@ $a_i \le 100$
 #sub2: 30 điểm | $k = n$
 #sub3: 40 điểm | Không có ràng buộc gì thêm
 ```
-Kết quả hiển thị: "Subtask 1 (30 điểm):" cùng các điều kiện. Tổng điểm các subtask nên bằng tổng điểm của bài (thường 100).
+Tổng điểm các subtask nên bằng tổng điểm của bài (thường 100).
 
 ### Scoring (bảng chấm điểm, tuỳ chọn)
-Các dòng khoá (đều tuỳ chọn): `title:` tiêu đề · `position: before|after` (trước/sau mục Subtask) · `total:` tổng điểm · `sum: yes|no` (cộng tổng cột cuối; bỏ trống = tự đoán) · `intro:` đoạn mở đầu (nhiều dòng được) · `outro:` ghi chú sau bảng. Bảng viết bằng dấu `|`, dòng đầu là tiêu đề cột, **tối đa 5 cột**, dòng `|---|---|` tuỳ chọn. Dấu `|` trong `$…$` không bị tách.
+Các dòng khoá (đều tuỳ chọn): `title:` · `position: before|after` (trước/sau phần ràng buộc, tức trước Ràng buộc chung hoặc sau Subtask) · `total:` tổng điểm · `sum: yes|no` · `intro:` đoạn mở đầu (nhiều dòng được) · `outro:` ghi chú sau bảng. Bảng viết bằng dấu `|`, dòng đầu là tiêu đề cột, **tối đa 5 cột**, dòng `|---|---|` tuỳ chọn. `|` trong `$…$` không bị tách.
 ```
 ### Scoring
 title: Cách chấm điểm
@@ -613,22 +663,100 @@ outro: Tổng điểm của bài là $100$.
 ```
 
 ### Test mẫu
-Mỗi test bắt đầu bằng `#test1`, `#test2`… rồi các nhãn `input:`, `output:`, `explain:` (viết ở đầu dòng; dữ liệu nhiều dòng cứ viết tiếp xuống dưới nhãn). `explain:` là tuỳ chọn, nhiều dòng được, có thể chứa mọi định dạng (đậm, công thức, bảng, ảnh, code…). Nhãn tuỳ chọn `col3: text|img|both` đặt phần giải thích vào cột thứ 3 cạnh Input/Output.
+Mỗi test bắt đầu bằng `#test1`, `#test2`… rồi các nhãn `input:`, `output:`, `explain:` (ở đầu dòng; dữ liệu nhiều dòng viết tiếp dưới nhãn). `explain:` tuỳ chọn, nhiều dòng, chứa được mọi định dạng. Nhãn tuỳ chọn `col3: text|img|both` đặt phần giải thích vào cột thứ 3.
+
+Dữ liệu thường: viết trần.
 ```
-### Test mẫu
 #test1
 input: 5 2
 3 7 2 9 4
 output: 13
-explain: Chọn đoạn $[9, 4]$ có tổng $9 + 4 = 13$.
-#test2
-input: 3 3
-1 1 1
-output: 3
+explain: Chọn đoạn $[9, 4]$ có tổng $13$.
 ```
-Nên có ít nhất 2 test mẫu, **output phải đúng** (tự kiểm tra lại bằng tay hoặc code mẫu), và ít nhất một test có `explain:`.
+Dữ liệu **có dòng bắt đầu bằng `#`** (hoặc muốn giữ nguyên tuyệt đối): bọc trong khối ```:
+````
+#test2
+input:
+```
+3 4
+#..#
+.##.
+....
+```
+output: 4
+````
+Nên có ít nhất 2 test mẫu, **output phải đúng** (tự kiểm tra lại, hoặc chạy code mẫu), ít nhất một test có `explain:`.
 
-## Định dạng trong nội dung (dùng trong Mô tả, Yêu cầu, Input, Output, Note, Ý tưởng giải, explain…)
+## Lời giải (`### Lời giải`)
+
+Trong web, mỗi bài có một **lời giải** gồm các **mục**; có hai loại mục, soạn giống nhau (mỗi mục có tiêu đề + các khối *ý giải thích* và *code* xen kẽ, thêm bằng nút "＋ Thêm mục" → Subtask hoặc Nhận xét):
+
+- **Subtask**: đánh số 1.1, 1.2… theo thứ tự (không tính Nhận xét).
+- **Nhận xét**: khung ghi chú không đánh số (nhận xét chung, đánh giá, lỗi thường gặp, **code dùng chung**…). Đặt ở đâu cũng được, có thể có nhiều mục Nhận xét.
+
+Trong đề đầy đủ, mục con của lời giải viết bằng **`####`** (cấp sâu hơn `### Lời giải`), nên không bị tách thành mục đề mới:
+
+````
+### Lời giải
+#### Nhận xét chung
+Bài cơ bản về **cửa sổ trượt**; dùng kiểu 64 bit vì tổng có thể lớn.
+
+#### Subtask 1: $n \le 1000$
+- Duyệt mọi đoạn có độ dài tối đa $k$ rồi cộng trực tiếp.
+- Độ phức tạp: $O(n \cdot k)$.
+
+#### Subtask 2: toàn bộ giới hạn
+- Duy trì tổng của tối đa $k$ cây liên tiếp gần nhất.
+- Độ phức tạp: $O(n)$.
+
+#### Code C++
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+int main() { /* ... */ }
+```
+````
+
+Quy ước các dòng `####`:
+
+| Dòng tiêu đề | Kết quả |
+|---|---|
+| `#### Tiêu đề` | Tiêu đề mục của bài trong tài liệu lời giải (mặc định "Bài n: Tên bài") |
+| `#### Nhận xét chung` (hoặc `Nhận xét`, `Đánh giá`, `Ghi chú`, `Lưu ý chung`, `Nhận xét: …tên khác`) | Mục **Nhận xét** |
+| `#### Code C++` / `Code Python` / `Code Pascal` / `Code Java` / `Code JS` / `Code Text` | Khối **code** gắn vào subtask ngay phía trên. Chữ "mẫu" và "mã nguồn" cũng được (`Code mẫu C++`) |
+| `#### tên bất kỳ` | **Subtask** mới với tên đó; các dòng dưới là ý giải thích |
+
+Trong thân một mục:
+- Ý giải thích viết như mọi ô văn bản (xem "Định dạng"): `- ý` = gạch đầu dòng "−", `+ ý` hoặc thụt 2 dấu cách = ý cấp 2; dòng trống = đoạn mới; công thức `$…$`.
+- Code chèn **giữa các ý** bằng khối ```cpp … ``` hoặc `[code:cpp] … [/code]` (trên dòng riêng). Nên bọc code trong khối ``` để dòng `#`/`##` trong code không bị hiểu nhầm là tiêu đề.
+- Ngôn ngữ: `cpp`, `py`, `pas`, `java`, `js`, `text`. Code mẫu được tô màu (kể cả khi in bản thuần văn bản nếu bật "Tô màu code khi in").
+- Phần chỉ có chữ, không có `####` nào → web gom vào một subtask "Lời giải".
+- Lời giải là đáp án: có tuỳ chọn ẩn khi in đề, nên cứ viết đầy đủ, **code phải chạy đúng với test mẫu**.
+
+### Nhập nhanh lời giải (ô riêng trong tab Lời giải)
+Khi người dùng chỉ cần lời giải, viết **chỉ phần lời giải**, tiêu đề mục dùng `###` (không có dòng `### Lời giải` bao ngoài). Cú pháp y hệt trên:
+
+````
+### Tiêu đề
+Bài 1: Đếm cặp
+
+### Nhận xét chung
+- Bài cơ bản, chú ý tràn số: dùng kiểu 64 bit.
+
+### Subtask 1: $n \le 1000$
+- Duyệt mọi cặp $(i, j)$ và kiểm tra điều kiện.
+- Độ phức tạp: $O(n^2)$.
+
+### Code C++
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+int main() { return 0; }
+```
+````
+Viết `<### Tên mục>` cũng được. Người dùng chọn "Thay các subtask hiện có" hoặc "Thêm vào cuối" rồi bấm **Áp dụng**.
+
+## Định dạng trong nội dung (Mô tả, Yêu cầu, Input, Output, Note, explain, ý giải thích trong Lời giải)
 
 Đoạn văn tách nhau bằng **dòng trống**; xuống dòng đơn trong một đoạn thành `<br>`.
 
@@ -640,56 +768,43 @@ Nên có ít nhất 2 test mẫu, **output phải đúng** (tự kiểm tra lạ
 | Gạch chân | `[u]chữ[/u]` |
 | Gạch ngang | `[s]chữ[/s]` |
 | Chỉ số trên / dưới | `x[sup]2[/sup]`, `H[sub]2[/sub]O` |
-| Tô nền | `==chữ==` (vàng) hoặc `==màu:chữ==` với màu là `y` vàng, `g` xanh lá, `b` xanh dương, `p` hồng, `o` cam, hoặc mã `#rrggbb` |
-| Màu chữ | `[color=#dc2626]chữ[/color]` (luôn 6 chữ số hex) |
-| Cỡ chữ | `[size=125]chữ[/size]` (% so với cỡ gốc, 50–300) |
+| Tô nền | `==chữ==` (vàng) hoặc `==màu:chữ==` với màu `y`,`g`,`b`,`p`,`o` hoặc `#rrggbb` |
+| Màu chữ | `[color=#dc2626]chữ[/color]` (6 chữ số hex) |
+| Cỡ chữ | `[size=125]chữ[/size]` (% , 50–300) |
 | Đổi font | `[font=Tên font]chữ[/font]` |
 | Công thức trong dòng | `$n \le 10^5$` |
 | Công thức cả khối | `$$S = \sum_{i=1}^{n} a_i$$` |
 
-Các thẻ trong dòng **không đi qua dấu xuống dòng**: bọc từng dòng riêng nếu cần. Có thể lồng khác loại (đậm trong màu…) nhưng không lồng cùng loại. Công thức dùng LaTeX/KaTeX, viết **một dấu `\`** (`\le`, `\sum`, `\dots`). Ký tự `$` thật (tiền tệ…) viết `\$`.
+Các thẻ trong dòng **không đi qua dấu xuống dòng**: bọc từng dòng riêng. Có thể lồng khác loại, không lồng cùng loại. Công thức LaTeX/KaTeX, **một dấu `\`** (`\le`, `\sum`, `\dots`). `$` thật viết `\$`.
 
 ### Khối (mỗi khối đứng riêng giữa hai dòng trống)
-**Căn lề**
-```
-[align=center]
-Nội dung được căn giữa
-[/align]
-```
-Giá trị: `left`, `center`, `right`, `justify` (đều hai bên). Căn lề bọc được cả đoạn, bảng, ảnh, danh sách.
+**Căn lề**: `[align=center]` … `[/align]` (`left`, `center`, `right`, `justify`).
 
-**Danh sách** — mỗi dòng là một mục (không cần gõ `-`/số); không lồng danh sách.
+**Danh sách** — mỗi dòng là một mục, không lồng:
 ```
 [ul]
-Mục chấm tròn thứ nhất
-Mục có công thức $x^2$
+Mục chấm tròn
 [/ul]
 
 [ol]
 Bước một
 Bước hai
 [/ol]
-
-[ol=a]
-Phương án a
-Phương án b
-[/ol]
 ```
-`[ol]` đánh số 1. 2. 3.; `[ol=a]` a. b. c.; cũng có `[ol=A]`, `[ol=i]`, `[ol=I]`.
+`[ol=a]`, `[ol=A]`, `[ol=i]`, `[ol=I]` cho kiểu đánh số khác.
 
 **Bảng**
 ```
 [table header=row align=l,c,r]
 Tên | Số lượng | Giá
 Táo | 3 | 10
-Cam | 5 | 12
 [/table]
 ```
-Mỗi dòng một hàng, ô ngăn bằng `|`. `header=` là `row` (hàng đầu là tiêu đề, mặc định), `col` (cột đầu), `both`, hoặc `none`. `align=` là căn lề từng cột (`l` trái, `c` giữa, `r` phải), mỗi cột một chữ cái. Trong ô dùng được đậm, nghiêng, màu, công thức…; không gộp ô; dấu `|` trong `$…$` an toàn.
+`header=` là `row` (mặc định), `col`, `both`, `none`; `align=` mỗi cột một chữ `l`/`c`/`r`; không gộp ô.
 
-**Ảnh** — chỉ chèn khi người dùng cung cấp URL; ảnh nằm ngay vị trí viết: `[img:https://…/hinh.png|250]` (số cuối là chiều cao tối đa px, mặc định 300). Đặt trên dòng riêng.
+**Ảnh** — chỉ chèn khi người dùng cung cấp URL: `[img:https://…/hinh.png|250]` (số cuối là chiều cao tối đa px), đặt trên dòng riêng.
 
-**Khung code** (mã nguồn, ví dụ minh hoạ trong đề)
+**Khung code** (mã nguồn / ví dụ minh hoạ): khối ```cpp … ``` hoặc
 ```
 [code:cpp]
 for (int i = 1; i <= n; i++) cin >> a[i];
@@ -697,30 +812,35 @@ for (int i = 1; i <= n; i++) cin >> a[i];
 ```
 Ngôn ngữ: `cpp`, `c`, `py`, `pas`, `java`, `js`, `txt`. Nội dung bên trong giữ nguyên (không xử lý `$`, `**`, `|`, `#`…).
 
-**Thụt lề cả khối**: `[indent]` … `[/indent]`.  **Đường kẻ ngang**: dòng riêng chỉ có `[hr]`.
+**Thụt lề cả khối**: `[indent]` … `[/indent]`. **Đường kẻ ngang**: dòng riêng chỉ có `[hr]`.
 
 ## Quy tắc tránh lỗi
 
-- Dòng đầu mỗi mục là `### Tên mục`. Trong nội dung **đừng** để dòng nào bắt đầu bằng `##`/`###`, hoặc `#sub`, `#test` ngoài đúng chỗ của chúng. `#include`, `C#` nằm trong `[code]` thì an toàn.
-- Dòng `=== …` chỉ dùng để ngăn các bài; đừng dùng làm đường trang trí (dùng `[hr]`).
-- Các nhãn `input:`/`output:`/`explain:` chỉ đặt ở đầu dòng trong mục Test mẫu. Trong phần `explain:` đừng bắt đầu dòng bằng "Output:"/"Input:".
-- Khối (`[table]`, `[ul]`, `[align]`, `[indent]`, `[img]`, `[code]`) cách đoạn văn trước/sau bằng dòng trống. Không lồng hai khối cùng loại (vd `[align]` trong `[align]`).
-- Mục 1 dòng (`Tiêu đề`, `File`, `Mã bài`, `Thời gian`, `Bộ nhớ`, `Độ phức tạp`, `Đơn vị`…) chỉ lấy dòng đầu tiên.
-- Đừng tự thêm màu, cỡ chữ, tô nền khắp nơi: đề in ra phải sạch và dễ đọc. Dùng **đậm** cho thuật ngữ/giới hạn quan trọng, `==tô nền==` tiết kiệm cho 1–2 chỗ cần nhấn, bảng khi có dữ liệu dạng bảng, danh sách khi liệt kê bước/điều kiện.
-- Bản in "thuần văn bản" bỏ màu, cỡ chữ, tô nền nhưng giữ đậm, nghiêng, gạch chân, chỉ số, danh sách, bảng, căn lề — nên đừng dựa vào màu để truyền đạt ý nghĩa.
+- Dòng đầu mỗi mục là `### Tên mục` (có dấu cách sau `###`). Trong nội dung **ngoài khối code rào**, đừng để dòng nào bắt đầu bằng `##`/`###`/`####`, hay `#sub`, `#test` ngoài đúng chỗ.
+- Dữ liệu test, code, lưới ký tự có `#` → **luôn bọc trong khối ```**.
+- Khối ngoài cùng của câu trả lời dùng **4 dấu huyền** khi bên trong có khối ```.
+- Dòng `=== …` chỉ để ngăn các bài; dùng `[hr]` để kẻ ngang.
+- Các nhãn `input:`/`output:`/`explain:` chỉ đặt ở đầu dòng trong mục Test mẫu. Trong `explain:` đừng bắt đầu dòng bằng "Output:"/"Input:".
+- Khối (`[table]`, `[ul]`, `[align]`, `[indent]`, `[img]`, `[code]`) cách đoạn văn trước/sau bằng dòng trống; không lồng hai khối cùng loại.
+- **Không viết ràng buộc trong ngoặc** ở Mô tả/Input/Output (`$(1 \le n \le 10^5)$`…). Đưa vào `### Ràng buộc chung`, mỗi ràng buộc một dòng. Ngoặc vẫn dùng bình thường cho ý khác (vd "ô trống ('.')", tọa độ $(x, y)$).
+- Mục 1 dòng (`Tiêu đề`, `File`, `Mã bài`, `Thời gian`, `Bộ nhớ`, `Đơn vị`…) chỉ lấy dòng đầu.
+- `### Note` (hiện cho thí sinh ngay dưới đề) khác **Nhận xét** trong Lời giải (đáp án, có thể ẩn khi in). Đừng nhầm.
+- Đừng tự thêm màu, cỡ chữ, tô nền khắp nơi. Dùng **đậm** cho thuật ngữ/giới hạn, `==tô nền==` tiết kiệm 1–2 chỗ, bảng khi dữ liệu dạng bảng, danh sách khi liệt kê bước/điều kiện.
+- Bản in "thuần văn bản" bỏ màu, cỡ chữ, tô nền (**code vẫn được tô màu** khi bật "Tô màu code khi in" ở Setting › Thuần văn bản — mặc định bật; nền vẫn trắng, khung code viền đen), giữ đậm, nghiêng, gạch chân, chỉ số, danh sách, bảng, căn lề — đừng dựa vào màu để truyền đạt ý nghĩa.
 
 ## Chất lượng nội dung đề
 
-- Phát biểu rõ ràng, đủ để làm bài: ghi **miền giá trị** của mọi biến trong Input (vd `$(1 \le k \le n \le 10^5)$`) và định dạng từng dòng.
+- Phát biểu rõ ràng, đủ để làm bài: ghi **miền giá trị** của mọi biến trong `### Ràng buộc chung` (vd `$1 \le k \le n \le 10^5$`, mỗi dòng một ràng buộc, không đặt trong ngoặc ở Input) và mô tả **định dạng từng dòng** trong Input.
 - Output nói rõ in ra cái gì, ở dạng nào (một số nguyên, `YES`/`NO`, các dòng…).
-- Subtask tăng dần độ khó và hướng tới thuật toán khác nhau; subtask cuối thường là toàn bộ giới hạn. Tổng điểm đúng như `total`.
-- Test mẫu nhỏ, kiểm tra được bằng tay; nếu bài có nhiều trường hợp biên, thêm test thứ hai để minh hoạ.
-- Mục "Ý tưởng giải", "Độ phức tạp", "Code mẫu" là đáp án: chỉ viết khi người dùng cần (web có tuỳ chọn ẩn khi in đề); code mẫu phải chạy đúng với test mẫu.
-- Giữ tên nhân vật/bối cảnh nhất quán; không để lộ lời giải trong phần Mô tả.
+- Ràng buộc chung nêu đủ giới hạn của mọi biến xuất hiện trong Input; Subtask chỉ ghi phần thu hẹp thêm, không nhắc lại.
+- Subtask tăng dần độ khó, hướng tới thuật toán khác nhau; subtask cuối là toàn bộ giới hạn. Tổng điểm đúng như `total`.
+- Test mẫu nhỏ, kiểm tra được bằng tay; có ca biên thì thêm test thứ hai.
+- Lời giải: mỗi subtask nêu **ý tưởng + độ phức tạp**; Nhận xét nêu độ khó, lỗi thường gặp, hướng mở rộng; code đặt ở mục Code, chạy đúng với test mẫu.
+- Không để lộ lời giải trong phần Mô tả. Giữ tên nhân vật/bối cảnh nhất quán.
 
-## Ví dụ hoàn chỉnh
+## Ví dụ hoàn chỉnh (đề + test có '#' + lời giải)
 
-```
+````
 ### Đơn vị
 CLB TechAIFriends — Vòng loại Online
 
@@ -728,13 +848,13 @@ CLB TechAIFriends — Vòng loại Online
 Đề thi thử số 1
 
 ### Tiêu đề
-Dragonite Thu Hoạch Táo
+Đếm Ô Tường
 
 ### File
-APPLE.*
+WALL.*
 
 ### Mã bài
-DRB01
+DRB04
 
 ### Thời gian
 1 giây / test
@@ -743,180 +863,93 @@ DRB01
 256 MB
 
 ### Mô tả
-Trong khu vườn của Dragonite có $n$ cây táo xếp thành một hàng, cây thứ $i$ có $a_i$ quả táo.
-
-Dragonite muốn chọn ra **một đoạn liên tiếp** các cây để hái sao cho tổng số táo là lớn nhất, đồng thời đoạn được chọn phải có độ dài ==không vượt quá== $k$ cây.
+Cho bảng $n \times m$ gồm các ký tự '.' (ô trống) và '#' (ô tường).
 
 ### Yêu cầu
-Hãy tính tổng số táo nhiều nhất Dragonite có thể hái:
-$$S = \max_{1 \le l \le r \le n,\ r-l+1 \le k} \sum_{i=l}^{r} a_i$$
+Đếm số ô tường trong bảng.
 
 ### Input
-Dòng đầu chứa hai số nguyên $n$ và $k$ $(1 \le k \le n \le 10^5)$.
-Dòng thứ hai chứa $n$ số nguyên $a_1, a_2, \dots, a_n$ $(0 \le a_i \le 10^4)$.
+Dòng đầu chứa hai số nguyên $n, m$.
+$n$ dòng tiếp theo, mỗi dòng gồm $m$ ký tự '.' hoặc '#'.
 
 ### Output
-In ra một số nguyên là số táo nhiều nhất có thể hái.
+In ra một số nguyên là số ô tường.
+
+### Ràng buộc chung
+$1 \le n, m \le 1000$
 
 ### Subtask
-#sub1: 30 điểm | $n \le 1000$
-#sub2: 30 điểm | $k = n$
-#sub3: 40 điểm | Không có ràng buộc gì thêm
-
-### Scoring
-title: Cách chấm điểm
-position: after
-total: 100
-| Subtask | Điều kiện | Điểm |
-|---|---|---|
-| 1 | $n \le 1000$ | 30 |
-| 2 | $k = n$ | 30 |
-| 3 | Không có ràng buộc gì thêm | 40 |
+#sub1: 40 điểm | $n, m \le 50$
+#sub2: 60 điểm | Không có ràng buộc gì thêm
 
 ### Test mẫu
 #test1
-input: 5 2
-3 7 2 9 4
-output: 13
-explain: Các đoạn dài tối đa $2$ cây. Đoạn $[9, 4]$ cho tổng $13$ là lớn nhất.
-
-### Note
-[ul]
-Thuật toán tham khảo: tổng tiền tố + hàng đợi đơn điệu, độ phức tạp $O(n)$.
-Với $k = n$, đáp án là tổng cả dãy.
-[/ul]
+input:
 ```
+3 4
+#..#
+.##.
+....
+```
+output: 4
+explain: Có $4$ ô '#': hai ô ở hàng $1$ và hai ô ở hàng $2$.
+
+### Lời giải
+#### Nhận xét chung
+Bài nhập môn, chỉ cần đọc và đếm; chú ý đọc theo từng dòng chuỗi.
+
+#### Subtask 1: $n, m \le 50$
+- Duyệt toàn bộ bảng và đếm ô '#'.
+- Độ phức tạp: $O(n \cdot m)$.
+
+#### Subtask 2: toàn bộ giới hạn
+- Cách làm như trên; $n \cdot m \le 10^6$ nên vẫn rất nhanh.
+- Độ phức tạp: $O(n \cdot m)$.
+
+#### Code C++
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+int main() {
+    int n, m; cin >> n >> m;
+    int cnt = 0;
+    while (n--) { string s; cin >> s; cnt += count(s.begin(), s.end(), '#'); }
+    cout << cnt << "\n";
+}
+```
+````
+
 </script>
-<script>
-(function(){
-  var NAME='techai-exam-writer', src=document.getElementById('skillSrc').textContent.replace(/^\n/,'');
-  var pre=document.getElementById('skillPreview'); if(pre) pre.textContent=src;
-  function save(blob,name){var u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},1500)}
-  var T;function crc32(b){if(!T){T=[];for(var n=0,c,k;n<256;n++){c=n;for(k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;T[n]=c>>>0}}var c=-1;for(var i=0;i<b.length;i++)c=T[(c^b[i])&255]^(c>>>8);return(c^-1)>>>0}
-  function zip(files){
-    var enc=new TextEncoder(),parts=[],central=[],off=0,d=new Date();
-    var tm=(d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1),dt=((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate();
-    files.forEach(function(f){
-      var n=enc.encode(f.name),crc=crc32(f.data),sz=f.data.length;
-      var h=new DataView(new ArrayBuffer(30));
-      h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,tm,true);h.setUint16(12,dt,true);h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,n.length,true);h.setUint16(28,0,true);
-      parts.push(new Uint8Array(h.buffer),n,f.data);
-      var c=new DataView(new ArrayBuffer(46));
-      c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,tm,true);c.setUint16(14,dt,true);c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,n.length,true);c.setUint32(42,off,true);
-      central.push(new Uint8Array(c.buffer),n);
-      off+=30+n.length+sz;
-    });
-    var cs=0;central.forEach(function(x){cs+=x.length});
-    var e=new DataView(new ArrayBuffer(22));
-    e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
-    return new Blob(parts.concat(central,[new Uint8Array(e.buffer)]),{type:'application/zip'});
-  }
-  function flash(btn,txt){var o=btn.textContent;btn.textContent=txt;btn.classList.add('done');setTimeout(function(){btn.textContent=o;btn.classList.remove('done')},1600)}
-  document.getElementById('dlZip').addEventListener('click',function(){
-    save(zip([{name:NAME+'/SKILL.md',data:new TextEncoder().encode(src)}]),NAME+'.zip');
-  });
-  document.getElementById('dlMd').addEventListener('click',function(){
-    save(new Blob([src],{type:'text/markdown;charset=utf-8'}),'SKILL.md');
-  });
-  document.getElementById('dlCopy').addEventListener('click',function(){
-    var b=this;
-    function fallback(){var t=document.createElement('textarea');t.value=src;t.style.position='fixed';t.style.opacity='0';document.body.appendChild(t);t.select();try{document.execCommand('copy');flash(b,'✓ Đã sao chép')}catch(e){flash(b,'Không sao chép được')}t.remove()}
-    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(src).then(function(){flash(b,'✓ Đã sao chép')},fallback)}else fallback();
-  });
-})();
-</script>
-<script>
-(function(){
-  var links=[].slice.call(document.querySelectorAll('#toc a')),
-      secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
-  function mark(id){links.forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+id)})}
-  if(!('IntersectionObserver' in window)){return}
-  var io=new IntersectionObserver(function(es){
-    es.forEach(function(e){if(e.isIntersecting)mark(e.target.id)})
-  },{rootMargin:'-15% 0px -70% 0px'});
-  secs.forEach(function(s){if(s)io.observe(s)});
-  mark('tour-preview');
-})();
-(function(){
-  // Reading progress bar + back-to-top Pokéball + floating Pokémon sprites + scroll reveal
-  var bar = document.createElement('div');
-  bar.className = 'g-progress';
-  document.body.appendChild(bar);
 
-  var toTop = document.createElement('button');
-  toTop.type = 'button';
-  toTop.className = 'g-totop';
-  toTop.title = 'Lên đầu trang';
-  toTop.setAttribute('aria-label', 'Lên đầu trang');
-  toTop.textContent = '↑';
-  toTop.onclick = function(){ window.scrollTo({ top: 0, behavior: 'smooth' }); };
-  document.body.appendChild(toTop);
-
-  var bgWrap = document.createElement('div');
-  bgWrap.className = 'g-bg-sprites';
-  bgWrap.setAttribute('aria-hidden', 'true');
-  var picks = [
-    { id: 149, l: 2, t: 18, d: 6.5 },
-    { id: 25, l: 92, t: 28, d: 5.8 },
-    { id: 151, l: 4, t: 54, d: 7.2 },
-    { id: 94, l: 91, t: 64, d: 6.9 },
-    { id: 133, l: 3, t: 84, d: 6.1 },
-    { id: 448, l: 93, t: 86, d: 7.4 },
-  ];
-  picks.forEach(function(p, i){
-    var img = document.createElement('img');
-    img.className = 'g-bg-sp';
-    img.src = 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/' + p.id + '.png';
-    img.alt = '';
-    img.loading = 'lazy';
-    img.style.left = p.l + '%';
-    img.style.top = p.t + '%';
-    img.style.setProperty('--dur', p.d + 's');
-    img.style.setProperty('--delay', (-i * 0.9) + 's');
-    bgWrap.appendChild(img);
-  });
-  document.body.insertBefore(bgWrap, document.body.firstChild);
-
-  function onScroll(){
-    var st = window.scrollY || document.documentElement.scrollTop || 0;
-    var sh = (document.documentElement.scrollHeight - window.innerHeight) || 1;
-    bar.style.width = Math.min(100, Math.max(0, (st / sh) * 100)).toFixed(1) + '%';
-    toTop.classList.toggle('show', st > 320);
-  }
-  window.addEventListener('scroll', onScroll, { passive: true });
-  onScroll();
-
-  if ('IntersectionObserver' in window) {
-    var secs = [].slice.call(document.querySelectorAll('main section'));
-    secs.forEach(function(s, i){
-      if (i > 0) s.classList.add('g-reveal');
-    });
-    var rev = new IntersectionObserver(function(es){
-      es.forEach(function(e){
-        if (e.isIntersecting) {
-          e.target.classList.add('in-view');
-          rev.unobserve(e.target);
-        }
-      });
-    }, { threshold: 0.08 });
-    secs.forEach(function(s){ rev.observe(s); });
-  }
-})();
-(function(){
-  var btn=document.getElementById('guideThemeBtn');
-  if(!btn)return;
-  function sync(){
-    var d=document.documentElement.dataset.theme==='dark';
-    btn.textContent=d?'☀️ Sáng':'🌙 Tối';
-  }
-  btn.addEventListener('click',function(){
-    var next=document.documentElement.dataset.theme==='dark'?'light':'dark';
-    document.documentElement.dataset.theme=next;
-    try{localStorage.setItem('printpdf_ui_theme_v1',next);}catch(e){}
-    sync();
-  });
-  sync();
-})();
-</script>
+  <!-- Dual Interactive Tour Walkthrough Modal -->
+  <div id="gtBd" class="gt-bd hidden" role="dialog" aria-modal="true" aria-labelledby="gtTitle">
+    <div class="gt-card">
+      <div class="gt-head">
+        <div class="gt-head-l">
+          <b id="gtTitle" style="font-size:1rem;font-weight:900">Tour hướng dẫn</b>
+          <span id="gtStepPill" class="gt-step-pill">1 / 8</span>
+        </div>
+        <button type="button" id="gtClose" class="g-pill ico" title="Đóng Tour (Esc)"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="gt-body">
+        <div class="gt-sprite">
+          <img id="gtImg" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png" alt="Pokémon hướng dẫn">
+        </div>
+        <div>
+          <h3 id="gtH">Tiêu đề bước</h3>
+          <p id="gtP">Nội dung hướng dẫn.</p>
+          <div id="gtTip" class="gt-tip">Mẹo: …</div>
+        </div>
+      </div>
+      <div class="gt-foot">
+        <div class="gt-dots" id="gtDots"></div>
+        <div class="gt-acts">
+          <a id="gtLive" href="/?tour=1" class="g-pill"><i class="fa-solid fa-up-right-from-square"></i> Mở Tour thực hành</a>
+          <button type="button" id="gtPrev" class="g-pill"><i class="fa-solid fa-arrow-left"></i> Trước</button>
+          <button type="button" id="gtNext" class="g-pill pri">Tiếp <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

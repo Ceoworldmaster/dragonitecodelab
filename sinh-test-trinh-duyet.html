@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sinh bộ test · PokéLab Studio</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <script src="assets/js/theme-boot.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="assets/testgen-browser.css">
+  <link rel="stylesheet" href="assets/testgen-glass-poke.css">
+  <link rel="stylesheet" href="assets/cosmic-fx.css">
+  <link rel="stylesheet" href="assets/poke-cursor.css">
+  <link rel="stylesheet" href="assets/testgen-tour.css">
+  <script defer src="assets/poke-cursor.js"></script>
+  <script defer src="assets/testgen-tour.js"></script>
+</head>
+<body>
+  <!-- Ambient 3D Geometric Cubes + Subtle Pokémon Companions -->
+  <div class="tg-amb" aria-hidden="true">
+    <span class="tg-cube c1"></span>
+    <span class="tg-cube c2"></span>
+    <span class="tg-cube c3"></span>
+    <span class="tg-cube c4"></span>
+    <span class="tg-cube c5"></span>
+    <img class="tg-amb-poke p1" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="">
+    <img class="tg-amb-poke p2" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/149.png" alt="">
+    <img class="tg-amb-poke p3" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/133.png" alt="">
+    <img class="tg-amb-poke p4" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/448.png" alt="">
+  </div>
+  <div class="cfx-layer" aria-hidden="true">
+    <span class="cfx-beam"></span>
+    <span class="cfx-beam b2"></span>
+    <span class="cfx-meteor" style="--x:4%;--y:6%;--len:180px;--mc:#38BDF8;--dur:5.8s;--delay:0s"></span>
+    <span class="cfx-meteor" style="--x:36%;--y:2%;--len:160px;--mc:#818CF8;--dur:7.2s;--delay:1.8s"></span>
+    <span class="cfx-meteor" style="--x:68%;--y:10%;--len:170px;--mc:#FACC15;--dur:6.8s;--delay:3.4s"></span>
+    <span class="cfx-meteor" style="--x:16%;--y:54%;--len:145px;--mc:#06B6D4;--dur:8.8s;--delay:4.6s"></span>
+    <span class="cfx-meteor" style="--x:60%;--y:62%;--len:150px;--mc:#F97316;--dur:8.2s;--delay:2.6s"></span>
+    <span class="cfx-ring" style="top:18px;left:22%;--sz:128px;--dur:30s"></span>
+    <span class="cfx-ring" style="bottom:32px;right:14%;--sz:156px;--dur:36s;animation-direction:reverse"></span>
+    <span class="cfx-hex outline" style="top:24px;right:18%;--sz:68px;--dur:22s">
+      <svg viewBox="0 0 100 100" fill="none"><polygon points="25,4 75,4 98,50 75,96 25,96 2,50" stroke="#1D4ED8" stroke-opacity=".46" stroke-width="3"/><polygon points="32,18 68,18 84,50 68,82 32,82 16,50" stroke="#38BDF8" stroke-opacity=".55" stroke-width="1.8" stroke-dasharray="6 4"/></svg>
+    </span>
+    <span class="cfx-hex outline" style="bottom:20px;left:26%;--sz:64px;--dur:26s;animation-direction:reverse">
+      <svg viewBox="0 0 100 100" fill="none"><polygon points="25,4 75,4 98,50 75,96 25,96 2,50" stroke="#6366F1" stroke-opacity=".42" stroke-width="3"/></svg>
+    </span>
+    <span class="cfx-diamond" style="top:14%;left:44%;--sz:16px;--dc:#38BDF8;--dur:5.2s"></span>
+    <span class="cfx-diamond" style="top:8%;right:28%;--sz:18px;--dc:#F59E0B;--dur:6s;--delay:1.1s"></span>
+    <span class="cfx-diamond" style="bottom:14%;left:14%;--sz:16px;--dc:#818CF8;--dur:5.6s;--delay:2.3s"></span>
+    <span class="cfx-star cross" style="top:9%;left:32%;--sz:13px;--sc:#FFFFFF;--dur:2.7s"></span>
+    <span class="cfx-star cross" style="top:16%;right:36%;--sz:12px;--sc:#38BDF8;--dur:3.2s;--delay:.7s"></span>
+    <span class="cfx-star" style="top:42%;left:1%;--sz:6px;--sc:#FACC15;--dur:2.4s;--delay:1.5s"></span>
+    <span class="cfx-star cross" style="bottom:12%;right:34%;--sz:13px;--sc:#6366F1;--dur:3.5s;--delay:1.9s"></span>
+    <img class="cfx-poke px" style="top:2px;left:29%;--sz:54px;--op:.44;--dur:6.4s" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/384.png" alt="" loading="lazy" onerror="this.style.display='none'">
+    <img class="cfx-poke px" style="top:4px;right:24%;--sz:52px;--op:.42;--dur:7.2s;--delay:1s" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/150.png" alt="" loading="lazy" onerror="this.style.display='none'">
+    <img class="cfx-poke px" style="bottom:28px;left:42%;--sz:56px;--op:.38;--dur:8s;--delay:2s" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/94.png" alt="" loading="lazy" onerror="this.style.display='none'">
+    <img class="cfx-poke px" style="bottom:24px;right:28%;--sz:54px;--op:.4;--dur:7.5s;--delay:.8s" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/151.png" alt="" loading="lazy" onerror="this.style.display='none'">
+  </div>
+  <div class="tg-wrap">
+    <!-- Pinned Header -->
+    <header class="tg-header">
+      <div class="tg-h-left">
+        <div class="tg-title-row">
+          <a href="/" class="tg-back" title="Quay về trình soạn đề"><i class="fa-solid fa-arrow-left"></i></a>
+          <span class="tg-pokeball" aria-hidden="true"></span>
+          <h1>Sinh bộ test</h1>
+          <span class="tg-badge">PokéLab Studio</span>
+          <img class="tg-mascot" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/376.png" alt="Metagross" loading="lazy" onerror="this.style.display='none'">
+        </div>
+        <p class="tg-sub">
+          Kéo thả khối góc cạnh, chia <b>Subtask (%)</b>, xem trước <b>full bộ test #1..#N</b>, chạy <b>C++ / Python / JS</b> và tải <code>.zip</code>.
+        </p>
+      </div>
+      <div class="tg-h-right">
+        <span class="tg-srv-pill" id="tgSrvPill" title="Trạng thái máy chủ biên dịch g++ / Python">
+          <span class="tg-srv-dot"></span><span id="tgSrvTxt">Đang kiểm tra…</span>
+        </span>
+        <button type="button" class="tg-hbtn" id="tgModeSwitch" title="Chuyển giữa Kéo thả khối và Code Gen">
+          <i class="fa-solid fa-code"></i><span>Code Gen</span>
+        </button>
+        <a href="sinhtest-loading.html" class="tg-hbtn" title="Mở giao diện sinh test cổ điển">
+          <i class="fa-solid fa-bolt"></i><span>g++ Classic</span>
+        </a>
+        <button type="button" class="tg-hbtn icon" id="tgTourBtn" title="Hướng dẫn từng bước (Tour Sinh Test)">
+          <i class="fa-solid fa-route"></i>
+        </button>
+        <button type="button" class="tg-hbtn icon" id="tgCursorBtn" title="Bật / tắt chuột Pokémon">
+          <i class="fa-solid fa-computer-mouse"></i>
+        </button>
+        <button type="button" class="tg-hbtn icon" id="tgThemeBtn" title="Đổi giao diện Sáng / Tối">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- Pinned Config Bar -->
+    <section class="tg-cfg-card">
+      <div class="tg-cfg-fields">
+        <label class="tg-field" style="min-width:118px;max-width:160px;flex:1 1 118px">
+          <span><i class="fa-solid fa-tag"></i> Mã bài</span>
+          <input type="text" id="tgCode" value="APLUSB" placeholder="APLUSB">
+        </label>
+        <label class="tg-field" style="width:74px">
+          <span><i class="fa-solid fa-layer-group"></i> Số test</span>
+          <input type="number" id="tgCount" min="1" max="200" value="20">
+        </label>
+        <label class="tg-field" style="width:130px">
+          <span><i class="fa-solid fa-dice"></i> Seed</span>
+          <div class="tg-seed-row">
+            <input type="number" id="tgSeed" value="1000">
+            <button type="button" id="tgRandSeed" class="tg-dice" title="Seed ngẫu nhiên"><i class="fa-solid fa-rotate"></i></button>
+          </div>
+        </label>
+        <label class="tg-field" style="width:94px">
+          <span><i class="fa-regular fa-clock"></i> Giới hạn (s)</span>
+          <input type="number" id="tgTimeLimit" min="0.5" max="30" step="0.5" value="10">
+        </label>
+        <label class="tg-field" style="min-width:176px">
+          <span><i class="fa-regular fa-file-zipper"></i> Cấu trúc .zip</span>
+          <div class="tg-seed-row">
+            <select id="tgZipLayout" style="flex:1;min-width:0">
+              <option value="sinhtest">Chuẩn OI (MABAI/TEST001)</option>
+              <option value="themis">Themis (Test01/MA.INP)</option>
+              <option value="flat">OJ phẳng (01.inp / 01.out)</option>
+              <option value="sub">Theo Subtask (Sub1/Test01)</option>
+              <option value="custom">Tuỳ chỉnh mẫu…</option>
+            </select>
+            <button type="button" id="tgZipCfgBtn" class="tg-dice" title="Tuỳ chỉnh mẫu thư mục & tên file .zip"><i class="fa-solid fa-sliders"></i></button>
+          </div>
+        </label>
+      </div>
+
+      <div class="tg-cfg-cta">
+        <button type="button" id="tgBuildBtn" class="tg-build-btn" disabled>
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Tạo bộ test &amp; tải .zip</span>
+        </button>
+        <div class="tg-build-hint" id="tgBuildHint">Còn thiếu: thêm ít nhất 1 khối input</div>
+      </div>
+    </section>
+
+    <!-- Progress -->
+    <div class="tg-progress-wrap hidden" id="tgProgWrap">
+      <div class="tg-progress-info">
+        <span id="tgProgText">Đang sinh bộ test…</span>
+        <span id="tgProgPct">0%</span>
+      </div>
+      <div class="tg-progress-bar"><div class="tg-progress-fill" id="tgProgFill"></div></div>
+    </div>
+
+    <!-- Balanced 4-Column Fixed-Viewport Studio -->
+    <main class="tg-grid">
+      <!-- Column 1: Compact Palette (12 Blocks) -->
+      <aside class="tg-col-pal" id="tgPalCol">
+        <div class="tg-sec-h"><span class="tg-step-dot">1</span><span>Khối input</span></div>
+        <div class="tg-pal-list" id="tgPalette">
+          <button type="button" class="tg-pal-item" draggable="true" data-type="int" style="--pc:#2563EB">
+            <span class="tg-pal-ico"><i class="fa-solid fa-hashtag"></i></span>
+            <span class="tg-pal-txt"><b>Số nguyên</b><small>n, m, k…</small></span>
+          </button>
+          <button type="button" class="tg-pal-item" draggable="true" data-type="float" style="--pc:#0284C7">
+            <span class="tg-pal-ico">0.1</span>
+            <span class="tg-pal-txt"><b>Số thực</b><small>x.xxx</small></span>
+          </button>
+          <button type="button" class="tg-pal-item" draggable="true" data-type="array" style="--pc:#7C3AED">
+            <span class="tg-pal-ico">[ ]</span>
+            <span class="tg-pal-txt"><b>Mảng</b><small>a₁ … aₙ</small></span>
+          </button>
+          <button type="button" class="tg-pal-item" draggable="true" data-type="perm" style="--pc:#4F46E5">
+            <span class="tg-pal-ico"><i class="fa-solid fa-right-left"></i></span>
+            <span class="tg-pal-txt"><b>Hoán vị</b><small>1..n xáo</small></span>
+          </button>
+          <button type="button" class="tg-pal-item" draggable="true" data-type="string" style="--pc:#D97706">
+            <span class="tg-pal-ico">Aa</span>
+            <span class="tg-pal-txt"><b>Chuỗi</b><small>abc / ()</small></span>
+          </button>
+          <button type="button" class="tg-pal-item" draggable="true" data-type="matrix" style="--pc:#059669">
+            <span class="tg-pal-ico"><i class="fa-solid fa-table-cells"></i></span>
+            <span class="tg-pal-txt"><b>Ma trận</b><small>r×c / .#</small></span>
+          </button>
+
+          <div class="tg-pal-group">TRUY VẤN &amp; 2D</div>
+          <button type="button" class="tg-pal-item" draggable="true" data-type="pairs" style="--pc:#0891B2">
+            <span class="tg-pal-ico">l r</span>
+            <span class="tg-pal-txt"><b>Cặp (l, r)</b><small>l ≤ r ≤ n</small></span>
+          </button>
+          <button type="button" class="tg-pal-item" draggable="true" data-type="queries" style="--pc:#9333EA">
+            <span class="tg-pal-ico">Q</span>
+            <span class="tg-pal-txt"><b>Truy vấn q</b><small>loại 1/2</small></span>
+          </button>
+          <button type="button" class="tg-pal-item" draggable="true" data-type="points" style="--pc:#0D9488">
+            <span class="tg-pal-ico">x,y</span>
+            <span class="tg-pal-txt"><b>Điểm 2D</b><small>cặp (x, y)</small></span>
+          </button>
+
+          <div class="tg-pal-group">CÂY &amp; ĐỒ THỊ</div>
+          <button type="button" class="tg-pal-item" draggable="true" data-type="tree" style="--pc:#16A34A">
+            <span class="tg-pal-ico"><i class="fa-solid fa-diagram-project"></i></span>
+            <span class="tg-pal-txt"><b>Cây</b><small>n-1 cạnh</small></span>
+          </button>
+          <button type="button" class="tg-pal-item" draggable="true" data-type="graph" style="--pc:#E11D48">
+            <span class="tg-pal-ico"><i class="fa-solid fa-circle-nodes"></i></span>
+            <span class="tg-pal-txt"><b>Đồ thị</b><small>m / DAG</small></span>
+          </button>
+
+          <div class="tg-pal-group">NHIỀU TEST</div>
+          <button type="button" class="tg-pal-item" draggable="true" data-type="loop" style="--pc:#EA580C">
+            <span class="tg-pal-ico"><i class="fa-solid fa-repeat"></i></span>
+            <span class="tg-pal-txt"><b>Lặp T lần</b><small>test con</small></span>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Column 2: Compact Half-Width Input Canvas + Subtask Bar -->
+      <section class="tg-col-mid">
+        <div class="tg-sec-h between">
+          <div style="display:inline-flex;align-items:center;gap:.36rem">
+            <span id="tgMidLabel"><b>Cấu trúc input</b></span>
+            <div class="tg-sub-toggle">
+              <button type="button" class="tg-st-btn on" id="tgSingleModeBtn" title="Sinh 1 cấu trúc chung cho tất cả test">Chung</button>
+              <button type="button" class="tg-st-btn" id="tgMultiModeBtn" title="Chia % test theo từng Subtask">Subtask</button>
+            </div>
+          </div>
+          <div class="tg-mid-actions">
+            <button type="button" class="tg-ai-btn" id="tgAiOpenBtn" title="AI đọc test mẫu để tự ráp khối &amp; viết code sinh test">
+              <i class="fa-solid fa-wand-magic-sparkles"></i><span>AI ráp khối</span>
+            </button>
+            <span class="tg-save-dot" id="tgSaveDot" title="Tự động lưu nháp vào trình duyệt"><i class="fa-solid fa-check"></i> Đã lưu</span>
+            <button type="button" class="tg-mini-act sm" id="tgUndoBtn" title="Hoàn tác (Ctrl+Z)" disabled><i class="fa-solid fa-rotate-left"></i></button>
+            <button type="button" class="tg-mini-act sm" id="tgRedoBtn" title="Làm lại (Ctrl+Y)" disabled><i class="fa-solid fa-rotate-right"></i></button>
+            <span class="tg-count-pill" id="tgBlockCount">0</span>
+            <button type="button" class="tg-mini-act sm" id="tgExpandAllBtn" title="Mở/thu gọn hết"><i class="fa-solid fa-angles-down"></i></button>
+            <button type="button" class="tg-mini-act sm" id="tgSaveCfgBtn" title="Tải file cấu hình .json để dùng lại"><i class="fa-solid fa-download"></i></button>
+            <input type="file" id="tgLoadCfgInp" accept=".json" class="hidden">
+            <button type="button" class="tg-mini-act sm" id="tgLoadCfgBtn" title="Mở file cấu hình .json"><i class="fa-solid fa-folder-open"></i></button>
+            <button type="button" class="tg-mini-act sm" id="tgExportGenPy" title="Copy gen.py"><i class="fa-brands fa-python"></i></button>
+            <button type="button" class="tg-mini-act sm danger" id="tgClearBtn" title="Xoá khối"><i class="fa-regular fa-trash-can"></i></button>
+          </div>
+        </div>
+
+        <!-- Subtask Strip (visible in Subtask mode) -->
+        <div class="tg-sub-bar hidden" id="tgSubBar">
+          <div class="tg-sub-tabs" id="tgSubTabs"></div>
+          <div class="tg-sub-meta">
+            <label class="tg-sub-pct-lbl">Tỉ lệ:
+              <input type="number" id="tgSubPctInp" min="1" max="100" value="100">%
+            </label>
+            <span class="tg-sub-sum ok" id="tgSubSum">Tổng: 100%</span>
+            <button type="button" class="tg-mini-act sm hidden" id="tgSubBalanceBtn" title="Tự chuẩn hoá tổng về đúng 100%">Cân 100%</button>
+            <button type="button" class="tg-mini-act sm" id="tgSubAddBtn" title="Thêm subtask mới"><i class="fa-solid fa-plus"></i> Sub</button>
+          </div>
+        </div>
+
+        <div id="tgBlockWorkspace">
+          <div class="tg-canvas" id="tgCanvas">
+            <div class="tg-canvas-top">
+              <span class="tg-canvas-cap" id="tgCanvasCap">KHUNG INPUT · FILE .INP</span>
+              <div class="tg-var-hints" id="tgVarHints"></div>
+            </div>
+            <div class="tg-blocks" id="tgBlocks"></div>
+            <div class="tg-empty" id="tgEmpty">
+              <div class="tg-empty-plus"><i class="fa-solid fa-plus"></i></div>
+              <b>Kéo khối vào đây</b>
+              <span>Bấm <b>⌄</b> để chỉnh · kéo thả vào trong <b>Lặp T lần</b> được!</span>
+            </div>
+          </div>
+
+          <div class="tg-tpl-section">
+            <div class="tg-tpl-h"><b>Mẫu nhanh</b></div>
+            <div class="tg-tpl-grid">
+              <button type="button" class="tg-tpl-btn" data-tpl="array"><span class="tg-tpl-ico">[ ]</span><span><b>Mảng n</b><small>n, a₁..aₙ</small></span></button>
+              <button type="button" class="tg-tpl-btn" data-tpl="multi"><span class="tg-tpl-ico"><i class="fa-solid fa-repeat"></i></span><span><b>Nhiều test</b><small>t, n, mảng</small></span></button>
+              <button type="button" class="tg-tpl-btn" data-tpl="graph"><span class="tg-tpl-ico"><i class="fa-solid fa-circle-nodes"></i></span><span><b>Đồ thị</b><small>n m, cạnh</small></span></button>
+              <button type="button" class="tg-tpl-btn" data-tpl="tree"><span class="tg-tpl-ico"><i class="fa-solid fa-diagram-project"></i></span><span><b>Cây</b><small>n, n-1 cạnh</small></span></button>
+              <button type="button" class="tg-tpl-btn" data-tpl="segtree"><span class="tg-tpl-ico">Q</span><span><b>Truy vấn</b><small>n q, a, Q</small></span></button>
+              <button type="button" class="tg-tpl-btn" data-tpl="geom"><span class="tg-tpl-ico">x,y</span><span><b>Hình học</b><small>n điểm 2D</small></span></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Code Gen Workspace -->
+        <div id="tgCodeGenWorkspace" class="hidden">
+          <div class="tg-sol-card">
+            <div class="tg-cg-head">
+              <div class="tg-cg-tabs">
+                <button type="button" class="tg-tab-btn on" data-cg-lang="js">JS</button>
+                <button type="button" class="tg-tab-btn" data-cg-lang="py">gen.py</button>
+                <button type="button" class="tg-tab-btn" data-cg-lang="cpp">gen.cpp</button>
+              </div>
+              <div style="display:inline-flex;gap:.24rem">
+                <button type="button" class="tg-mini-act sm hidden" id="tgCgSyncBtn" title="Sinh lại code từ các khối kéo thả"><i class="fa-solid fa-rotate"></i> Từ khối</button>
+                <button type="button" class="tg-mini-act sm on" id="tgCgWrapBtn" title="Tự động xuống dòng khi tràn khung code (Wrap)"><i class="fa-solid fa-text-width"></i> Wrap</button>
+                <button type="button" class="tg-mini-act sm" id="tgCopyCg"><i class="fa-regular fa-copy"></i> Copy</button>
+              </div>
+            </div>
+            <div class="tg-cg-help" id="tgCgHelp">
+              <code>rng(l,r)</code>, <code>randArr(n,l,r)</code>, <code>randPerm(n)</code>, <code>randStr(n,cs)</code>, <code>randTree(n)</code>, <code>randGraph(n,m)</code> · <code>testIdx</code>
+            </div>
+            <div class="tg-sol-wrap tg-cg-wrap" id="tgCgWrap">
+              <div class="tg-sol-gutter" id="tgCgGutter">1</div>
+              <div class="tg-sol-code-stack">
+                <pre class="tg-sol-hl" id="tgCgHl" aria-hidden="true"></pre>
+                <textarea id="tgCgEditor" class="tg-code-area tg-sol-ta" spellcheck="false"></textarea>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Draggable splitter: Input <-> Preview -->
+      <div class="tg-splitter" id="tgSplitL" title="Kéo ngang để thu hẹp / mở rộng Preview (nhấp đúp đặt lại)"></div>
+
+      <!-- Column 3: NEW Full Test List & Full INP/OUT Preview -->
+      <section class="tg-col-full">
+        <div class="tg-sec-h between">
+          <span><span class="tg-step-dot">2</span> Preview full test</span>
+          <div class="tg-mid-actions">
+            <span class="tg-dup-badge hidden" id="tgDupBadge"><i class="fa-solid fa-triangle-exclamation"></i> 0 trùng</span>
+            <button type="button" class="tg-mini-act sm pri" id="tgGenAllPvBtn" title="Sinh toàn bộ test để xem full .INP / .OUT ngay tại đây">
+              <i class="fa-solid fa-bolt"></i><span>Sinh xem hết</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tg-full-card">
+          <div class="tg-pv-tabs" id="tgPvTabs">
+            <button type="button" class="tg-pv-tab on" data-pv-slot="first">Đầu <b>#1</b></button>
+            <button type="button" class="tg-pv-tab" data-pv-slot="mid">Giữa <b id="tgPvMidNum">#10</b></button>
+            <button type="button" class="tg-pv-tab" data-pv-slot="last">Max <b id="tgPvLastNum">#20</b></button>
+          </div>
+          <div class="tg-sub-filter hidden" id="tgSubFilter"></div>
+
+          <div class="tg-full-split">
+            <!-- Scrollable Test #1..#N Picker -->
+            <div class="tg-test-list" id="tgTestList"></div>
+
+            <!-- Full Content Viewer -->
+            <div class="tg-test-viewer">
+              <div class="tg-pv-meta">
+                <span id="tgPvFileName">TEST001.INP</span>
+                <span style="display:inline-flex;align-items:center;gap:.26rem">
+                  <span id="tgPvStats">0 dòng · 0 B</span>
+                  <button type="button" class="tg-mini-act sm on" id="tgPvWrapBtn" title="Bật/tắt tự xuống dòng khi tràn ô (Wrap)"><i class="fa-solid fa-text-width"></i> Wrap</button>
+                  <button type="button" class="tg-mini-act sm" id="tgPvRunOut" title="Chạy thử bài giải cho test này"><i class="fa-solid fa-play"></i> .OUT</button>
+                  <button type="button" class="tg-mini-act sm" id="tgPvCopy" title="Copy input"><i class="fa-regular fa-copy"></i></button>
+                </span>
+              </div>
+              <div id="tgPvCode" class="tg-pv-code empty">Thêm khối để xem input mẫu.</div>
+              <div id="tgPvOutWrap" class="hidden">
+                <div class="tg-pv-out-lbl"><i class="fa-solid fa-terminal"></i> Output (.OUT)</div>
+                <pre id="tgPvOut" class="tg-pv-out"></pre>
+              </div>
+            </div>
+          </div>
+
+          <div class="tg-pv-foot" id="tgPvFoot">Độ lớn tăng dần qua 20 test · test #20 đạt giới hạn tối đa.</div>
+        </div>
+      </section>
+
+      <!-- Draggable splitter: Preview <-> Solution -->
+      <div class="tg-splitter" id="tgSplitR" title="Kéo ngang để thu hẹp / mở rộng Bài giải (nhấp đúp đặt lại)"></div>
+
+      <!-- Column 4: Solution Runner -->
+      <aside class="tg-col-right">
+        <div class="tg-sec-h">
+          <span class="tg-step-dot">3</span>
+          <span>Bài giải <span class="tg-muted">— tạo .OUT</span></span>
+        </div>
+
+        <div class="tg-sol-card">
+          <div class="tg-sol-top">
+            <div class="tg-sol-file">
+              <span class="tg-sol-lang-badge" id="tgSolBadge">C++</span>
+              <div>
+                <b id="tgSolFileName">solution.cpp</b>
+                <small id="tgSolMeta">Linux g++ (PokéLab Engine)</small>
+              </div>
+            </div>
+            <div class="tg-sol-tools">
+              <input type="file" id="tgSolFileInp" accept=".js,.cpp,.cc,.cxx,.py,.txt" class="hidden">
+              <button type="button" class="tg-mini-act sm on" id="tgSolWrapBtn" title="Tự động xuống dòng trong khung code (Wrap)"><i class="fa-solid fa-text-width"></i> Wrap</button>
+              <button type="button" class="tg-mini-act sm" id="tgSolUploadBtn" title="Tải file bài giải lên"><i class="fa-solid fa-upload"></i></button>
+              <button type="button" class="tg-mini-act sm danger" id="tgSolClearBtn" title="Xoá code"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+          </div>
+
+          <div class="tg-sol-mode-row">
+            <button type="button" class="tg-tab-btn on" data-sol-mode="cpp">C++ (g++)</button>
+            <button type="button" class="tg-tab-btn" data-sol-mode="py">Python</button>
+            <button type="button" class="tg-tab-btn" data-sol-mode="js">JS</button>
+            <button type="button" class="tg-tab-btn" data-sol-mode="none">.INP</button>
+          </div>
+
+          <div class="tg-sol-subnote" id="tgSolSubnote">Đọc <code>stdin</code>, in <code>stdout</code>.</div>
+          <div class="tg-sol-wrap" id="tgSolWrap">
+            <div class="tg-sol-gutter" id="tgSolGutter">1</div>
+            <div class="tg-sol-code-stack">
+              <pre class="tg-sol-hl" id="tgSolHl" aria-hidden="true"></pre>
+              <textarea id="tgSolEditor" class="tg-code-area tg-sol-ta" spellcheck="false"></textarea>
+            </div>
+          </div>
+          <div class="tg-sol-foot" id="tgSolFoot"></div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- Compact Glass Micro Status Bar -->
+    <footer class="tg-statusbar">
+      <div class="tg-sb-left">
+        <span><i class="fa-solid fa-bolt" style="color:#F59E0B"></i> <b>PokéLab Test Studio</b></span>
+        <span id="tgSbSummary">Sẵn sàng sinh test</span>
+      </div>
+      <div class="tg-sb-right">
+        <span><kbd class="tg-sb-kbd">Ctrl+Z</kbd>/<kbd class="tg-sb-kbd">Y</kbd> Hoàn tác</span>
+        <span><kbd class="tg-sb-kbd">↑</kbd>/<kbd class="tg-sb-kbd">↓</kbd> Duyệt test</span>
+        <span><kbd class="tg-sb-kbd">Ctrl+Enter</kbd> Sinh xem hết</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- AI Test Architect Modal: Cosmic PokéLab IDE -->
+  <div class="tg-modal-bd hidden" id="tgAiModalBd">
+    <div class="tg-modal tg-ai-modal" role="dialog" aria-modal="true" aria-label="AI đọc test mẫu và tự ráp khối">
+      <div class="tg-modal-head tg-ai-head">
+        <div class="tg-ai-brand">
+          <div class="tg-ai-mascot">
+            <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/376.png" alt="Metagross" onerror="this.style.display='none'">
+          </div>
+          <div>
+            <div class="tg-ai-kicker"><span class="tg-ai-dot"></span><span>AI TEST ARCHITECT · GEMINI</span></div>
+            <b>Tự động đọc test mẫu &amp; sinh code</b>
+            <small>Phân tích <code>.INP / .OUT</code> → tự ráp khối kéo thả + viết <code>gen.py</code> / <code>JS</code> / <code>gen.cpp</code></small>
+          </div>
+        </div>
+        <button type="button" class="tg-ai-x" id="tgAiModalClose" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="tg-modal-body tg-ai-body">
+        <div class="tg-ai-grid2">
+          <div class="tg-ai-console">
+            <div class="tg-ai-cbar">
+              <span class="tg-ai-cd in"></span>
+              <span class="tg-ai-cname">sample.INP</span>
+              <span class="tg-ai-ctag">INPUT MẪU</span>
+            </div>
+            <textarea id="tgAiSampleInp" class="tg-ai-code" rows="5" spellcheck="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" placeholder="5 2&#10;3 7 2 9 4"></textarea>
+          </div>
+          <div class="tg-ai-console">
+            <div class="tg-ai-cbar">
+              <span class="tg-ai-cd out"></span>
+              <span class="tg-ai-cname">sample.OUT</span>
+              <span class="tg-ai-ctag">TUỲ CHỌN</span>
+            </div>
+            <textarea id="tgAiSampleOut" class="tg-ai-code out" rows="5" spellcheck="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" placeholder="16"></textarea>
+          </div>
+        </div>
+
+        <div class="tg-ai-spec-card">
+          <div class="tg-ai-spec-h">
+            <span><i class="fa-solid fa-align-left"></i> Mô tả Input, Ràng buộc &amp; Subtask</span>
+            <small>Tự đồng bộ từ bài đang mở</small>
+          </div>
+          <textarea id="tgAiSpec" class="tg-ai-ta sm" rows="5" spellcheck="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" placeholder="Dòng 1: n, k (1 ≤ k ≤ n ≤ 10^5).&#10;Dòng 2: mảng n số nguyên a_i (0 ≤ a_i ≤ 10^4)."></textarea>
+        </div>
+
+        <div class="tg-ai-opts">
+          <label class="tg-ai-opt-pill">
+            <input type="checkbox" id="tgAiOptSubtasks" checked>
+            <i class="fa-solid fa-layer-group"></i>
+            <span><b>Chia Subtask (%)</b><small>Tự set up từng Sub</small></span>
+          </label>
+          <label class="tg-ai-opt-pill">
+            <input type="checkbox" id="tgAiOptBlocks" checked>
+            <i class="fa-solid fa-cubes"></i>
+            <span><b>Ráp khối kéo thả</b><small>Tự xếp khung Input</small></span>
+          </label>
+          <label class="tg-ai-opt-pill">
+            <input type="checkbox" id="tgAiOptPy" checked>
+            <i class="fa-brands fa-python"></i>
+            <span><b>Nạp gen.py</b><small>Chạy máy chủ biên dịch</small></span>
+          </label>
+          <label class="tg-ai-opt-pill">
+            <input type="checkbox" id="tgAiOptJsCpp">
+            <i class="fa-solid fa-code"></i>
+            <span><b>JS &amp; gen.cpp</b><small>Chế độ Code Gen</small></span>
+          </label>
+        </div>
+        <div id="tgAiStatus" class="tg-ai-status hidden"></div>
+      </div>
+      <div class="tg-modal-foot tg-ai-foot">
+        <button type="button" class="tg-ai-off-btn" id="tgAiOfflineBtn" title="Tự nhận diện nhanh mẫu số/mảng/ma trận/cây/đồ thị ngay trên trình duyệt">
+          <i class="fa-solid fa-bolt"></i><span>Phân tích nhanh (Offline)</span>
+        </button>
+        <button type="button" class="tg-ai-run-btn" id="tgAiRunBtn">
+          <i class="fa-solid fa-wand-magic-sparkles"></i><span>AI đọc &amp; ráp test</span><i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom ZIP Structure Modal -->
+  <div class="tg-modal-bd hidden" id="tgZipModalBd">
+    <div class="tg-modal" role="dialog" aria-modal="true" aria-label="Cấu hình thư mục ZIP">
+      <div class="tg-modal-head">
+        <span><i class="fa-regular fa-file-zipper"></i> Tuỳ chỉnh cấu trúc thư mục .zip</span>
+        <button type="button" class="tg-mini-act sm" id="tgZipModalClose"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="tg-modal-body">
+        <div class="tg-zip-presets">
+          <button type="button" class="tg-mini-act sm" data-zpre="sinhtest">Chuẩn OI</button>
+          <button type="button" class="tg-mini-act sm" data-zpre="themis">Themis Test01</button>
+          <button type="button" class="tg-mini-act sm" data-zpre="sub">Thư mục Subtask</button>
+          <button type="button" class="tg-mini-act sm" data-zpre="flat">OJ phẳng</button>
+        </div>
+        <label class="tg-field">
+          <span>Mẫu đường dẫn file Input (<code>inp_tpl</code>)</span>
+          <input type="text" id="tgZipInpTpl" value="{MABAI}/TEST{i}/{MABAI}.inp">
+        </label>
+        <label class="tg-field">
+          <span>Mẫu đường dẫn file Output (<code>out_tpl</code>)</span>
+          <input type="text" id="tgZipOutTpl" value="{MABAI}/TEST{i}/{MABAI}.out">
+        </label>
+        <label class="tg-field" style="max-width:200px">
+          <span>Đệm số chữ số (<code>pad</code>)</span>
+          <select id="tgZipPad">
+            <option value="3" selected>3 chữ số (001, 002…)</option>
+            <option value="2">2 chữ số (01, 02…)</option>
+            <option value="4">4 chữ số (0001, 0002…)</option>
+            <option value="auto">Tự động theo tổng test</option>
+            <option value="0">Không đệm (1, 2, 10…)</option>
+          </select>
+        </label>
+        <div class="tg-zip-vars">
+          Biến hỗ trợ: <code>{MABAI}</code> (mã hoa) · <code>{mabai}</code> (mã thường) · <code>{i}</code> (thứ tự toàn cục) · <code>{sub}</code> (số subtask) · <code>{j}</code> (thứ tự trong subtask)
+        </div>
+        <div class="tg-zip-pv-box">
+          <div style="font-size:.6rem;font-weight:800;color:var(--muted);margin-bottom:.25rem">XEM TRƯỚC CẤU TRÚC .ZIP</div>
+          <pre id="tgZipPv" class="tg-zip-pv"></pre>
+        </div>
+      </div>
+      <div class="tg-modal-foot">
+        <span style="font-size:.64rem;color:var(--muted)">Áp dụng cho cả sinh trên trình duyệt &amp; máy chủ biên dịch</span>
+        <button type="button" class="tg-mini-act pri" id="tgZipSaveBtn"><i class="fa-solid fa-check"></i> Lưu cấu hình</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/runtime-config.js" onerror="this.remove()"></script>
+  <script src="assets/testgen-browser.js"></script>
+</body>
+</html>

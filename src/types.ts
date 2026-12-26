@@ -98,8 +98,18 @@ export interface SolDoc {
   subs: SolSub[];
 }
 
+export interface ProblemMetaTags {
+  difficulty: string;
+  tags: string[];
+  algo: string;
+  showInColor: boolean;
+  showInPlain: boolean;
+  showInSol: boolean;
+}
+
 export interface ExamProblemState {
   meta: ProblemMeta;
+  metaTags?: ProblemMetaTags;
   body: ProblemBody;
   note: ProblemNote;
   wm: ProblemWatermark;
@@ -228,6 +238,7 @@ export interface RawCompiledProblem {
   category: string;
   tags: string[];
   difficulty: string;
+  algo?: string;
   file: string;
   code: string;
   time: string;

@@ -275,22 +275,50 @@
     btn.id = 'btnOpenSinhtest';
     btn.className = 'chip-btn';
     btn.title = 'Mở Phòng Sinh Test (Python + Linux g++ trên Render)';
-    btn.setAttribute('aria-label', 'Mở Phòng Sinh Test');
+    btn.setAttribute('aria-label', 'Mở PokéLab Sinh Test Studio');
+    btn.title = 'Mở Sinh bộ test kéo thả & Code Gen (/sinhtest-studio)';
     btn.innerHTML =
       '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>' +
       '</svg>' +
       '<span>Sinh test</span>';
     btn.addEventListener('click', () => {
-      const base = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
       const qs = new URLSearchParams();
       const code = (document.getElementById('f-code') || {}).value || '';
       const file = (document.getElementById('f-file') || {}).value || '';
       if (code.trim()) qs.set('code', code.trim());
       if (file.trim()) qs.set('file', file.trim());
+      try {
+        const st = window.__aiStudioBridge && typeof window.__aiStudioBridge.getCurrentState === 'function'
+          ? window.__aiStudioBridge.getCurrentState()
+          : null;
+        const ctx = {
+          code: (st && st.meta && st.meta['f-code']) || code.trim(),
+          title: (st && st.meta && st.meta['f-title']) || ((document.getElementById('f-title') || {}).value || ''),
+          inputSpec: (st && st.body && st.body['f-input-req']) || ((document.getElementById('f-input-req') || {}).value || ''),
+          constraints: (st && st.body && st.body['f-gcons']) || ((document.getElementById('f-gcons') || {}).value || ''),
+          sampleInput: '',
+          sampleOutput: '',
+          subtasks: '',
+        };
+        if (st && Array.isArray(st.io) && st.io.length) {
+          const valid = st.io.filter((t) => (t.input || '').trim() || (t.output || '').trim());
+          if (valid[0]) {
+            ctx.sampleInput = valid[0].input || '';
+            ctx.sampleOutput = valid[0].output || '';
+          }
+        }
+        if (st && Array.isArray(st.sub) && st.sub.length) {
+          ctx.subtasks = st.sub.map((s, i) => {
+            const d = String(s.desc || '').replace(/:+\s*$/, '').trim() || `Subtask ${i + 1}`;
+            const c = String(s.cond || '').trim();
+            return c ? `${d}: ${c}` : d;
+          }).join('\n');
+        }
+        localStorage.setItem('pokelab_testgen_context_v1', JSON.stringify(ctx));
+      } catch {}
       const suffix = qs.toString() ? `?${qs.toString()}` : '';
-      const url = base ? `sinhtest-loading.html${suffix}` : `/sinhtest${suffix}`;
-      window.open(url, '_blank', 'noopener');
+      window.open(`/sinhtest-studio${suffix}`, '_blank', 'noopener');
     });
     anchor.parentElement.insertBefore(btn, anchor);
   }

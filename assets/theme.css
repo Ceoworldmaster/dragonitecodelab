@@ -598,47 +598,125 @@
     border-radius: 10px !important;
   }
   .imp-seg {
-    display: inline-flex !important;
-    width: fit-content !important;
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    width: 100% !important;
     padding: 4px !important;
-    gap: .3rem !important;
+    gap: .32rem !important;
+    border-radius: 14px !important;
     background: var(--ui-surface-2) !important;
-    border-radius: 11px !important;
+    border: 1.5px solid var(--ui-border-strong) !important;
   }
   .imp-seg-btn {
-    flex: 0 0 auto !important;
-    width: 32px !important;
-    height: 32px !important;
-    padding: 0 !important;
-    gap: 0 !important;
+    flex: 1 1 0% !important;
+    width: auto !important;
+    min-width: 0 !important;
+    height: auto !important;
+    min-height: 44px !important;
+    padding: .38rem .58rem !important;
+    display: flex !important;
+    align-items: center !important;
     justify-content: center !important;
+    gap: .48rem !important;
+    border-radius: 10px !important;
+    border: 1px solid transparent !important;
+    background: transparent !important;
     color: var(--ui-muted) !important;
-    border-radius: 8px !important;
-    font-size: .76rem !important;
-    font-weight: 700 !important;
+    cursor: pointer;
+    text-align: left !important;
     white-space: nowrap !important;
-    transition: all .15s ease !important;
+    transition: all .16s ease !important;
   }
-  .imp-seg-btn > i {
-    font-size: .82rem !important;
+  .imp-seg-ico {
+    flex: 0 0 28px;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: rgba(148, 163, 184, .14);
+    font-size: .78rem;
+    transition: all .16s ease;
   }
-  .imp-seg-btn > span {
-    display: none !important;
+  .imp-seg-txt {
+    display: flex !important;
+    flex-direction: column !important;
+    line-height: 1.18 !important;
+    min-width: 0 !important;
   }
-  .imp-seg-btn:hover {
+  .imp-seg-txt b {
+    font-size: .76rem !important;
+    font-weight: 800 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+  .imp-seg-txt small {
+    font-size: .62rem !important;
+    font-weight: 600 !important;
+    opacity: .76 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    margin-top: 1px !important;
+  }
+  .imp-seg-btn:hover:not(.active) {
     color: var(--ui-ink) !important;
-    background: var(--ui-surface-3) !important;
+    background: rgba(255, 255, 255, .08) !important;
+    border-color: var(--ui-border-strong) !important;
   }
   .imp-seg-btn.active {
     width: auto !important;
-    padding: 0 .75rem 0 .6rem !important;
-    gap: .4rem !important;
-    background: var(--ui-accent-soft) !important;
-    color: var(--ui-accent) !important;
-    box-shadow: inset 0 0 0 1px var(--ui-accent-border) !important;
+    padding: .38rem .58rem !important;
+    gap: .48rem !important;
+    background: linear-gradient(135deg, #1E40AF 0%, #2563EB 52%, #0284C7 100%) !important;
+    color: #FFFFFF !important;
+    border-color: rgba(255, 255, 255, .42) !important;
+    box-shadow: 0 8px 18px -8px rgba(37, 99, 235, .72), inset 0 1px 0 rgba(255, 255, 255, .36) !important;
   }
-  .imp-seg-btn.active > span {
-    display: inline !important;
+  .imp-seg-btn.active .imp-seg-ico {
+    background: rgba(255, 255, 255, .22) !important;
+    color: #FFFFFF !important;
+  }
+  .imp-seg-btn.active .imp-seg-txt small {
+    opacity: .9 !important;
+    color: rgba(255, 255, 255, .92) !important;
+  }
+  html[data-theme="dark"] .imp-seg {
+    background: rgba(11, 18, 36, .88) !important;
+    border-color: rgba(56, 189, 248, .22) !important;
+  }
+  html[data-theme="dark"] .imp-seg-btn:not(.active) {
+    color: #94A3B8 !important;
+  }
+  html[data-theme="dark"] .imp-seg-btn:not(.active):hover {
+    background: rgba(56, 189, 248, .1) !important;
+    border-color: rgba(56, 189, 248, .28) !important;
+    color: #E0F2FE !important;
+  }
+  html[data-theme="dark"] .imp-seg-btn.active {
+    background: linear-gradient(135deg, #0284C7 0%, #2563EB 55%, #4F46E5 100%) !important;
+    border-color: rgba(125, 211, 252, .52) !important;
+    box-shadow: 0 8px 20px -8px rgba(56, 189, 248, .55), inset 0 1px 0 rgba(255, 255, 255, .25) !important;
+  }
+  html:not([data-theme="dark"]) .imp-seg {
+    background: linear-gradient(180deg, #E2EFFF 0%, #DBEAFE 100%) !important;
+    border-color: rgba(59, 130, 246, .42) !important;
+    box-shadow: inset 0 1px 2px rgba(29, 78, 216, .08) !important;
+  }
+  html:not([data-theme="dark"]) .imp-seg-btn:not(.active) {
+    color: #1E3A8A !important;
+  }
+  html:not([data-theme="dark"]) .imp-seg-btn:not(.active) .imp-seg-ico {
+    background: rgba(255, 255, 255, .75);
+    color: #2563EB;
+  }
+  html:not([data-theme="dark"]) .imp-seg-btn:not(.active):hover {
+    background: rgba(255, 255, 255, .86) !important;
+    border-color: #60A5FA !important;
+  }
+  @media (max-width: 520px) {
+    .imp-seg-txt small { display: none !important; }
   }
   .sn-btn {
     color: var(--ui-muted) !important;

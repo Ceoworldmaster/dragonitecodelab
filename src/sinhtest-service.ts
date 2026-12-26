@@ -137,26 +137,29 @@ async function ensureWorkerRunning(): Promise<void> {
 }
 
 export function stopSinhtestWorker() {
-  if (pyProc && pyProc.exitCode === null) {
+  const proc = pyProc;
+  pyProc = null;
+  if (!proc || proc.exitCode !== null) return;
+  try {
+    if (process.platform === 'win32' && proc.pid) {
+      spawnSync('taskkill', ['/PID', String(proc.pid), '/T', '/F'], {
+        stdio: 'ignore',
+        timeout: 3000,
+      });
+    } else {
+      proc.kill('SIGTERM');
+    }
+  } catch {
     try {
-      pyProc.kill();
+      proc.kill();
     } catch {
       // ignore
     }
   }
-  pyProc = null;
 }
 
 export function mountSinhtestRoutes(app: Express) {
-  process.on('exit', stopSinhtestWorker);
-  process.on('SIGINT', () => {
-    stopSinhtestWorker();
-    process.exit(0);
-  });
-  process.on('SIGTERM', () => {
-    stopSinhtestWorker();
-    process.exit(0);
-  });
+  process.once('exit', stopSinhtestWorker);
 
   // Trạng thái môi trường python / g++ trên máy chủ (Render Linux / local)
   app.get('/api/sinhtest/status', (_req: Request, res: Response) => {
