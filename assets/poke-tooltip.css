@@ -1,0 +1,145 @@
+/* =====================================================================
+ * Global Pokédex Tooltip — Replaces ugly black OS native tooltips!
+ * Supports Light & Midnight Sapphire Dark Mode, mini spinning Pokéball,
+ * auto-flip placement & crisp arrow pointer.
+ * ===================================================================== */
+@media screen {
+  .pkt-tip {
+    position: fixed;
+    z-index: 99999;
+    max-width: min(290px, 84vw);
+    padding: 6px 11px 7px 9px;
+    border-radius: 12px;
+    border: 1.5px solid rgba(59, 130, 246, .38);
+    border-bottom-width: 3px;
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, .98) 0%, rgba(239, 246, 255, .97) 100%);
+    color: #0F172A;
+    box-shadow:
+      0 14px 30px -10px rgba(15, 42, 102, .32),
+      0 0 0 1px rgba(255, 255, 255, .9) inset;
+    backdrop-filter: blur(12px) saturate(150%);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    pointer-events: none;
+    opacity: 0;
+    transform: translateY(5px) scale(.94);
+    transform-origin: top center;
+    transition: opacity .15s ease, transform .18s cubic-bezier(.34, 1.56, .64, 1);
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.38;
+    letter-spacing: -.005em;
+  }
+  .pkt-tip::before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    right: 10px;
+    top: -1.5px;
+    height: 2.5px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #EF4444, #FACC15, #38BDF8, #6366F1);
+  }
+  .pkt-tip.show {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  .pkt-tip.top {
+    transform-origin: bottom center;
+  }
+
+  /* Mini Pokéball badge */
+  .pkt-ball {
+    flex: 0 0 15px;
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 1.8px solid #0F172A;
+    background: linear-gradient(180deg, #EF4444 0 43%, #0F172A 43% 57%, #FFFFFF 57% 100%);
+    position: relative;
+    box-shadow: 0 2px 6px -2px rgba(239, 68, 68, .55);
+  }
+  .pkt-ball::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 4.5px;
+    height: 4.5px;
+    transform: translate(-50%, -50%);
+    border-radius: 50%;
+    background: #FFFFFF;
+    border: 1.4px solid #0F172A;
+  }
+  .pkt-tip.show .pkt-ball {
+    animation: pktSpin .42s cubic-bezier(.34, 1.56, .64, 1);
+  }
+  @keyframes pktSpin {
+    0% { transform: rotate(-180deg) scale(.7); }
+    100% { transform: rotate(0deg) scale(1); }
+  }
+
+  .pkt-txt {
+    display: inline-block;
+    word-break: break-word;
+  }
+
+  /* Triangular pointer */
+  .pkt-arr {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    transform: rotate(45deg);
+    background: #FFFFFF;
+    border-left: 1.5px solid rgba(59, 130, 246, .36);
+    border-top: 1.5px solid rgba(59, 130, 246, .36);
+    top: -5.5px;
+  }
+  .pkt-tip.top .pkt-arr {
+    top: auto;
+    bottom: -5.5px;
+    background: #EFF6FF;
+    border-left: 0;
+    border-top: 0;
+    border-right: 1.5px solid rgba(59, 130, 246, .36);
+    border-bottom: 1.5px solid rgba(59, 130, 246, .36);
+  }
+
+  /* Midnight Sapphire Dark Mode */
+  html[data-theme="dark"] .pkt-tip {
+    background: linear-gradient(135deg, rgba(16, 27, 56, .97) 0%, rgba(11, 18, 38, .98) 100%);
+    border-color: rgba(56, 189, 248, .52);
+    color: #F8FAFC;
+    box-shadow:
+      0 16px 34px -10px rgba(0, 0, 0, .82),
+      0 0 18px -6px rgba(56, 189, 248, .55),
+      inset 0 1px 0 rgba(255, 255, 255, .1);
+  }
+  html[data-theme="dark"] .pkt-ball {
+    border-color: #E2E8F0;
+  }
+  html[data-theme="dark"] .pkt-ball::after {
+    border-color: #0F172A;
+  }
+  html[data-theme="dark"] .pkt-arr {
+    background: #101B38;
+    border-left-color: rgba(56, 189, 248, .5);
+    border-top-color: rgba(56, 189, 248, .5);
+  }
+  html[data-theme="dark"] .pkt-tip.top .pkt-arr {
+    background: #0B1226;
+    border-right-color: rgba(56, 189, 248, .5);
+    border-bottom-color: rgba(56, 189, 248, .5);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pkt-tip, .pkt-tip.show .pkt-ball { transition: none !important; animation: none !important; }
+  }
+}
+
+@media print {
+  .pkt-tip { display: none !important; }
+}

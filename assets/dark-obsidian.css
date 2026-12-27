@@ -1,6 +1,9 @@
 /* =====================================================================
- * Obsidian Pokédex OLED Dark Mode Upgrade
+ * PokéLab Midnight Sapphire × Aurora Dark Mode (v5 Parity with Light!)
  * Strictly @media screen + html[data-theme="dark"]
+ * Matches Light Mode v5 polish: Baloo 2 display headings, compact
+ * sculpted Meta/Nội dung cards, radiant jewel primary buttons,
+ * rich sapphire aurora depth, crisp 3D tactile bottom lips.
  * NEVER touches Light Mode, #printSheet / #plainPreview paper ink,
  * or @media print!
  * ===================================================================== */
@@ -8,54 +11,76 @@
 @media screen {
   html[data-theme="dark"] {
     color-scheme: dark;
-    --obs-base: #050814;
-    --obs-panel: rgba(11, 17, 34, 0.88);
-    --obs-panel-solid: #0B1122;
-    --obs-card: #10182F;
-    --obs-card-hi: #141F3D;
-    --obs-input: #0D152B;
-    --obs-line: rgba(148, 163, 184, 0.16);
-    --obs-line-hi: rgba(56, 189, 248, 0.34);
-    --obs-spec: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    --obs-base: #070E24;
+    --obs-panel: rgba(13, 22, 46, 0.9);
+    --obs-panel-solid: #0D162E;
+    --obs-card: #121E3E;
+    --obs-card-hi: #18274F;
+    --obs-input: #0B142C;
+    --obs-line: rgba(96, 165, 250, 0.22);
+    --obs-line-hi: rgba(56, 189, 248, 0.45);
+    --obs-spec: inset 0 1px 0 rgba(255, 255, 255, 0.1);
     --obs-ink: #F8FAFC;
-    --obs-body: #CBD5E1;
-    --obs-muted: #8FA3C2;
+    --obs-body: #DBEAFE;
+    --obs-muted: #93A8C8;
     --obs-cyan: #38BDF8;
     --obs-indigo: #818CF8;
     --obs-emerald: #34D399;
-    --obs-gold: #FBBF24;
-    --obs-coral: #F87171;
+    --obs-gold: #FACC15;
+    --obs-coral: #FB7185;
   }
 
-  /* ---------- 1. Deep Aurora Canvas Backdrop ---------- */
+  /* ---------- 1. Luminous Midnight Royal-Sapphire Aurora Canvas ---------- */
   html[data-theme="dark"] body,
   html[data-theme="dark"] body.tech-grid {
     background-color: var(--obs-base) !important;
     background-image:
-      radial-gradient(ellipse 72% 48% at 10% -6%, rgba(99, 102, 241, 0.22), transparent 62%),
-      radial-gradient(ellipse 68% 44% at 92% 0%, rgba(14, 165, 233, 0.2), transparent 60%),
-      radial-gradient(ellipse 52% 38% at 48% 106%, rgba(239, 68, 68, 0.12), transparent 65%),
-      radial-gradient(rgba(148, 163, 184, 0.12) 1px, transparent 1px) !important;
-    background-size: 100% 100%, 100% 100%, 100% 100%, 26px 26px !important;
+      radial-gradient(ellipse 68% 46% at 8% -4%, rgba(14, 165, 233, 0.34), transparent 62%),
+      radial-gradient(ellipse 62% 44% at 94% 2%, rgba(124, 58, 237, 0.34), transparent 60%),
+      radial-gradient(ellipse 58% 40% at 50% 106%, rgba(37, 99, 235, 0.28), transparent 65%),
+      radial-gradient(circle at 74% 68%, rgba(250, 204, 21, 0.08), transparent 40%),
+      radial-gradient(rgba(96, 165, 250, 0.15) 1px, transparent 1px),
+      linear-gradient(155deg, #091433 0%, #070E24 52%, #0B102C 100%) !important;
+    background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 24px 24px, 100% 100% !important;
     color: var(--obs-body) !important;
+    -webkit-font-smoothing: antialiased;
   }
 
-  /* ---------- 2. Glass Topbar ---------- */
+  /* Hide legacy wireframe brackets matching Light Mode v5 cleanliness */
+  html[data-theme="dark"] #navSidebar::before,
+  html[data-theme="dark"] #formPanel::before,
+  html[data-theme="dark"] #formPanel::after {
+    display: none !important;
+    content: none !important;
+  }
+
+  /* ---------- 2. Frosted Glass Sapphire Topbar ---------- */
   html[data-theme="dark"] header.poke-topbar {
-    background: rgba(7, 11, 24, 0.86) !important;
-    backdrop-filter: blur(20px) saturate(150%) !important;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.14) !important;
+    background: rgba(9, 16, 38, 0.84) !important;
+    backdrop-filter: blur(22px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(165%) !important;
+    border-bottom: 1px solid rgba(96, 165, 250, 0.24) !important;
     box-shadow: 0 10px 30px -16px rgba(0, 0, 0, 0.88), var(--obs-spec) !important;
+    z-index: 40 !important;
   }
   html[data-theme="dark"] header.poke-topbar::after {
-    height: 2px !important;
-    background: linear-gradient(90deg, #F87171 0%, #FBBF24 26%, #34D399 52%, #38BDF8 76%, #818CF8 100%) !important;
-    opacity: 0.92 !important;
-    box-shadow: 0 0 14px rgba(56, 189, 248, 0.42) !important;
+    height: 2.5px !important;
+    background: linear-gradient(90deg, #2563EB 0%, #38BDF8 24%, #818CF8 50%, #FACC15 76%, #F43F5E 100%) !important;
+    opacity: 0.95 !important;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.45) !important;
   }
   html[data-theme="dark"] .poke-title {
     color: #F8FAFC !important;
-    text-shadow: 0 0 22px rgba(56, 189, 248, 0.28) !important;
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
+    font-weight: 800 !important;
+    font-size: 1.22rem !important;
+    line-height: 1.08 !important;
+    letter-spacing: -0.01em !important;
+    text-shadow: 0 0 24px rgba(56, 189, 248, 0.35) !important;
+  }
+  html[data-theme="dark"] #topbar-logo.poke-logo-ball {
+    border: 2.5px solid #E2E8F0 !important;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.45) !important;
   }
   html[data-theme="dark"] header.poke-topbar p,
   html[data-theme="dark"] header.poke-topbar .text-stone-500,
@@ -63,135 +88,312 @@
     color: var(--obs-muted) !important;
   }
 
-  /* Topbar Buttons */
+  /* Topbar pills */
   html[data-theme="dark"] header.poke-topbar .chip-btn,
+  html[data-theme="dark"] header.poke-topbar .icon-btn,
   html[data-theme="dark"] header.poke-topbar .pt-top-btn,
+  html[data-theme="dark"] header.poke-topbar button.hdr-dropdown-toggle,
   html[data-theme="dark"] #btnThemeToggle {
-    background: rgba(20, 31, 61, 0.78) !important;
-    border: 1px solid rgba(148, 163, 184, 0.22) !important;
+    height: 33px !important;
+    border-radius: 999px !important;
+    background: rgba(20, 33, 66, 0.85) !important;
+    border: 1px solid rgba(96, 165, 250, 0.28) !important;
     color: #E2E8F0 !important;
+    font-weight: 700 !important;
     box-shadow: var(--obs-spec) !important;
+    transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease, background .14s ease !important;
   }
   html[data-theme="dark"] header.poke-topbar .chip-btn:hover,
+  html[data-theme="dark"] header.poke-topbar .icon-btn:hover,
   html[data-theme="dark"] header.poke-topbar .pt-top-btn:hover,
   html[data-theme="dark"] #btnThemeToggle:hover {
-    background: rgba(30, 46, 86, 0.95) !important;
-    border-color: rgba(56, 189, 248, 0.5) !important;
+    background: rgba(30, 50, 96, 0.96) !important;
+    border-color: var(--obs-cyan) !important;
     color: #FFFFFF !important;
-    box-shadow: 0 0 16px -6px rgba(56, 189, 248, 0.55) !important;
-  }
-  html[data-theme="dark"] #btnOpenSinhtest {
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.22), rgba(234, 88, 12, 0.2)) !important;
-    border-color: rgba(251, 191, 36, 0.45) !important;
-    color: #FDE68A !important;
-  }
-  html[data-theme="dark"] #btnOpenSinhtest:hover {
-    background: linear-gradient(135deg, rgba(245, 158, 11, 0.34), rgba(234, 88, 12, 0.32)) !important;
-    color: #FFFFFF !important;
+    transform: translateY(-1px) !important;
+    box-shadow: 0 0 18px -6px rgba(56, 189, 248, 0.65) !important;
   }
 
-  /* ---------- 3. Obsidian Sidebar & Editor Panels ---------- */
+  /* Matched Jewel Gym Badges: Pikachu-Gold "Sinh test" + Crimson "Stress" */
+  html[data-theme="dark"] #btnOpenSinhtest {
+    height: 35px !important;
+    padding: 0 16px !important;
+    border-radius: 12px !important;
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
+    font-size: 0.92rem !important;
+    font-weight: 800 !important;
+    background: linear-gradient(180deg, #FDE047 0%, #FACC15 58%, #F59E0B 100%) !important;
+    border: 1.5px solid #B45309 !important;
+    border-bottom-width: 3px !important;
+    color: #451A03 !important;
+    box-shadow: 0 8px 20px -8px rgba(250, 204, 21, 0.62), inset 0 1.5px 0 rgba(255, 255, 255, 0.72) !important;
+  }
+  html[data-theme="dark"] #btnOpenSinhtest i,
+  html[data-theme="dark"] #btnOpenSinhtest svg { color: #78350F !important; }
+  html[data-theme="dark"] #btnOpenSinhtest:hover {
+    filter: brightness(1.06) !important;
+    transform: translateY(-1px) scale(1.02) !important;
+  }
+  html[data-theme="dark"] #btnOpenStress {
+    height: 35px !important;
+    padding: 0 14px !important;
+    border-radius: 12px !important;
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
+    font-size: 0.92rem !important;
+    font-weight: 800 !important;
+    background: linear-gradient(180deg, #FB7185 0%, #E11D48 65%, #BE123C 100%) !important;
+    border: 1.5px solid #881337 !important;
+    border-bottom-width: 3px !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 8px 20px -8px rgba(225, 29, 72, 0.65), inset 0 1.5px 0 rgba(255, 255, 255, 0.36) !important;
+  }
+  html[data-theme="dark"] #btnOpenStress:hover {
+    filter: brightness(1.06) !important;
+    transform: translateY(-1px) scale(1.02) !important;
+  }
+
+  /* ---------- 3. Sculpted Glass Sapphire Panels ---------- */
   html[data-theme="dark"] #navSidebar,
   html[data-theme="dark"] #formPanel {
     background: var(--obs-panel) !important;
-    backdrop-filter: blur(18px) saturate(140%) !important;
-    border: 1px solid var(--obs-line) !important;
-    border-radius: 16px !important;
+    backdrop-filter: blur(22px) saturate(155%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(155%) !important;
+    border: 1.5px solid var(--obs-line) !important;
+    border-bottom-width: 3px !important;
+    border-radius: 22px !important;
     box-shadow:
-      0 24px 54px -20px rgba(0, 0, 0, 0.88),
+      0 26px 56px -20px rgba(0, 0, 0, 0.85),
+      0 0 0 1px rgba(56, 189, 248, 0.08) inset,
       var(--obs-spec) !important;
   }
-  html[data-theme="dark"] #navSidebar::before,
-  html[data-theme="dark"] #formPanel::before {
-    border-radius: 16px !important;
-    opacity: 0.42 !important;
-  }
 
-  /* Soften Sidebar Problem & Folder Cards */
-  html[data-theme="dark"] #navSidebar .folder-row,
+  /* Left Sidebar polish */
+  html[data-theme="dark"] #navSidebar .nav-head {
+    padding-bottom: 0.5rem;
+    border-bottom: 1.5px solid rgba(96, 165, 250, 0.16);
+    margin-bottom: 0.45rem;
+  }
+  html[data-theme="dark"] #navSidebar .nav-title b {
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
+    font-size: 1.05rem !important;
+    font-weight: 800 !important;
+    color: #F8FAFC !important;
+  }
+  html[data-theme="dark"] #navSidebar .nav-title small { color: var(--obs-muted) !important; }
+  html[data-theme="dark"] #navSidebar .nav-ico-btn {
+    border-radius: 9px !important;
+    background: rgba(24, 39, 79, 0.85) !important;
+    border: 1px solid rgba(96, 165, 250, 0.24) !important;
+    color: #CBD5E1 !important;
+  }
+  html[data-theme="dark"] #navSidebar .nav-ico-btn:hover {
+    background: rgba(37, 99, 235, 0.35) !important;
+    border-color: var(--obs-cyan) !important;
+    color: #FFFFFF !important;
+  }
+  html[data-theme="dark"] #navSidebar .nav-new {
+    height: 42px !important;
+    border-radius: 13px !important;
+    background: linear-gradient(180deg, #3B82F6 0%, #2563EB 65%, #1D4ED8 100%) !important;
+    border: 1.5px solid #1E40AF !important;
+    border-bottom-width: 3.5px !important;
+    color: #FFFFFF !important;
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
+    font-size: 0.96rem !important;
+    font-weight: 800 !important;
+    box-shadow: 0 10px 24px -10px rgba(37, 99, 235, 0.72), inset 0 1.5px 0 rgba(255, 255, 255, 0.36) !important;
+  }
+  html[data-theme="dark"] #navSidebar .nav-new:hover {
+    transform: translateY(-1px) !important;
+    filter: brightness(1.06) !important;
+  }
+  html[data-theme="dark"] #navSidebar .folder-chip,
+  html[data-theme="dark"] #navSidebar .folder-row {
+    border-radius: 11px !important;
+    background: rgba(18, 30, 62, 0.82) !important;
+    border: 1px solid rgba(96, 165, 250, 0.16) !important;
+    color: #E2E8F0 !important;
+  }
+  html[data-theme="dark"] #navSidebar .folder-chip.active {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.32), rgba(14, 165, 233, 0.2)) !important;
+    border-color: rgba(56, 189, 248, 0.45) !important;
+  }
+  html[data-theme="dark"] #navSidebar .folder-chip.active .folder-chip-icon,
+  html[data-theme="dark"] #navSidebar .folder-chip.active .folder-chip-count {
+    background: linear-gradient(135deg, #2563EB, #0EA5E9) !important;
+    color: #FFFFFF !important;
+  }
+  html[data-theme="dark"] #navSidebar .nav-children { border-left: 1.5px solid rgba(96, 165, 250, 0.25) !important; }
   html[data-theme="dark"] #navSidebar .poke-chip {
+    border-radius: 12px !important;
     background: var(--obs-card) !important;
-    border: 1px solid rgba(148, 163, 184, 0.14) !important;
+    border: 1px solid rgba(96, 165, 250, 0.18) !important;
     color: #E2E8F0 !important;
     box-shadow: var(--obs-spec) !important;
   }
-  html[data-theme="dark"] #navSidebar .poke-chip:hover,
-  html[data-theme="dark"] #navSidebar .folder-row:hover {
+  html[data-theme="dark"] #navSidebar .poke-chip::before { border-top-color: rgba(96, 165, 250, 0.28) !important; }
+  html[data-theme="dark"] #navSidebar .poke-chip:hover {
     background: var(--obs-card-hi) !important;
-    border-color: rgba(56, 189, 248, 0.38) !important;
+    border-color: var(--obs-cyan) !important;
+    transform: translateX(2px) !important;
   }
   html[data-theme="dark"] #navSidebar .poke-chip.active {
-    background: linear-gradient(90deg, rgba(56, 189, 248, 0.14), rgba(16, 24, 47, 0.96) 72%) !important;
-    border-color: rgba(56, 189, 248, 0.42) !important;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.24) 0%, rgba(18, 30, 62, 0.96) 70%) !important;
+    border: 1.5px solid #F59E0B !important;
+    box-shadow: 0 8px 20px -10px rgba(245, 158, 11, 0.5), 0 0 0 2px rgba(251, 191, 36, 0.16) !important;
   }
-  html[data-theme="dark"] #navSidebar .poke-chip-sub {
+  html[data-theme="dark"] #navSidebar .poke-chip.active .poke-chip-name { color: #FDE68A !important; font-weight: 800 !important; }
+  html[data-theme="dark"] #navSidebar .poke-chip-avatar {
+    border-radius: 9px !important;
+    background: rgba(11, 20, 44, 0.9) !important;
+    border: 1px solid rgba(96, 165, 250, 0.22) !important;
+  }
+  html[data-theme="dark"] #navSidebar .poke-chip.active .poke-chip-avatar {
+    background: linear-gradient(135deg, rgba(253, 224, 71, 0.28), rgba(245, 158, 11, 0.22)) !important;
+    border-color: rgba(251, 191, 36, 0.55) !important;
+  }
+  html[data-theme="dark"] #navSidebar .poke-tool-btn,
+  html[data-theme="dark"] #navSidebar .folder-add-btn {
+    border-radius: 11px !important;
+    background: rgba(18, 30, 62, 0.72) !important;
+    border: 1.5px dashed rgba(96, 165, 250, 0.3) !important;
     color: #CBD5E1 !important;
   }
-  html[data-theme="dark"] #navSidebar .poke-tool-btn {
-    background: rgba(16, 24, 47, 0.9) !important;
-    border: 1px solid rgba(148, 163, 184, 0.2) !important;
-    color: #CBD5E1 !important;
-  }
-  html[data-theme="dark"] #navSidebar .poke-tool-btn:hover {
-    background: rgba(56, 189, 248, 0.16) !important;
-    border-color: rgba(56, 189, 248, 0.45) !important;
+  html[data-theme="dark"] #navSidebar .poke-tool-btn:hover,
+  html[data-theme="dark"] #navSidebar .folder-add-btn:hover {
+    border-style: solid !important;
+    background: rgba(37, 99, 235, 0.25) !important;
+    border-color: var(--obs-cyan) !important;
     color: #FFFFFF !important;
   }
-  html[data-theme="dark"] #navSidebar #navFilter {
-    background: var(--obs-input) !important;
-    border: 1px solid rgba(148, 163, 184, 0.2) !important;
-    color: #F1F5F9 !important;
-  }
-  html[data-theme="dark"] #navSidebar #navFilter::placeholder {
-    color: #64748B !important;
-  }
 
-  /* ---------- 4. Editor Tabs, Sub-nav & Section Cards ---------- */
+  /* ---------- 4. Radiant Tab Bar, Hero Banner & Compact Sculpted Cards ---------- */
   html[data-theme="dark"] #formPanel .poke-tabbar {
-    background: rgba(6, 10, 22, 0.85) !important;
-    border: 1px solid rgba(148, 163, 184, 0.14) !important;
-    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+    background: linear-gradient(180deg, rgba(16, 28, 58, 0.95), rgba(11, 19, 42, 0.95)) !important;
+    border-bottom: 1.5px solid rgba(96, 165, 250, 0.2) !important;
+    border-radius: 22px 22px 0 0 !important;
+    padding: 0.54rem 0.62rem !important;
+    gap: 0.3rem !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
   }
   html[data-theme="dark"] #formPanel .poke-tab {
-    color: var(--obs-muted) !important;
+    border-radius: 11px !important;
+    padding: 0.46rem 0.68rem !important;
+    border: 1.5px solid transparent !important;
+    color: #A5B8D6 !important;
   }
-  html[data-theme="dark"] #formPanel .poke-tab:hover {
-    background: rgba(30, 41, 72, 0.65) !important;
-    color: #F8FAFC !important;
+  html[data-theme="dark"] #formPanel .poke-tab:not(.active):hover {
+    background: rgba(30, 48, 92, 0.72) !important;
+    border-color: rgba(96, 165, 250, 0.28) !important;
+    color: #FFFFFF !important;
   }
   html[data-theme="dark"] #formPanel .poke-tab.active {
-    background: linear-gradient(180deg, #1A2850, #121C38) !important;
+    background: linear-gradient(180deg, #3B82F6 0%, #2563EB 68%, #1D4ED8 100%) !important;
+    border-color: #1E40AF !important;
+    border-bottom-width: 3px !important;
     color: #FFFFFF !important;
-    box-shadow:
-      0 6px 16px -6px rgba(0, 0, 0, 0.7),
-      inset 0 1px 0 rgba(255, 255, 255, 0.1),
-      inset 0 -2px 0 var(--tab-color, #38BDF8) !important;
+    box-shadow: 0 7px 18px -6px rgba(37, 99, 235, 0.72), inset 0 1.5px 0 rgba(255, 255, 255, 0.34) !important;
   }
-  html[data-theme="dark"] #snHost .sn-wrap {
-    background: rgba(6, 10, 22, 0.72) !important;
-    border-color: rgba(148, 163, 184, 0.16) !important;
+  html[data-theme="dark"] #formPanel .poke-tab.active::before { display: none !important; }
+  html[data-theme="dark"] #formPanel .poke-tab.active .poke-tab-icon,
+  html[data-theme="dark"] #formPanel .poke-tab.active .poke-tab-label {
+    color: #FFFFFF !important;
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
+    font-size: 0.9rem !important;
+    font-weight: 800 !important;
   }
-  html[data-theme="dark"] #snHost .sn-btn {
-    color: var(--obs-muted) !important;
+  html[data-theme="dark"] #formPanel .poke-tab-smart:not(.active) {
+    background: linear-gradient(135deg, rgba(124, 58, 237, 0.28), rgba(79, 70, 229, 0.22)) !important;
+    border: 1.5px solid rgba(167, 139, 250, 0.42) !important;
   }
-  html[data-theme="dark"] #snHost .sn-btn.on {
-    background: #172344 !important;
+  html[data-theme="dark"] #formPanel .poke-tab-smart:not(.active) .poke-tab-icon { color: #DDD6FE !important; }
+
+  /* Hide duplicate .panel-heading in rich banner tabs (matching Light Mode v5) */
+  html[data-theme="dark"] #formPanel [data-panel="meta"] > .panel-heading,
+  html[data-theme="dark"] #formPanel [data-panel="body"] > .panel-heading,
+  html[data-theme="dark"] #formPanel [data-panel="io"] > .panel-heading,
+  html[data-theme="dark"] #formPanel [data-panel="sub"] > .panel-heading,
+  html[data-theme="dark"] #formPanel [data-panel="solx"] > .panel-heading {
+    display: none !important;
+  }
+
+  /* Vibrant Midnight Aurora Hero Banner inside tabs */
+  html[data-theme="dark"] #formPanel .pk-tab-banner {
+    border-radius: 15px !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.32) !important;
+    border-left: 5px solid var(--bc, #38BDF8) !important;
+    border-bottom-width: 3px !important;
+    background:
+      radial-gradient(circle at 92% 15%, rgba(250, 204, 21, 0.14), transparent 38%),
+      linear-gradient(135deg, rgba(37, 99, 235, 0.26) 0%, rgba(18, 30, 62, 0.94) 55%, rgba(124, 58, 237, 0.22) 100%) !important;
+    box-shadow: 0 10px 22px -14px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+    padding: 0.62rem 0.85rem !important;
+    margin-bottom: 0.15rem !important;
+  }
+  html[data-theme="dark"] #formPanel .pk-tab-banner-ico {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 11px !important;
+    background: linear-gradient(135deg, #2563EB, #0EA5E9) !important;
+    color: #FFFFFF !important;
+    box-shadow: 0 6px 14px -6px rgba(14, 165, 233, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  }
+  html[data-theme="dark"] #formPanel .pk-tab-banner-t {
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
+    font-size: 1.04rem !important;
+    font-weight: 800 !important;
     color: #F8FAFC !important;
+    line-height: 1.12 !important;
+  }
+  html[data-theme="dark"] #formPanel .pk-tab-banner-s { color: #93A8C8 !important; font-size: 0.72rem !important; }
+  html[data-theme="dark"] #formPanel .pk-tab-stat {
+    background: rgba(14, 165, 233, 0.16) !important;
+    color: #7DD3FC !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.42) !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 0.66rem !important;
+    font-weight: 800 !important;
+  }
+
+  /* Compact Sculpted Editor Cards (matching Light Mode v5 spacing!) */
+  html[data-theme="dark"] #formPanel [data-panel="meta"] {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 0.56rem !important;
+  }
+  html[data-theme="dark"] #formPanel [data-panel="meta"] > * { margin-top: 0 !important; }
+  html[data-theme="dark"] #formPanel [data-panel="meta"] > div:not(.pk-tab-banner),
+  html[data-theme="dark"] #formPanel [data-panel="body"] > div:not(.pk-tab-banner):not(.pk-body-nav),
+  html[data-theme="dark"] #formPanel [data-panel="io"] .io-card,
+  html[data-theme="dark"] #formPanel [data-panel="sub"] .sub-card,
+  html[data-theme="dark"] #formPanel [data-panel="solx"] .v2-card {
+    border: 1.5px solid rgba(96, 165, 250, 0.2) !important;
+    border-bottom-width: 2.5px !important;
+    border-radius: 13px !important;
+    background: linear-gradient(180deg, rgba(20, 33, 66, 0.88), rgba(14, 24, 50, 0.92)) !important;
+    padding: 0.56rem 0.76rem !important;
     box-shadow: var(--obs-spec) !important;
   }
-
-  /* Fix panel headings & labels */
-  html[data-theme="dark"] #formPanel .panel-heading {
-    background: var(--obs-card) !important;
-    border-color: rgba(148, 163, 184, 0.16) !important;
-    color: #F8FAFC !important;
+  html[data-theme="dark"] #formPanel [data-panel="meta"] > div:not(.pk-tab-banner):hover,
+  html[data-theme="dark"] #formPanel [data-panel="body"] > div:not(.pk-tab-banner):not(.pk-body-nav):hover {
+    border-color: rgba(56, 189, 248, 0.42) !important;
   }
-  html[data-theme="dark"] #formPanel .field-label,
-  html[data-theme="dark"] #formPanel label {
-    color: #CBD5E1 !important;
+  html[data-theme="dark"] #formPanel [data-panel="meta"] > div:not(.pk-tab-banner):focus-within,
+  html[data-theme="dark"] #formPanel [data-panel="body"] > div:not(.pk-tab-banner):not(.pk-body-nav):focus-within,
+  html[data-theme="dark"] #formPanel [data-panel="io"] .io-card:focus-within,
+  html[data-theme="dark"] #formPanel [data-panel="sub"] .sub-card:focus-within {
+    border-color: var(--obs-cyan) !important;
+    box-shadow: 0 8px 22px -12px rgba(14, 165, 233, 0.55), inset 3.5px 0 0 #38BDF8 !important;
+  }
+  html[data-theme="dark"] #formPanel [data-panel="meta"] .field-input {
+    height: 36px !important;
+    margin-top: 0.32rem !important;
+    padding: 0.35rem 0.68rem !important;
+    font-size: 0.84rem !important;
+    font-weight: 600 !important;
   }
 
-  /* ---------- 5. Inputs, Textareas, Selects & Placeholder Contrast ---------- */
+  /* ---------- 5. Inputs, Textareas, Selects ---------- */
   html[data-theme="dark"] #formPanel .field-input,
   html[data-theme="dark"] #formPanel input[type="text"],
   html[data-theme="dark"] #formPanel input[type="url"],
@@ -199,9 +401,10 @@
   html[data-theme="dark"] #formPanel textarea:not(.ais-textarea),
   html[data-theme="dark"] #formPanel select {
     background: var(--obs-input) !important;
-    border: 1px solid rgba(148, 163, 184, 0.2) !important;
+    border: 1.5px solid rgba(96, 165, 250, 0.24) !important;
+    border-radius: 10px !important;
     color: #F1F5F9 !important;
-    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.32) !important;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35) !important;
   }
   html[data-theme="dark"] #formPanel .field-input::placeholder,
   html[data-theme="dark"] #formPanel input::placeholder,
@@ -212,131 +415,184 @@
   html[data-theme="dark"] #formPanel input:focus,
   html[data-theme="dark"] #formPanel textarea:not(.ais-textarea):focus,
   html[data-theme="dark"] #formPanel select:focus {
-    background: #101A36 !important;
+    background: #0F1A38 !important;
     border-color: var(--obs-cyan) !important;
-    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18), 0 0 16px -4px rgba(56, 189, 248, 0.35) !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.2), 0 0 16px -4px rgba(56, 189, 248, 0.42) !important;
     outline: none !important;
   }
+  html[data-theme="dark"] #formPanel .field-label,
+  html[data-theme="dark"] #formPanel label { color: #CBD5E1 !important; font-weight: 700 !important; }
+  html[data-theme="dark"] #formPanel .panel-heading {
+    background: var(--obs-card) !important;
+    border-color: var(--obs-line) !important;
+    color: #F8FAFC !important;
+  }
 
-  /* ---------- 6. Neutralize ALL Leaked Light Tailwind Classes Inside Editor ---------- */
+  /* Neutralize leaked Light Tailwind classes inside Editor */
   html[data-theme="dark"] #formPanel .bg-white,
   html[data-theme="dark"] #formPanel .bg-stone-50,
   html[data-theme="dark"] #formPanel .bg-slate-50,
-  html[data-theme="dark"] #formPanel .bg-amber-50 {
-    background-color: var(--obs-card) !important;
-  }
+  html[data-theme="dark"] #formPanel .bg-amber-50 { background-color: var(--obs-card) !important; }
   html[data-theme="dark"] #formPanel .bg-stone-100,
-  html[data-theme="dark"] #formPanel .bg-slate-100 {
-    background-color: var(--obs-card-hi) !important;
-  }
+  html[data-theme="dark"] #formPanel .bg-slate-100 { background-color: var(--obs-card-hi) !important; }
   html[data-theme="dark"] #formPanel .border-stone-200,
   html[data-theme="dark"] #formPanel .border-stone-300,
   html[data-theme="dark"] #formPanel .border-slate-200,
-  html[data-theme="dark"] #formPanel .border-slate-300 {
-    border-color: rgba(148, 163, 184, 0.22) !important;
-  }
+  html[data-theme="dark"] #formPanel .border-slate-300 { border-color: var(--obs-line) !important; }
   html[data-theme="dark"] #formPanel .text-stone-500,
   html[data-theme="dark"] #formPanel .text-stone-600,
   html[data-theme="dark"] #formPanel .text-slate-500,
-  html[data-theme="dark"] #formPanel .text-slate-600 {
-    color: var(--obs-muted) !important;
-  }
+  html[data-theme="dark"] #formPanel .text-slate-600 { color: var(--obs-muted) !important; }
   html[data-theme="dark"] #formPanel .text-stone-700,
   html[data-theme="dark"] #formPanel .text-stone-800,
   html[data-theme="dark"] #formPanel .text-slate-700,
-  html[data-theme="dark"] #formPanel .text-slate-800 {
-    color: #E2E8F0 !important;
-  }
+  html[data-theme="dark"] #formPanel .text-slate-800 { color: #E2E8F0 !important; }
+
   html[data-theme="dark"] #formPanel [id$="-drop"] {
-    background: rgba(13, 21, 43, 0.72) !important;
-    border-color: rgba(56, 189, 248, 0.28) !important;
+    background: rgba(14, 24, 52, 0.78) !important;
+    border-color: rgba(56, 189, 248, 0.36) !important;
     color: #CBD5E1 !important;
   }
   html[data-theme="dark"] #formPanel [id$="-drop"]:hover {
-    background: rgba(56, 189, 248, 0.1) !important;
+    background: rgba(56, 189, 248, 0.14) !important;
     border-color: var(--obs-cyan) !important;
   }
   html[data-theme="dark"] #formPanel .chip-btn {
-    background: #141F3D !important;
-    border: 1px solid rgba(148, 163, 184, 0.24) !important;
+    border-radius: 9px !important;
+    background: #162448 !important;
+    border: 1px solid rgba(96, 165, 250, 0.28) !important;
     color: #E2E8F0 !important;
+    font-weight: 700 !important;
   }
   html[data-theme="dark"] #formPanel .chip-btn:hover {
-    background: #1D2D56 !important;
+    background: #1F3466 !important;
     border-color: var(--obs-cyan) !important;
     color: #FFFFFF !important;
   }
+  html[data-theme="dark"] .imp-seg {
+    background: rgba(11, 19, 42, 0.9) !important;
+    border: 1px solid rgba(96, 165, 250, 0.22) !important;
+  }
+  html[data-theme="dark"] .imp-seg-btn:not(.active) { color: #93A8C8 !important; }
+  html[data-theme="dark"] .imp-seg-btn:not(.active):hover {
+    background: rgba(30, 48, 92, 0.6) !important;
+    color: #F8FAFC !important;
+  }
 
-  /* ---------- 7. Cards Inside Settings, Tags, Exam Footer & Storage Guard ---------- */
+  /* ---------- 6. Settings Hub, Font Manager, Tags & Footer Cards ---------- */
   html[data-theme="dark"] .pk-card,
   html[data-theme="dark"] .ptg-card,
   html[data-theme="dark"] #efSettingsCard,
-  html[data-theme="dark"] #sgCard {
+  html[data-theme="dark"] #sgCard,
+  html[data-theme="dark"] #fontCard,
+  html[data-theme="dark"] .fm-card {
     background: var(--obs-card) !important;
-    border-color: rgba(148, 163, 184, 0.18) !important;
+    border-color: var(--obs-line) !important;
     box-shadow: 0 12px 30px -16px rgba(0, 0, 0, 0.8), var(--obs-spec) !important;
     color: #E2E8F0 !important;
   }
+  html[data-theme="dark"] #fontCard .fm-prev,
+  html[data-theme="dark"] .fm-prev {
+    background: var(--obs-input) !important;
+    border: 1.5px solid rgba(96, 165, 250, 0.24) !important;
+    border-radius: 10px !important;
+    color: #F1F5F9 !important;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35) !important;
+  }
+  html[data-theme="dark"] #fontCard .fm-hint,
+  html[data-theme="dark"] .fm-hint {
+    color: var(--obs-muted) !important;
+  }
+  html[data-theme="dark"] #fontCard .fm-list li,
+  html[data-theme="dark"] .fm-list li {
+    background: rgba(20, 33, 66, 0.85) !important;
+    border-color: var(--obs-line) !important;
+    color: #E2E8F0 !important;
+  }
+  html[data-theme="dark"] #fontCard .fm-msg,
+  html[data-theme="dark"] .fm-msg {
+    color: #7DD3FC !important;
+  }
   html[data-theme="dark"] .pk-hub-hero {
+    border-radius: 15px !important;
+    clip-path: none !important;
     background:
-      linear-gradient(135deg, rgba(248, 113, 113, 0.12), rgba(56, 189, 248, 0.12), rgba(129, 140, 248, 0.1)),
-      linear-gradient(rgba(56, 189, 248, 0.05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(56, 189, 248, 0.05) 1px, transparent 1px),
-      #0E1630 !important;
-    border-color: rgba(56, 189, 248, 0.24) !important;
+      radial-gradient(circle at 90% 18%, rgba(250, 204, 21, 0.14), transparent 36%),
+      linear-gradient(135deg, rgba(37, 99, 235, 0.28), rgba(124, 58, 237, 0.24), rgba(14, 165, 233, 0.2)) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.34) !important;
   }
-  html[data-theme="dark"] .pk-cat {
-    background: var(--obs-card) !important;
-    border-color: rgba(148, 163, 184, 0.16) !important;
-  }
-  html[data-theme="dark"] .pk-cat.on {
-    background: #162346 !important;
-  }
+  html[data-theme="dark"] .pk-cat { background: var(--obs-card) !important; border-color: var(--obs-line) !important; }
+  html[data-theme="dark"] .pk-cat.on { background: #18274F !important; border-color: var(--obs-cyan) !important; }
   html[data-theme="dark"] .ef-mini-btn,
   html[data-theme="dark"] .ef-date-native {
-    background: #141F3D !important;
-    border-color: rgba(148, 163, 184, 0.26) !important;
+    background: #162448 !important;
+    border-color: rgba(96, 165, 250, 0.28) !important;
     color: #E2E8F0 !important;
   }
   html[data-theme="dark"] .ef-mini-btn.on,
   html[data-theme="dark"] .ef-mini-btn:hover {
-    background: rgba(56, 189, 248, 0.16) !important;
+    background: rgba(56, 189, 248, 0.2) !important;
     border-color: var(--obs-cyan) !important;
-    color: var(--obs-cyan) !important;
+    color: #7DD3FC !important;
   }
   html[data-theme="dark"] .ef-note-ta {
     background: var(--obs-input) !important;
-    border-color: rgba(148, 163, 184, 0.24) !important;
+    border-color: var(--obs-line) !important;
     color: #F1F5F9 !important;
   }
 
-  /* ---------- 8. Preview Toolbar & Calm Paper Desk Halo ---------- */
+  /* ---------- 7. Preview Bar, Glass Tablet Frame & PURE WHITE A4 PAPER ---------- */
   html[data-theme="dark"] .v2-prevbar {
-    background: rgba(11, 17, 34, 0.88) !important;
-    border: 1px solid rgba(148, 163, 184, 0.18) !important;
+    background: rgba(13, 22, 46, 0.9) !important;
+    backdrop-filter: blur(20px) saturate(155%) !important;
+    border: 1.5px solid var(--obs-line) !important;
+    border-bottom-width: 2.5px !important;
+    border-radius: 15px !important;
     box-shadow: 0 14px 36px -16px rgba(0, 0, 0, 0.88), var(--obs-spec) !important;
   }
   html[data-theme="dark"] .v2-seg {
-    background: rgba(6, 10, 22, 0.85) !important;
-    border: 1px solid rgba(148, 163, 184, 0.16) !important;
+    background: rgba(7, 13, 30, 0.85) !important;
+    border: 1px solid var(--obs-line) !important;
+    border-radius: 10px !important;
   }
-  html[data-theme="dark"] .v2-seg button {
-    color: var(--obs-muted) !important;
-  }
+  html[data-theme="dark"] .v2-seg button { color: var(--obs-muted) !important; font-weight: 700 !important; }
   html[data-theme="dark"] .v2-seg button.on {
-    background: #1A2850 !important;
-    color: #F8FAFC !important;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+    background: linear-gradient(135deg, #2563EB, #0EA5E9) !important;
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+    box-shadow: 0 4px 12px -4px rgba(14, 165, 233, 0.65) !important;
   }
-  html[data-theme="dark"] .v2-pbtn {
-    background: #141F3D !important;
-    border-color: rgba(148, 163, 184, 0.24) !important;
+  html[data-theme="dark"] .v2-pbtn:not(.v2-print-trigger) {
+    border-radius: 10px !important;
+    background: #162448 !important;
+    border: 1px solid rgba(96, 165, 250, 0.28) !important;
     color: #E2E8F0 !important;
+    font-weight: 700 !important;
   }
-  html[data-theme="dark"] .v2-pbtn:hover {
+  html[data-theme="dark"] .v2-pbtn:not(.v2-print-trigger):hover {
     border-color: var(--obs-cyan) !important;
-    color: var(--obs-cyan) !important;
+    color: #7DD3FC !important;
   }
+  html[data-theme="dark"] .v2-print-trigger {
+    border-radius: 11px !important;
+    background: linear-gradient(180deg, #3B82F6 0%, #2563EB 65%, #1D4ED8 100%) !important;
+    border: 1.5px solid #1E40AF !important;
+    border-bottom-width: 3px !important;
+    color: #FFFFFF !important;
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
+    font-size: 0.88rem !important;
+    font-weight: 800 !important;
+    box-shadow: 0 8px 20px -8px rgba(37, 99, 235, 0.72), inset 0 1.5px 0 rgba(255, 255, 255, 0.34) !important;
+  }
+  html[data-theme="dark"] #v2Stage .poke-tablet-frame {
+    background: rgba(13, 22, 46, 0.56) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.24) !important;
+    border-radius: 22px !important;
+    box-shadow:
+      0 26px 56px -22px rgba(0, 0, 0, 0.82),
+      inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+  /* STRICTLY preserve pure white A4 paper for accurate print preview! */
   html[data-theme="dark"] #printSheet,
   html[data-theme="dark"] #plainPreview {
     background: #FFFFFF !important;
@@ -344,7 +600,7 @@
     box-shadow:
       0 30px 80px -20px rgba(0, 0, 0, 0.92),
       0 0 0 1px rgba(148, 163, 184, 0.18),
-      0 0 60px -28px rgba(56, 189, 248, 0.22) !important;
+      0 0 56px -26px rgba(56, 189, 248, 0.24) !important;
   }
   html[data-theme="dark"] #plainPreview .plain-doc,
   html[data-theme="dark"] .plain-doc {
@@ -353,39 +609,45 @@
     border: 0 !important;
   }
 
-  /* ---------- 9. Floating Zoom Dock, Modals, Menus & Slides ---------- */
+  /* ---------- 8. Sleek Compact Floating Zoom Dock, Modals & Menus ---------- */
   html[data-theme="dark"] #v2FloatDock {
-    background: rgba(11, 17, 34, 0.9) !important;
-    border: 1px solid rgba(148, 163, 184, 0.22) !important;
-    box-shadow: 0 20px 44px -14px rgba(0, 0, 0, 0.9), var(--obs-spec) !important;
+    bottom: 6px !important;
+    padding: 3px 6px !important;
+    transform: scale(0.92) !important;
+    transform-origin: bottom center !important;
+    background: rgba(13, 22, 46, 0.92) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.3) !important;
+    border-bottom-width: 2.5px !important;
+    box-shadow: 0 18px 40px -14px rgba(0, 0, 0, 0.9), var(--obs-spec) !important;
+    backdrop-filter: blur(18px) !important;
   }
   html[data-theme="dark"] .pt-modal {
-    background: #0B1122 !important;
-    border: 1px solid rgba(148, 163, 184, 0.24) !important;
+    background: #0D162E !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.32) !important;
     box-shadow: 0 36px 90px -18px rgba(0, 0, 0, 0.92), var(--obs-spec) !important;
     color: #E2E8F0 !important;
   }
   html[data-theme="dark"] .pt-head {
-    background: linear-gradient(90deg, rgba(56, 189, 248, 0.12), rgba(129, 140, 248, 0.06) 55%, transparent) !important;
-    border-bottom: 1px solid rgba(148, 163, 184, 0.16) !important;
+    background: linear-gradient(90deg, rgba(56, 189, 248, 0.16), rgba(129, 140, 248, 0.1) 55%, transparent) !important;
+    border-bottom: 1px solid var(--obs-line) !important;
     color: #F8FAFC !important;
   }
   html[data-theme="dark"] .pt-foot {
-    background: rgba(7, 11, 24, 0.85) !important;
-    border-top: 1px solid rgba(148, 163, 184, 0.16) !important;
+    background: rgba(7, 13, 30, 0.85) !important;
+    border-top: 1px solid var(--obs-line) !important;
     color: var(--obs-muted) !important;
   }
   html[data-theme="dark"] .pt-util-menu,
   html[data-theme="dark"] .hdr-dropdown-menu,
   html[data-theme="dark"] .v2-print-menu {
-    background: #0D152B !important;
-    border: 1px solid rgba(148, 163, 184, 0.24) !important;
+    background: #0F1A38 !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.28) !important;
     box-shadow: 0 24px 56px -14px rgba(0, 0, 0, 0.9), var(--obs-spec) !important;
     color: #E2E8F0 !important;
   }
   html[data-theme="dark"] .pt-slide {
     background: var(--obs-card) !important;
-    border-color: rgba(148, 163, 184, 0.18) !important;
+    border-color: var(--obs-line) !important;
     box-shadow: var(--obs-spec) !important;
   }
   html[data-theme="dark"] .pt-slide:hover {
@@ -393,18 +655,33 @@
     border-color: var(--obs-cyan) !important;
   }
   html[data-theme="dark"] .pt-slide.active {
-    background: linear-gradient(160deg, rgba(56, 189, 248, 0.15), #10182F 68%) !important;
+    background: linear-gradient(160deg, rgba(56, 189, 248, 0.18), #121E3E 68%) !important;
     border-color: var(--obs-cyan) !important;
   }
   html[data-theme="dark"] .pt-slide-pv {
-    background: rgba(6, 10, 22, 0.72) !important;
-    border-color: rgba(148, 163, 184, 0.14) !important;
+    background: rgba(7, 13, 30, 0.72) !important;
+    border-color: var(--obs-line) !important;
     color: #CBD5E1 !important;
   }
   html[data-theme="dark"] .pt-render-pill {
-    background: rgba(16, 24, 47, 0.88) !important;
-    border-color: rgba(148, 163, 184, 0.22) !important;
+    background: rgba(18, 30, 62, 0.9) !important;
+    border-color: rgba(96, 165, 250, 0.28) !important;
     box-shadow: var(--obs-spec) !important;
+  }
+
+  /* Thin sleek scrollbars without Windows arrows */
+  html[data-theme="dark"] #formPanel::-webkit-scrollbar,
+  html[data-theme="dark"] #navSidebar ::-webkit-scrollbar { width: 6px; height: 6px; }
+  html[data-theme="dark"] #formPanel::-webkit-scrollbar-button,
+  html[data-theme="dark"] #navSidebar ::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+  html[data-theme="dark"] #formPanel::-webkit-scrollbar-thumb,
+  html[data-theme="dark"] #navSidebar ::-webkit-scrollbar-thumb {
+    background: rgba(96, 165, 250, 0.28) !important;
+    border-radius: 999px !important;
+  }
+  html[data-theme="dark"] #formPanel::-webkit-scrollbar-thumb:hover,
+  html[data-theme="dark"] #navSidebar ::-webkit-scrollbar-thumb:hover {
+    background: rgba(56, 189, 248, 0.56) !important;
   }
 }
 

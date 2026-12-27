@@ -15,7 +15,9 @@
   <link rel="stylesheet" href="assets/cosmic-fx.css">
   <link rel="stylesheet" href="assets/poke-cursor.css">
   <link rel="stylesheet" href="assets/stress-page.css">
+  <link rel="stylesheet" href="assets/poke-tooltip.css">
   <script defer src="assets/poke-cursor.js"></script>
+  <script defer src="assets/poke-tooltip.js"></script>
   <script defer src="assets/runtime-config.js"></script>
   <script defer src="assets/stress-page.js"></script>
 </head>
@@ -158,45 +160,12 @@
         </div>
       </section>
 
-      <!-- Column 2: Standard Solution -->
+      <!-- Column 2: Brute Force (Code trâu) -->
       <div class="st-vsplit" id="stSplit1" title="Kéo ngang để chỉnh bề ngang cột (nhấp đúp đặt lại)"></div>
-      <section class="st-col">
-        <div class="st-chead sol">
-          <div class="st-ctitle">
-            <span class="st-cnum">2</span>
-            <div>
-              <b>Code chuẩn</b>
-              <small>Solution cần kiểm chứng</small>
-            </div>
-          </div>
-          <div class="st-cacts">
-            <input type="file" id="stSolFile" accept=".cpp,.cc,.cxx,.py,.js,.txt" class="hidden">
-            <button type="button" class="st-cbtn" id="stSolUpload" title="Tải file code"><i class="fa-solid fa-upload"></i></button>
-            <button type="button" class="st-cbtn" id="stSolCopy" title="Copy code"><i class="fa-regular fa-copy"></i></button>
-            <button type="button" class="st-cbtn on" id="stSolWrapBtn" title="Tự động xuống dòng (Wrap)"><i class="fa-solid fa-text-width"></i></button>
-          </div>
-        </div>
-        <div class="st-subbar" data-for="sol">
-          <button type="button" class="st-lang on" data-lang="js">JS (Offline)</button>
-          <button type="button" class="st-lang" data-lang="cpp">C++ (g++)</button>
-          <button type="button" class="st-lang" data-lang="py">Python 3</button>
-        </div>
-        <div class="st-editor">
-          <div class="st-gutter" id="stSolGutter">1</div>
-          <div class="st-code-stack">
-            <pre class="st-hl" id="stSolHl" aria-hidden="true"></pre>
-            <textarea id="stSolCode" class="st-ta wrap" spellcheck="false" data-gramm="false"></textarea>
-          </div>
-        </div>
-        <div class="st-cfoot" id="stSolHint">Chọn JS để chạy siêu tốc không cần mạng.</div>
-      </section>
-
-      <!-- Column 3: Brute Force -->
-      <div class="st-vsplit" id="stSplit2" title="Kéo ngang để chỉnh bề ngang cột (nhấp đúp đặt lại)"></div>
       <section class="st-col">
         <div class="st-chead bru">
           <div class="st-ctitle">
-            <span class="st-cnum">3</span>
+            <span class="st-cnum">2</span>
             <div>
               <b>Code trâu</b>
               <small>Brute Force đối chiếu</small>
@@ -204,8 +173,8 @@
           </div>
           <div class="st-cacts">
             <input type="file" id="stBruFile" accept=".cpp,.cc,.cxx,.py,.js,.txt" class="hidden">
-            <button type="button" class="st-cbtn" id="stBruUpload" title="Tải file code"><i class="fa-solid fa-upload"></i></button>
-            <button type="button" class="st-cbtn" id="stBruCopy" title="Copy code"><i class="fa-regular fa-copy"></i></button>
+            <button type="button" class="st-cbtn" id="stBruUpload" title="Tải file code trâu (.cpp / .py / .js)"><i class="fa-solid fa-upload"></i></button>
+            <button type="button" class="st-cbtn" id="stBruCopy" title="Sao chép code trâu"><i class="fa-regular fa-copy"></i></button>
             <button type="button" class="st-cbtn on" id="stBruWrapBtn" title="Tự động xuống dòng (Wrap)"><i class="fa-solid fa-text-width"></i></button>
           </div>
         </div>
@@ -222,6 +191,39 @@
           </div>
         </div>
         <div class="st-cfoot" id="stBruHint">Đơn giản, chắc chắn đúng trên test nhỏ.</div>
+      </section>
+
+      <!-- Column 3: Standard Solution (Code full) -->
+      <div class="st-vsplit" id="stSplit2" title="Kéo ngang để chỉnh bề ngang cột (nhấp đúp đặt lại)"></div>
+      <section class="st-col">
+        <div class="st-chead sol">
+          <div class="st-ctitle">
+            <span class="st-cnum">3</span>
+            <div>
+              <b>Code chuẩn</b>
+              <small>Solution (code full) cần kiểm chứng</small>
+            </div>
+          </div>
+          <div class="st-cacts">
+            <input type="file" id="stSolFile" accept=".cpp,.cc,.cxx,.py,.js,.txt" class="hidden">
+            <button type="button" class="st-cbtn" id="stSolUpload" title="Tải file code chuẩn (.cpp / .py / .js)"><i class="fa-solid fa-upload"></i></button>
+            <button type="button" class="st-cbtn" id="stSolCopy" title="Sao chép code chuẩn"><i class="fa-regular fa-copy"></i></button>
+            <button type="button" class="st-cbtn on" id="stSolWrapBtn" title="Tự động xuống dòng (Wrap)"><i class="fa-solid fa-text-width"></i></button>
+          </div>
+        </div>
+        <div class="st-subbar" data-for="sol">
+          <button type="button" class="st-lang on" data-lang="js">JS (Offline)</button>
+          <button type="button" class="st-lang" data-lang="cpp">C++ (g++)</button>
+          <button type="button" class="st-lang" data-lang="py">Python 3</button>
+        </div>
+        <div class="st-editor">
+          <div class="st-gutter" id="stSolGutter">1</div>
+          <div class="st-code-stack">
+            <pre class="st-hl" id="stSolHl" aria-hidden="true"></pre>
+            <textarea id="stSolCode" class="st-ta wrap" spellcheck="false" data-gramm="false"></textarea>
+          </div>
+        </div>
+        <div class="st-cfoot" id="stSolHint">Chọn JS để chạy siêu tốc không cần mạng.</div>
       </section>
 
       <!-- Column 4: Live Results & Diff Viewer -->
