@@ -4166,9 +4166,12 @@
       }
       #layoutGrid:has(#formPanel.hidden) #v2FloatDock,
       #layoutGrid.lg\:grid-cols-1 #v2FloatDock {
-        margin-inline: auto !important;
-        left: auto !important;
+        position: absolute !important;
+        left: 50% !important;
         right: auto !important;
+        bottom: 12px !important;
+        margin: 0 !important;
+        transform: translateX(-50%) scale(.92) !important;
       }
     }
     @media (max-width: 1023px) { #folderTabsRow { max-height: 55vh; } #navCollapse { display: none; } }

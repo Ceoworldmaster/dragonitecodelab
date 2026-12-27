@@ -6,6 +6,7 @@
 @media screen {
   .ptg-card {
     position: relative;
+    flex: 0 0 auto !important;
     margin-top: 1rem;
     border-radius: 12px;
     border: 1.5px solid var(--sf-hud-line, rgba(37, 99, 235, 0.22));

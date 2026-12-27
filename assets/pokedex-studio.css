@@ -840,7 +840,7 @@
     max-width: 1800px !important;
     margin-inline: auto !important;
     padding-top: 10px !important;
-    padding-bottom: 10px !important;
+    padding-bottom: 0 !important;
     overflow: hidden !important;
   }
   body:not(.printing-all) .nav-layout {
@@ -867,8 +867,8 @@
   body:not(.printing-all) #formPanel:not(.hidden) {
     position: relative !important;
     top: 0 !important;
-    height: 100% !important;
-    max-height: 100% !important;
+    height: calc(100% - 10px) !important;
+    max-height: calc(100% - 10px) !important;
     display: flex !important;
     flex-direction: column !important;
     overflow: hidden !important;
@@ -890,40 +890,71 @@
     padding: .85rem 1.05rem 1.5rem !important;
   }
   body:not(.printing-all) #layoutGrid > section.flex {
+    position: relative !important;
     height: 100% !important;
     min-height: 0 !important;
-    overflow-y: auto !important;
-    overflow-x: hidden !important;
+    overflow: hidden !important;
+    display: flex !important;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: flex-start !important;
-    padding: 0 6px 64px !important;
+    padding: 0 4px 0 !important;
+    gap: 8px !important;
   }
   body:not(.printing-all) #layoutGrid > section.flex .v2-prevbar {
-    position: sticky !important;
+    position: relative !important;
     top: 0 !important;
     z-index: 25 !important;
     flex: 0 0 auto !important;
+    width: 100% !important;
+    margin: 0 !important;
+  }
+  body:not(.printing-all) #layoutGrid > section.flex #v2Stage {
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    overflow-y: auto !important;
+    overflow-x: auto !important;
+    display: flex !important;
+    justify-content: safe center !important;
+    align-items: flex-start !important;
+    box-sizing: border-box !important;
+    padding: 6px 10px 76px !important;
+    margin: 0 !important;
+  }
+  body:not(.printing-all) #layoutGrid > section.flex #v2Stage > .poke-tablet-frame,
+  body:not(.printing-all) #layoutGrid > section.flex #v2Stage > #plainPreview {
+    margin-bottom: 16px !important;
+  }
+  body:not(.printing-all) #layoutGrid > section.flex #v2FloatDock {
+    position: absolute !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: 12px !important;
+    z-index: 35 !important;
+    margin: 0 !important;
+    transform: translateX(-50%) scale(.92) !important;
+    transform-origin: bottom center !important;
   }
   /* Slim sleek scrollbars for independent editor & preview panes */
   body:not(.printing-all) #formPanel > [data-panel]::-webkit-scrollbar,
-  body:not(.printing-all) #layoutGrid > section.flex::-webkit-scrollbar {
+  body:not(.printing-all) #layoutGrid > section.flex #v2Stage::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   body:not(.printing-all) #formPanel > [data-panel]::-webkit-scrollbar-button,
-  body:not(.printing-all) #layoutGrid > section.flex::-webkit-scrollbar-button {
+  body:not(.printing-all) #layoutGrid > section.flex #v2Stage::-webkit-scrollbar-button {
     display: none;
     width: 0;
     height: 0;
   }
   body:not(.printing-all) #formPanel > [data-panel]::-webkit-scrollbar-thumb,
-  body:not(.printing-all) #layoutGrid > section.flex::-webkit-scrollbar-thumb {
+  body:not(.printing-all) #layoutGrid > section.flex #v2Stage::-webkit-scrollbar-thumb {
     background: rgba(100, 116, 139, .34);
     border-radius: 999px;
   }
   body:not(.printing-all) #formPanel > [data-panel]::-webkit-scrollbar-thumb:hover,
-  body:not(.printing-all) #layoutGrid > section.flex::-webkit-scrollbar-thumb:hover {
+  body:not(.printing-all) #layoutGrid > section.flex #v2Stage::-webkit-scrollbar-thumb:hover {
     background: rgba(56, 189, 248, .58);
   }
 }
@@ -936,12 +967,14 @@
   .nav-content,
   #layoutGrid,
   #layoutGrid > section.flex,
+  #v2Stage,
   #formPanel,
   #formPanel > [data-panel] {
     height: auto !important;
     max-height: none !important;
     overflow: visible !important;
     display: block !important;
+    padding: 0 !important;
   }
   #pkSetHub,
   #pkSetQuickCard,

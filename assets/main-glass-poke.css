@@ -538,6 +538,7 @@
     gap: .56rem !important;
   }
   html:not([data-theme="dark"]) #formPanel [data-panel="meta"] > * {
+    flex: 0 0 auto !important;
     margin-top: 0 !important;
   }
   html:not([data-theme="dark"]) #formPanel [data-panel="meta"] > div:not(.pk-tab-banner),
@@ -788,11 +789,16 @@
     background: #FFFFFF !important;
   }
 
-  /* Sleek Compact Floating Zoom Dock (less overlap with A4 sheet!) */
+  /* Sleek Compact Floating Zoom Dock (floats over bottom edge — paper scrolls cleanly beneath!) */
   html:not([data-theme="dark"]) #v2FloatDock {
-    bottom: 6px !important;
+    position: absolute !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: 12px !important;
+    z-index: 35 !important;
+    margin: 0 !important;
     padding: 3px 6px !important;
-    transform: scale(.92) !important;
+    transform: translateX(-50%) scale(.92) !important;
     transform-origin: bottom center !important;
     background: rgba(255, 255, 255, .95) !important;
     border: 1.5px solid rgba(59, 130, 246, .28) !important;

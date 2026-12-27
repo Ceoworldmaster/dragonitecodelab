@@ -362,7 +362,7 @@
     flex-direction: column !important;
     gap: 0.56rem !important;
   }
-  html[data-theme="dark"] #formPanel [data-panel="meta"] > * { margin-top: 0 !important; }
+  html[data-theme="dark"] #formPanel [data-panel="meta"] > * { flex: 0 0 auto !important; margin-top: 0 !important; }
   html[data-theme="dark"] #formPanel [data-panel="meta"] > div:not(.pk-tab-banner),
   html[data-theme="dark"] #formPanel [data-panel="body"] > div:not(.pk-tab-banner):not(.pk-body-nav),
   html[data-theme="dark"] #formPanel [data-panel="io"] .io-card,
@@ -612,9 +612,14 @@
 
   /* ---------- 8. Sleek Compact Floating Zoom Dock, Modals & Menus ---------- */
   html[data-theme="dark"] #v2FloatDock {
-    bottom: 6px !important;
+    position: absolute !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: 12px !important;
+    z-index: 35 !important;
+    margin: 0 !important;
     padding: 3px 6px !important;
-    transform: scale(0.92) !important;
+    transform: translateX(-50%) scale(0.92) !important;
     transform-origin: bottom center !important;
     background: rgba(13, 22, 46, 0.92) !important;
     border: 1.5px solid rgba(56, 189, 248, 0.3) !important;
