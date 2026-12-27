@@ -1381,6 +1381,9 @@
 
     const apiBase = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
     const healthUrl = `${apiBase}/api/health`;
+    const isRemoteHost =
+      Boolean(apiBase) ||
+      Boolean(location.hostname && !/^(localhost|127\.0\.0\.1|::1)$/i.test(location.hostname));
     const MAX_WAKE_ATTEMPTS = 15;
     const WAKE_INTERVAL_MS = 3500;
     const WAKE_TIMEOUT_MS = 10000;
@@ -1389,15 +1392,19 @@
     let busy = false;
     let waking = false;
     let wakeCancelled = false;
+    let userCancelledWake = false;
     let wakeCtrl = null;
     let wakeTick = null;
     let lastState = 'checking'; // 'checking' | 'ok' | 'warn' | 'err' | 'waking'
     let isOfflineOrSleeping = false;
+    let lastOkAt = 0;
 
     const label = apiBase ? 'Render' : 'Server';
     const okLabel = apiBase ? 'Render' : 'Local';
 
     function renderOnlineUI(data, ms) {
+      lastOkAt = Date.now();
+      userCancelledWake = false;
       const txtEl = pill.querySelector('.pt-r-txt');
       const ramWrap = pill.querySelector('#ptRamWrap');
       const ramFill = pill.querySelector('#ptRamFill');
@@ -1463,6 +1470,7 @@
     function cancelWake(silent) {
       if (!waking) return;
       wakeCancelled = true;
+      userCancelledWake = true;
       waking = false;
       stopWakeTimers();
       busy = false;
@@ -1475,10 +1483,12 @@
       if (!silent) showMiniToast(`Đã dừng đánh thức ${label}.`);
     }
 
-    async function wakeRender() {
+    async function wakeRender(opts) {
+      const isAuto = Boolean(opts && opts.isAuto);
       if (waking) return;
       waking = true;
       wakeCancelled = false;
+      if (!isAuto) userCancelledWake = false;
       busy = true;
       lastState = 'waking';
 
@@ -1498,7 +1508,11 @@
       };
 
       updateWakeUI();
-      showMiniToast(`⚡ Đang tự động đánh thức ${label}… (thường mất 15–45s)`);
+      showMiniToast(
+        isAuto
+          ? `⚡ ${label} đang ngủ — tự động đánh thức ngay… (15–45s)`
+          : `⚡ Đang tự động đánh thức ${label}… (thường mất 15–45s)`,
+      );
       wakeTick = setInterval(updateWakeUI, 1000);
 
       // Fire a lightweight wake ping to the root URL too if pointing at remote Render
@@ -1568,8 +1582,8 @@
         ? `${label} đang ngủ / phản hồi chậm. Bấm để tự động đánh thức ngay!`
         : `Không kết nối được ${label}. Bấm để tự động đánh thức ngay!`;
 
-      if (allowAutoWake) {
-        wakeRender();
+      if (allowAutoWake && !userCancelledWake) {
+        wakeRender({ isAuto: Boolean(opts && opts.isAuto) });
       }
     }
 
@@ -1579,22 +1593,39 @@
         return;
       }
       if (isOfflineOrSleeping) {
-        wakeRender();
+        wakeRender({ isAuto: false });
         return;
       }
-      ping({ allowAutoWake: true });
+      ping({ allowAutoWake: true, isAuto: false });
     };
 
     window.__renderWake = {
       ping: (opts) => ping(opts),
-      wake: () => wakeRender(),
+      wake: () => wakeRender({ isAuto: false }),
       cancel: () => cancelWake(true),
       getState: () => lastState,
     };
 
-    ping();
+    // Fire a zero-latency root wake ping immediately on remote Render so boot starts in parallel
+    if (apiBase) {
+      fetch(`${apiBase}/`, { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+    }
+
+    // Automatically wake sleeping Render immediately when opening the web app
+    ping({ allowAutoWake: isRemoteHost, isAuto: true });
+
+    // Re-check & auto-wake when returning to a tab after Render may have gone idle (>10 min)
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible' || waking || busy) return;
+      if (isRemoteHost && !userCancelledWake && (!lastOkAt || Date.now() - lastOkAt > 10 * 60_000)) {
+        ping({ allowAutoWake: true, isAuto: true });
+      }
+    });
+
     setInterval(() => {
-      if (document.visibilityState === 'visible' && !waking) ping();
+      if (document.visibilityState === 'visible' && !waking) {
+        ping({ allowAutoWake: isRemoteHost && !userCancelledWake, isAuto: true });
+      }
     }, 45_000);
   }
 
