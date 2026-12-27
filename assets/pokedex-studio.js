@@ -25,6 +25,7 @@
     // 1. Đầu & Cuối đề
     printSettingsStash: 'head',
     v2HdrCard: 'head',
+    pkBrandCard: 'head',
     efSettingsCard: 'head',
     // 2. Trang in & Số trang
     dkPick: 'print',
@@ -464,6 +465,59 @@
     renderFilter();
     setTimeout(renderFilter, 260);
     setTimeout(renderFilter, 700);
+
+    // Jump link inside Meta tab -> Setting > Đầu & Cuối đề > Định danh đơn vị & Logo bài
+    const metaJumpBtn = document.getElementById('pkMetaBrandLink');
+    if (metaJumpBtn && !metaJumpBtn.dataset.pkBound) {
+      metaJumpBtn.dataset.pkBound = '1';
+      metaJumpBtn.addEventListener('click', () => {
+        const tab = document.querySelector('#formPanel .section-tab[data-tab="watermark"]');
+        if (tab) tab.click();
+        activeCat = 'head';
+        viewMode = 'tabs';
+        try {
+          localStorage.setItem(CAT_KEY, activeCat);
+          localStorage.setItem(VIEW_KEY, viewMode);
+        } catch {}
+        searchInp.value = '';
+        renderFilter();
+        setTimeout(() => {
+          const card = document.getElementById('pkBrandCard');
+          if (card) {
+            card.classList.remove('pk-collapsed');
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.classList.remove('pk-flash-card');
+            void card.offsetWidth;
+            card.classList.add('pk-flash-card');
+          }
+        }, 70);
+      });
+    }
+
+    // 1-click copy from #pkBrandCard (f-org / f-org-sub) into formal exam header (f-header-org / f-header-org-sub)
+    const syncHdrBtn = document.getElementById('btnSyncHdrFromOrg');
+    if (syncHdrBtn && !syncHdrBtn.dataset.pkBound) {
+      syncHdrBtn.dataset.pkBound = '1';
+      syncHdrBtn.addEventListener('click', () => {
+        const srcOrg = document.getElementById('f-org');
+        const srcSub = document.getElementById('f-org-sub');
+        const dstOrg = document.getElementById('f-header-org');
+        const dstSub = document.getElementById('f-header-org-sub');
+        if (dstOrg && srcOrg) {
+          dstOrg.value = srcOrg.value;
+          dstOrg.dispatchEvent(new Event('input', { bubbles: true }));
+          dstOrg.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        if (dstSub && srcSub) {
+          dstSub.value = srcSub.value;
+          dstSub.dispatchEvent(new Event('input', { bubbles: true }));
+          dstSub.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        const orig = syncHdrBtn.textContent;
+        syncHdrBtn.textContent = '✓ Đã đồng bộ';
+        setTimeout(() => { syncHdrBtn.textContent = orig; }, 1300);
+      });
+    }
 
     // Keep deep-links (window.__goDock) wired seamlessly to our new Settings Hub!
     const origGoDock = window.__goDock;
