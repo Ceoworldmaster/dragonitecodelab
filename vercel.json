@@ -11,6 +11,7 @@
   "rewrites": [
     { "source": "/huong-dan", "destination": "/huong-dan.html" },
     { "source": "/sinhtest-studio", "destination": "/sinh-test-trinh-duyet.html" },
+    { "source": "/stress-test", "destination": "/stress-test.html" },
     { "source": "/trinh-soan-van-ban", "destination": "/trinh-soan-van-ban.html" }
   ]
 }

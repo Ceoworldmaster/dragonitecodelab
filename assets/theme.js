@@ -126,6 +126,32 @@
         btn.addEventListener('click', () => dd.classList.remove('open'));
       });
 
+      // Extra high-value exports: Word (.docx), Contest Package (.zip) & Verify Samples
+      const extraSep = document.createElement('div');
+      extraSep.style.cssText = 'height:1px;background:rgba(148,163,184,.25);margin:4px 6px;';
+      menu.appendChild(extraSep);
+
+      const mkMenuItem = (id, iconCls, label, onClick) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.id = id;
+        b.className = 'v2-pbtn';
+        b.innerHTML = `<i class="${iconCls}" style="width:14px;text-align:center"></i><span class="v2-lbl">${label}</span>`;
+        b.addEventListener('click', () => { dd.classList.remove('open'); onClick(); });
+        menu.appendChild(b);
+      };
+      mkMenuItem('v2ExportDocx', 'fa-regular fa-file-word', 'Xuất Word (.docx)', () => {
+        if (window.__examExport && window.__examExport.downloadDocx) window.__examExport.downloadDocx();
+      });
+      mkMenuItem('v2ExportPkgZip', 'fa-solid fa-box-archive', 'Gói bài thi (.zip)', () => {
+        if (window.__examExport && window.__examExport.downloadContestZip) window.__examExport.downloadContestZip({});
+      });
+      mkMenuItem('v2VerifySamples', 'fa-solid fa-clipboard-check', 'Kiểm tra test mẫu', () => {
+        const qs = saveTestgenContext();
+        const suffix = qs.toString() ? `?${qs.toString()}&verify=1` : '?verify=1';
+        window.open(`/sinhtest-studio${suffix}`, '_blank', 'noopener');
+      });
+
       const trigger = dd.querySelector('#v2PrintDDBtn');
       trigger.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -283,44 +309,75 @@
       '</svg>' +
       '<span>Sinh test</span>';
     btn.addEventListener('click', () => {
-      const qs = new URLSearchParams();
-      const code = (document.getElementById('f-code') || {}).value || '';
-      const file = (document.getElementById('f-file') || {}).value || '';
-      if (code.trim()) qs.set('code', code.trim());
-      if (file.trim()) qs.set('file', file.trim());
-      try {
-        const st = window.__aiStudioBridge && typeof window.__aiStudioBridge.getCurrentState === 'function'
-          ? window.__aiStudioBridge.getCurrentState()
-          : null;
-        const ctx = {
-          code: (st && st.meta && st.meta['f-code']) || code.trim(),
-          title: (st && st.meta && st.meta['f-title']) || ((document.getElementById('f-title') || {}).value || ''),
-          inputSpec: (st && st.body && st.body['f-input-req']) || ((document.getElementById('f-input-req') || {}).value || ''),
-          constraints: (st && st.body && st.body['f-gcons']) || ((document.getElementById('f-gcons') || {}).value || ''),
-          sampleInput: '',
-          sampleOutput: '',
-          subtasks: '',
-        };
-        if (st && Array.isArray(st.io) && st.io.length) {
-          const valid = st.io.filter((t) => (t.input || '').trim() || (t.output || '').trim());
-          if (valid[0]) {
-            ctx.sampleInput = valid[0].input || '';
-            ctx.sampleOutput = valid[0].output || '';
-          }
-        }
-        if (st && Array.isArray(st.sub) && st.sub.length) {
-          ctx.subtasks = st.sub.map((s, i) => {
-            const d = String(s.desc || '').replace(/:+\s*$/, '').trim() || `Subtask ${i + 1}`;
-            const c = String(s.cond || '').trim();
-            return c ? `${d}: ${c}` : d;
-          }).join('\n');
-        }
-        localStorage.setItem('pokelab_testgen_context_v1', JSON.stringify(ctx));
-      } catch {}
+      const qs = saveTestgenContext();
       const suffix = qs.toString() ? `?${qs.toString()}` : '';
       window.open(`/sinhtest-studio${suffix}`, '_blank', 'noopener');
     });
     anchor.parentElement.insertBefore(btn, anchor);
+
+    // Place standalone Stress Test button right beside "Sinh test"
+    if (!document.getElementById('btnOpenStress')) {
+      const sBtn = document.createElement('button');
+      sBtn.type = 'button';
+      sBtn.id = 'btnOpenStress';
+      sBtn.className = 'chip-btn';
+      sBtn.title = 'Mở trang Stress Test riêng (đối chiếu Code chuẩn ↔ Code trâu)';
+      sBtn.setAttribute('aria-label', 'Mở PokéLab Stress Arena');
+      sBtn.style.cssText = 'background:linear-gradient(135deg,#E11D48,#F97316);color:#fff;border:1.5px solid #9F1239;font-weight:800;';
+      sBtn.innerHTML = '<i class="fa-solid fa-scale-balanced" style="font-size:12px"></i><span>Stress</span>';
+      sBtn.addEventListener('click', () => {
+        saveTestgenContext();
+        window.open('/stress-test', '_blank', 'noopener');
+      });
+      btn.parentElement.insertBefore(sBtn, btn.nextSibling);
+    }
+  }
+
+  function saveTestgenContext() {
+    const qs = new URLSearchParams();
+    const val = (id) => (document.getElementById(id) || {}).value || '';
+    const code = val('f-code');
+    const file = val('f-file');
+    if (code.trim()) qs.set('code', code.trim());
+    if (file.trim()) qs.set('file', file.trim());
+    try {
+      const st = window.__aiStudioBridge && typeof window.__aiStudioBridge.getCurrentState === 'function'
+        ? window.__aiStudioBridge.getCurrentState()
+        : null;
+      const meta = (st && st.meta) || {};
+      const body = (st && st.body) || {};
+      const validSamples = (st && Array.isArray(st.io))
+        ? st.io.filter((t) => (t.input || '').trim() || (t.output || '').trim())
+        : [];
+      const ctx = {
+        org: meta['f-org'] || val('f-org'),
+        orgSub: meta['f-org-sub'] || val('f-org-sub'),
+        code: meta['f-code'] || code.trim(),
+        file: meta['f-file'] || file.trim(),
+        title: meta['f-title'] || val('f-title'),
+        timeLimit: meta['f-time'] || val('f-time'),
+        memLimit: meta['f-mem'] || val('f-mem'),
+        desc: body['f-desc'] || val('f-desc'),
+        req: body['f-req'] || val('f-req'),
+        inputSpec: body['f-input-req'] || val('f-input-req'),
+        outputSpec: body['f-output-req'] || val('f-output-req'),
+        constraints: body['f-gcons'] || val('f-gcons'),
+        note: body['f-note'] || val('f-note'),
+        sampleInput: validSamples[0] ? (validSamples[0].input || '') : '',
+        sampleOutput: validSamples[0] ? (validSamples[0].output || '') : '',
+        samples: validSamples,
+        subtaskList: (st && Array.isArray(st.sub)) ? st.sub : [],
+        subtasks: (st && Array.isArray(st.sub) && st.sub.length)
+          ? st.sub.map((s, i) => {
+            const d = String(s.desc || '').replace(/:+\s*$/, '').trim() || `Subtask ${i + 1}`;
+            const c = String(s.cond || '').trim();
+            return c ? `${d}: ${c}` : d;
+          }).join('\n')
+          : '',
+      };
+      localStorage.setItem('pokelab_testgen_context_v1', JSON.stringify(ctx));
+    } catch {}
+    return qs;
   }
 
   function boot() {

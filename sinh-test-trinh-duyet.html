@@ -15,8 +15,11 @@
   <link rel="stylesheet" href="assets/cosmic-fx.css">
   <link rel="stylesheet" href="assets/poke-cursor.css">
   <link rel="stylesheet" href="assets/testgen-tour.css">
+  <link rel="stylesheet" href="assets/testgen-stress.css">
   <script defer src="assets/poke-cursor.js"></script>
+  <script defer src="assets/exam-export-kit.js"></script>
   <script defer src="assets/testgen-tour.js"></script>
+  <script defer src="assets/testgen-stress.js"></script>
 </head>
 <body>
   <!-- Ambient 3D Geometric Cubes + Subtle Pokémon Companions -->
@@ -78,6 +81,15 @@
         <span class="tg-srv-pill" id="tgSrvPill" title="Trạng thái máy chủ biên dịch g++ / Python">
           <span class="tg-srv-dot"></span><span id="tgSrvTxt">Đang kiểm tra…</span>
         </span>
+        <button type="button" class="tg-hbtn" id="tgStressBtn" title="Stress Test: chấm đối chiếu Code chuẩn ↔ Code trâu">
+          <i class="fa-solid fa-scale-balanced"></i><span>Stress</span>
+        </button>
+        <button type="button" class="tg-hbtn" id="tgVerifyBtn" title="Tự kiểm tra test mẫu (#test1, #test2…) từ đề bài">
+          <i class="fa-solid fa-clipboard-check"></i><span>Mẫu</span>
+        </button>
+        <button type="button" class="tg-hbtn" id="tgPkgBtn" title="Xuất 1 gói bài thi hoàn chỉnh (.zip: đề HTML/MD, problem.yaml, config.ini, samples, tests)">
+          <i class="fa-solid fa-box-archive"></i><span>Gói .zip</span>
+        </button>
         <button type="button" class="tg-hbtn" id="tgModeSwitch" title="Chuyển giữa Kéo thả khối và Code Gen">
           <i class="fa-solid fa-code"></i><span>Code Gen</span>
         </button>
@@ -310,67 +322,25 @@
         </div>
       </section>
 
-      <!-- Draggable splitter: Input <-> Preview -->
-      <div class="tg-splitter" id="tgSplitL" title="Kéo ngang để thu hẹp / mở rộng Preview (nhấp đúp đặt lại)"></div>
+      <!-- Draggable splitter: Input <-> Code (Bài giải / Stress Test) -->
+      <div class="tg-splitter" id="tgSplitL" title="Kéo ngang để thu hẹp / mở rộng cột Code (nhấp đúp đặt lại)"></div>
 
-      <!-- Column 3: NEW Full Test List & Full INP/OUT Preview -->
-      <section class="tg-col-full">
+      <!-- Column 2 (MIDDLE): Solution Runner + Embedded Stress Test -->
+      <aside class="tg-col-right">
         <div class="tg-sec-h between">
-          <span><span class="tg-step-dot">2</span> Preview full test</span>
-          <div class="tg-mid-actions">
-            <span class="tg-dup-badge hidden" id="tgDupBadge"><i class="fa-solid fa-triangle-exclamation"></i> 0 trùng</span>
-            <button type="button" class="tg-mini-act sm pri" id="tgGenAllPvBtn" title="Sinh toàn bộ test để xem full .INP / .OUT ngay tại đây">
-              <i class="fa-solid fa-bolt"></i><span>Sinh xem hết</span>
+          <div class="tg-col3-tabs" role="tablist">
+            <button type="button" class="tg-col3-tab on" id="tgCol3SolTab" role="tab" aria-selected="true">
+              <span class="tg-step-dot">2</span><span>Bài giải</span>
+            </button>
+            <button type="button" class="tg-col3-tab" id="tgCol3StressTab" role="tab" aria-selected="false">
+              <i class="fa-solid fa-scale-balanced"></i><span>Stress Test</span>
+              <span class="tg-col3-badge hidden" id="tgCol3StressBadge"></span>
             </button>
           </div>
+          <a href="/stress-test" target="_blank" rel="noopener" class="tg-mini-act sm" title="Mở trang Stress Test riêng toàn màn hình"><i class="fa-solid fa-up-right-from-square"></i></a>
         </div>
 
-        <div class="tg-full-card">
-          <div class="tg-pv-tabs" id="tgPvTabs">
-            <button type="button" class="tg-pv-tab on" data-pv-slot="first">Đầu <b>#1</b></button>
-            <button type="button" class="tg-pv-tab" data-pv-slot="mid">Giữa <b id="tgPvMidNum">#10</b></button>
-            <button type="button" class="tg-pv-tab" data-pv-slot="last">Max <b id="tgPvLastNum">#20</b></button>
-          </div>
-          <div class="tg-sub-filter hidden" id="tgSubFilter"></div>
-
-          <div class="tg-full-split">
-            <!-- Scrollable Test #1..#N Picker -->
-            <div class="tg-test-list" id="tgTestList"></div>
-
-            <!-- Full Content Viewer -->
-            <div class="tg-test-viewer">
-              <div class="tg-pv-meta">
-                <span id="tgPvFileName">TEST001.INP</span>
-                <span style="display:inline-flex;align-items:center;gap:.26rem">
-                  <span id="tgPvStats">0 dòng · 0 B</span>
-                  <button type="button" class="tg-mini-act sm on" id="tgPvWrapBtn" title="Bật/tắt tự xuống dòng khi tràn ô (Wrap)"><i class="fa-solid fa-text-width"></i> Wrap</button>
-                  <button type="button" class="tg-mini-act sm" id="tgPvRunOut" title="Chạy thử bài giải cho test này"><i class="fa-solid fa-play"></i> .OUT</button>
-                  <button type="button" class="tg-mini-act sm" id="tgPvCopy" title="Copy input"><i class="fa-regular fa-copy"></i></button>
-                </span>
-              </div>
-              <div id="tgPvCode" class="tg-pv-code empty">Thêm khối để xem input mẫu.</div>
-              <div id="tgPvOutWrap" class="hidden">
-                <div class="tg-pv-out-lbl"><i class="fa-solid fa-terminal"></i> Output (.OUT)</div>
-                <pre id="tgPvOut" class="tg-pv-out"></pre>
-              </div>
-            </div>
-          </div>
-
-          <div class="tg-pv-foot" id="tgPvFoot">Độ lớn tăng dần qua 20 test · test #20 đạt giới hạn tối đa.</div>
-        </div>
-      </section>
-
-      <!-- Draggable splitter: Preview <-> Solution -->
-      <div class="tg-splitter" id="tgSplitR" title="Kéo ngang để thu hẹp / mở rộng Bài giải (nhấp đúp đặt lại)"></div>
-
-      <!-- Column 4: Solution Runner -->
-      <aside class="tg-col-right">
-        <div class="tg-sec-h">
-          <span class="tg-step-dot">3</span>
-          <span>Bài giải <span class="tg-muted">— tạo .OUT</span></span>
-        </div>
-
-        <div class="tg-sol-card">
+        <div id="tgCol3SolPane" class="tg-sol-card">
           <div class="tg-sol-top">
             <div class="tg-sol-file">
               <span class="tg-sol-lang-badge" id="tgSolBadge">C++</span>
@@ -404,7 +374,173 @@
           </div>
           <div class="tg-sol-foot" id="tgSolFoot"></div>
         </div>
+
+        <!-- Embedded Stress Test (2nd pane inside middle Code column) -->
+        <div id="tgCol3StressPane" class="tg-sol-card tg-emb-stress hidden">
+          <div class="tg-sol-top">
+            <div class="tg-sol-file">
+              <span class="tg-sol-lang-badge" style="background:linear-gradient(135deg,#E11D48,#F97316);color:#fff">VS</span>
+              <div>
+                <b>Code trâu (Brute)</b>
+                <small>Đối chiếu trực tiếp với tab <b>Bài giải</b></small>
+              </div>
+            </div>
+            <div class="tg-sol-tools">
+              <input type="file" id="tgEmbBruFile" accept=".cpp,.cc,.cxx,.py,.js,.txt" class="hidden">
+              <button type="button" class="tg-mini-act sm on" id="tgEmbWrapBtn" title="Tự động xuống dòng (Wrap)"><i class="fa-solid fa-text-width"></i></button>
+              <button type="button" class="tg-mini-act sm" id="tgEmbUploadBtn" title="Tải file code trâu (.cpp/.py/.js)"><i class="fa-solid fa-upload"></i></button>
+              <button type="button" class="tg-mini-act sm" id="tgEmbCopyCodeBtn" title="Copy code trâu"><i class="fa-regular fa-copy"></i></button>
+              <button type="button" class="tg-mini-act sm" id="tgEmbStopBtn" style="display:none" title="Dừng Stress Test"><i class="fa-solid fa-stop"></i></button>
+              <button type="button" class="tg-mini-act sm pri" id="tgEmbRunBtn" title="Chạy Stress Test"><i class="fa-solid fa-play"></i> Chạy</button>
+            </div>
+          </div>
+          <div class="tg-sol-mode-row" id="tgEmbLangRow">
+            <button type="button" class="tg-tab-btn on" data-emb-lang="js">JS (Offline)</button>
+            <button type="button" class="tg-tab-btn" data-emb-lang="cpp">C++ (g++)</button>
+            <button type="button" class="tg-tab-btn" data-emb-lang="py">Python</button>
+          </div>
+          <div class="tg-emb-cfg">
+            <label>Test: <input type="number" id="tgEmbRounds" min="1" max="200" value="20"></label>
+            <label title="Nguồn sinh Input">Nguồn:
+              <select id="tgEmbGenSrc">
+                <option value="blocks">Khối / Subtask</option>
+                <option value="codegen">Code Gen (py/cpp/js)</option>
+              </select>
+            </label>
+            <label><input type="checkbox" id="tgEmbStopWa" checked> Dừng WA</label>
+            <label><input type="checkbox" id="tgEmbIgnWs" checked> Bỏ space</label>
+          </div>
+          <div class="tg-emb-editor" id="tgEmbEditorBox">
+            <div class="tg-emb-gutter" id="tgEmbGutter">1</div>
+            <div class="tg-emb-stack">
+              <pre class="tg-emb-hl wrap" id="tgEmbHl" aria-hidden="true"></pre>
+              <textarea id="tgEmbBruCode" class="tg-emb-ta wrap" spellcheck="false" data-gramm="false" placeholder="Dán code trâu (brute force) vào đây..."></textarea>
+            </div>
+          </div>
+          <div class="tg-emb-bottom-slim">
+            <div class="tg-emb-prog"><div id="tgEmbProgFill"></div></div>
+            <div class="tg-emb-foot-row">
+              <div class="tg-emb-status" id="tgEmbStatus">Chưa chạy · kết quả hiển thị bên cột <b>Preview Stress Test</b>.</div>
+              <div class="tg-sp-jumps" id="tgSpJumps">
+                <button type="button" class="tg-sp-jmp wa" id="tgSpFirstWa" title="Nhảy tới test lỗi / lệch đầu tiên"><i class="fa-solid fa-bolt"></i> WA đầu</button>
+                <button type="button" class="tg-sp-jmp" id="tgSpFirst" title="Test đầu tiên (#1)">#1</button>
+                <button type="button" class="tg-sp-jmp" id="tgSpLast" title="Test cuối cùng"><i class="fa-solid fa-forward-step"></i></button>
+              </div>
+            </div>
+          </div>
+        </div>
       </aside>
+
+      <!-- Draggable splitter: Code <-> Preview -->
+      <div class="tg-splitter" id="tgSplitR" title="Kéo ngang để thu hẹp / mở rộng cột Preview (nhấp đúp đặt lại)"></div>
+
+      <!-- Column 3 (RIGHT): Normal Preview OR Stress Test Preview -->
+      <section class="tg-col-full">
+        <div class="tg-sec-h between" id="tgNormalPvHead">
+          <span><span class="tg-step-dot">3</span> Preview full test</span>
+          <div class="tg-mid-actions">
+            <span class="tg-dup-badge hidden" id="tgDupBadge"><i class="fa-solid fa-triangle-exclamation"></i> 0 trùng</span>
+            <button type="button" class="tg-mini-act sm pri" id="tgGenAllPvBtn" title="Sinh toàn bộ test để xem full .INP / .OUT ngay tại đây">
+              <i class="fa-solid fa-bolt"></i><span>Sinh xem hết</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="tg-sec-h between hidden" id="tgStressPvHead">
+          <span><span class="tg-step-dot st">3</span> Preview Stress Test <span class="tg-sp-count" id="tgSpHeadCount">(0)</span></span>
+          <div class="tg-mid-actions">
+            <button type="button" class="tg-mini-act sm" id="tgSpBackToGen" title="Quay về Preview test sinh">
+              <i class="fa-solid fa-arrow-left"></i><span>Xem test sinh</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Normal Generator Preview Card -->
+        <div class="tg-full-card" id="tgNormalPreviewCard">
+          <div class="tg-pv-tabs" id="tgPvTabs">
+            <button type="button" class="tg-pv-tab on" data-pv-slot="first">Đầu <b>#1</b></button>
+            <button type="button" class="tg-pv-tab" data-pv-slot="mid">Giữa <b id="tgPvMidNum">#10</b></button>
+            <button type="button" class="tg-pv-tab" data-pv-slot="last">Max <b id="tgPvLastNum">#20</b></button>
+          </div>
+          <div class="tg-sub-filter hidden" id="tgSubFilter"></div>
+
+          <div class="tg-full-split">
+            <!-- Scrollable Test #1..#N Picker -->
+            <div class="tg-test-list" id="tgTestList"></div>
+
+            <!-- Full Content Viewer -->
+            <div class="tg-test-viewer">
+              <div class="tg-pv-meta">
+                <span id="tgPvFileName">TEST001.INP</span>
+                <span style="display:inline-flex;align-items:center;gap:.26rem">
+                  <span id="tgPvStats">0 dòng · 0 B</span>
+                  <button type="button" class="tg-mini-act sm on" id="tgPvWrapBtn" title="Bật/tắt tự xuống dòng khi tràn ô (Wrap)"><i class="fa-solid fa-text-width"></i> Wrap</button>
+                  <button type="button" class="tg-mini-act sm" id="tgPvRunOut" title="Chạy thử bài giải cho test này"><i class="fa-solid fa-play"></i> .OUT</button>
+                  <button type="button" class="tg-mini-act sm" id="tgPvCopy" title="Copy input"><i class="fa-regular fa-copy"></i></button>
+                </span>
+              </div>
+              <div id="tgPvCode" class="tg-pv-code empty">Thêm khối để xem input mẫu.</div>
+              <div id="tgPvOutWrap" class="hidden">
+                <div class="tg-pv-out-lbl"><i class="fa-solid fa-terminal"></i> Output (.OUT)</div>
+                <pre id="tgPvOut" class="tg-pv-out"></pre>
+              </div>
+              <div id="tgPvStressCmp" class="tg-pv-stress hidden"></div>
+            </div>
+          </div>
+
+          <div class="tg-pv-foot" id="tgPvFoot">Độ lớn tăng dần qua 20 test · test #20 đạt giới hạn tối đa.</div>
+        </div>
+
+        <!-- Dedicated Full-Height Stress Test Preview Card (shows ALL N stress tests, e.g. 50 tests even when normal gen is 20!) -->
+        <div class="tg-full-card tg-sp-card hidden" id="tgStressPreviewCard">
+          <div class="tg-sp-bar">
+            <div class="tg-sp-seg" id="tgSpFilters">
+              <button type="button" class="tg-sp-flt on" data-spf="all">Tất cả <b id="tgSpCntAll">0</b></button>
+              <button type="button" class="tg-sp-flt ac" data-spf="ac">AC <b id="tgSpCntAc">0</b></button>
+              <button type="button" class="tg-sp-flt wa" data-spf="wa">WA <b id="tgSpCntWa">0</b></button>
+              <button type="button" class="tg-sp-flt tle" data-spf="tle">TLE <b id="tgSpCntTle">0</b></button>
+              <button type="button" class="tg-sp-flt mle" data-spf="mle">MLE <b id="tgSpCntMle">0</b></button>
+              <button type="button" class="tg-sp-flt rte" data-spf="rte">RTE <b id="tgSpCntRte">0</b></button>
+              <button type="button" class="tg-sp-flt ce" data-spf="ce">CE <b id="tgSpCntCe">0</b></button>
+            </div>
+          </div>
+
+          <div class="tg-sp-split" id="tgSpSplit">
+            <div class="tg-sp-list" id="tgSpList">
+              <div class="tg-sp-empty">Chưa có test stress.</div>
+            </div>
+            <div class="tg-vsplit" id="tgSpSplitV" title="Kéo ngang để chỉnh bề ngang danh sách test stress"></div>
+            <div class="tg-sp-viewer" id="tgSpViewer">
+              <div class="tg-sp-vhead">
+                <span class="tg-sp-vtitle" id="tgSpVTitle">Chưa chọn test</span>
+                <span class="tg-sp-vacts">
+                  <button type="button" class="tg-mini-act sm on" id="tgSpWrapBtn" title="Bật/tắt xuống dòng"><i class="fa-solid fa-text-width"></i> Wrap</button>
+                  <button type="button" class="tg-mini-act sm" id="tgSpCopyInp" disabled><i class="fa-regular fa-copy"></i> Copy .INP</button>
+                </span>
+              </div>
+              <div class="tg-sp-inp-box" id="tgSpInpBox">
+                <div class="tg-sp-sec"><span>Input (.INP)</span><span class="tg-sp-tag" id="tgSpInpTag">—</span></div>
+                <div class="tg-sp-inp-body" id="tgSpInpBody">Bấm <b>Chạy</b> ở cột Stress Test để bắt đầu so sánh từng test.</div>
+              </div>
+              <div class="tg-hsplit" id="tgSpSplitH" title="Kéo dọc để chỉnh chiều cao vùng Input & Output Diff"></div>
+              <div class="tg-sp-out-box" id="tgSpOutBox">
+                <div class="tg-sp-diff-grid" id="tgSpDiffGrid">
+                  <div class="tg-sp-dcol">
+                    <b class="lbl sol"><span>Bài giải chuẩn (SOL)</span><span class="tg-sp-tag" id="tgSpOutTag">—</span></b>
+                    <div class="tg-sp-dlines wrap" id="tgSpSolLines">—</div>
+                  </div>
+                  <div class="tg-sp-dcol">
+                    <b class="lbl bru">Code trâu (BRUTE)</b>
+                    <div class="tg-sp-dlines wrap" id="tgSpBruLines">—</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="tg-pv-foot" id="tgSpFoot">Chế độ Preview Stress Test — hỗ trợ hiển thị độc lập toàn bộ N test stress.</div>
+        </div>
+      </section>
     </main>
 
     <!-- Compact Glass Micro Status Bar -->

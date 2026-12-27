@@ -453,6 +453,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
 // Đường dẫn đẹp tương thích các liên kết sẵn có trong index.html
 app.get('/huong-dan', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'huong-dan.html')));
 app.get('/sinhtest-studio', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'sinh-test-trinh-duyet.html')));
+app.get('/stress-test', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'stress-test.html')));
 app.get('/sinh-test-trinh-duyet', (_req, res) => res.redirect(301, '/sinhtest-studio'));
 app.get('/trinh-soan-van-ban', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'trinh-soan-van-ban.html')));
 

@@ -1,0 +1,1163 @@
+/* =====================================================================
+ * PokéLab Stress Test, Verify Samples & Full Contest Package (.zip)
+ * Pairs with assets/testgen-stress.css & assets/exam-export-kit.js
+ * ===================================================================== */
+(function () {
+  'use strict';
+
+  const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const getBridge = () => window.__tgBridge || null;
+
+  const BRUTE_TPL = {
+    js: `function solve(input) {\n  // Code trâu (duyệt trực tiếp để đối chiếu)\n  const tokens = input.trim().split(/\\s+/).map(Number);\n  return String(tokens[0] || 0);\n}\n`,
+    py: `# Code trâu (duyệt trực tiếp để đối chiếu)\nimport sys\ndata = sys.stdin.read().split()\nprint(data[0] if data else 0)\n`,
+    cpp: `#include <bits/stdc++.h>\nusing namespace std;\n\nint main() {\n    ios::sync_with_stdio(false);\n    cin.tie(nullptr);\n    // Code trâu (duyệt trực tiếp để đối chiếu)\n    return 0;\n}\n`,
+  };
+
+  // Accurate OI Verdict Classifier: TLE / MLE / RTE / CE
+  function classifyVerdict(errMsg) {
+    const m = String(errMsg || '').toLowerCase();
+    if (/(tle|time\s*limit|timed\s*out|quá thời gian|timeout|aborterror|hết giờ)/.test(m)) return 'tle';
+    if (/(mle|memory\s*limit|out\s*of\s*memory|bad_alloc|memoryerror|vượt bộ nhớ|heap\s*out|sigkill|exit\s*code\s*137|code\s*137|allocation\s*failed)/.test(m)) return 'mle';
+    if (/(lỗi biên dịch|compile\s*error|compilation|syntaxerror|biên dịch\s*solve|biên dịch\s*gen)/.test(m)) return 'ce';
+    return 'rte';
+  }
+  const VERDICT_LABEL = { ac: 'AC', wa: 'WA', tle: 'TLE', mle: 'MLE', rte: 'RTE', ce: 'CE', er: 'ERR' };
+  const isErrVerdict = (s) => s === 'tle' || s === 'mle' || s === 'rte' || s === 'ce' || s === 'er';
+
+  function normOut(s, ignoreWs) {
+    const t = String(s == null ? '' : s).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+    if (!ignoreWs) return t.trimEnd();
+    return t.split('\n').map((l) => l.trim().replace(/\s+/g, ' ')).filter((l, i, a) => l !== '' || i < a.length - 1).join('\n').trim();
+  }
+
+  function renderDiffHtml(expected, actual, inp) {
+    const aLines = String(expected == null ? '' : expected).replace(/\r\n/g, '\n').split('\n');
+    const bLines = String(actual == null ? '' : actual).replace(/\r\n/g, '\n').split('\n');
+    const maxLen = Math.max(aLines.length, bLines.length);
+    const left = [], right = [];
+    for (let i = 0; i < Math.min(maxLen, 120); i++) {
+      const la = aLines[i] ?? '';
+      const lb = bLines[i] ?? '';
+      const same = la.trimEnd() === lb.trimEnd();
+      left.push(`<div class="tgs-diff-line ${same ? '' : 'good'}">${esc(la || ' ')}</div>`);
+      right.push(`<div class="tgs-diff-line ${same ? '' : 'bad'}">${esc(lb || ' ')}</div>`);
+    }
+    return `
+      <div class="tgs-diff-cols">
+        <div class="tgs-diff-col"><b>Input (.INP)</b><div class="tgs-diff-line">${esc(String(inp || '').slice(0, 3000))}</div></div>
+        <div class="tgs-diff-col"><b>Code chuẩn (SOL)</b>${left.join('')}</div>
+        <div class="tgs-diff-col"><b>Code trâu (BRUTE)</b>${right.join('')}</div>
+      </div>`;
+  }
+
+  // Run arbitrary code on exact input list (JS Worker OR backend /api/sinhtest/add with hard TLE abort)
+  async function runCodeOnInputs(lang, code, inputs, tlSec, onProg) {
+    const b = getBridge();
+    if (!b) throw new Error('Bridge chưa sẵn sàng.');
+    const limitSec = Math.max(0.5, Number(tlSec) || 5);
+    if (lang === 'js') {
+      const outs = await b.runJs(code, inputs, limitSec);
+      if (onProg) onProg(inputs.length, inputs.length);
+      return outs;
+    }
+    const apiBase = b.getApiBase();
+    const sid = `${b.getSid()}-s${Date.now()}-${Math.floor(Math.random() * 999)}`;
+    const job = `chk-${Date.now()}-${Math.floor(Math.random() * 99)}`;
+    const post = async (action, body, abortCtrl) => {
+      const r = await fetch(`${apiBase}/api/sinhtest/${action}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Session': sid },
+        body: JSON.stringify(body || {}),
+        signal: abortCtrl ? abortCtrl.signal : undefined,
+      });
+      if (!r.ok) throw new Error((await r.text().catch(() => '')) || `HTTP ${r.status}`);
+      return r;
+    };
+    const arrLiteral = JSON.stringify(inputs);
+    const pyGen = `import sys, json\n_ITEMS = json.loads(${JSON.stringify(arrLiteral)})\n_idx = int(sys.argv[1]) - 1 if len(sys.argv) > 1 else 0\n_idx = max(0, min(len(_ITEMS) - 1, _idx))\nsys.stdout.write(_ITEMS[_idx])\n`;
+    const hardCtrl = new AbortController();
+    // Hard cutoff: allow small compile grace (4s for C++ / 2s for Py) + tlSec * inputs.length
+    const graceMs = lang === 'cpp' ? 4500 : 2000;
+    const hardMs = Math.max(2000, graceMs + Math.ceil(limitSec * 1000 * Math.max(1, inputs.length)));
+    const hardTimer = setTimeout(() => hardCtrl.abort(), hardMs);
+    let polling = true;
+    const pollLoop = (async () => {
+      while (polling) {
+        await new Promise((res) => setTimeout(res, 420));
+        if (!polling) break;
+        try {
+          const pr = await (await post('progress', { job })).json();
+          if (polling && pr && pr.total && onProg) onProg(pr.done || 0, pr.total);
+        } catch {}
+      }
+    })();
+    try {
+      await post('clear', {}).catch(() => {});
+      await post('add', {
+        code: 'CHK',
+        n: String(inputs.length),
+        tl: String(Math.max(1, Math.min(20, Math.ceil(limitSec)))),
+        gen: pyGen,
+        gen_lang: 'py',
+        solve: code,
+        solve_lang: lang,
+        job,
+      }, hardCtrl);
+      clearTimeout(hardTimer);
+      polling = false;
+      const outs = [];
+      for (let k = 0; k < inputs.length; k++) {
+        const vw = await (await post('view', { k })).json();
+        outs.push(vw.out != null ? String(vw.out) : '');
+      }
+      if (onProg) onProg(inputs.length, inputs.length);
+      return outs;
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error(`TLE (quá thời gian giới hạn ${limitSec}s — đã tự ngắt)`);
+      }
+      throw err;
+    } finally {
+      clearTimeout(hardTimer);
+      polling = false;
+      pollLoop.catch(() => {});
+      post('reset', {}).catch(() => {});
+    }
+  }
+
+  // ---------- Modal 1: Stress Test ----------
+  let stressBd = null;
+  let stressStop = false;
+
+  function ensureStressModal() {
+    if (stressBd) return stressBd;
+    stressBd = document.createElement('div');
+    stressBd.id = 'tgsStressBd';
+    stressBd.className = 'tgs-bd hidden';
+    stressBd.innerHTML = `
+      <div class="tgs-modal" role="dialog" aria-modal="true" aria-label="Stress Test đối chiếu code">
+        <div class="tgs-head">
+          <div class="tgs-head-l">
+            <span class="tgs-ico amber"><i class="fa-solid fa-scale-balanced"></i></span>
+            <div>
+              <h3>Stress Test — Code chuẩn ↔ Code trâu</h3>
+              <small>Chạy song song 2 bài giải trên bộ test vừa sinh · dừng ngay khi phát hiện test lệch .OUT</small>
+            </div>
+          </div>
+          <button type="button" class="tgs-close" id="tgsStressClose" title="Đóng (Esc)">✕</button>
+        </div>
+        <div class="tgs-body">
+          <div class="tgs-bar">
+            <label>Số vòng test: <input type="number" id="tgsRounds" min="1" max="200" value="25" style="width:68px"></label>
+            <label><input type="checkbox" id="tgsStopWa" checked> Dừng ngay khi lệch</label>
+            <label><input type="checkbox" id="tgsIgnoreWs" checked> Bỏ qua khoảng trắng thừa</label>
+            <div style="margin-left:auto;display:flex;gap:8px">
+              <button type="button" class="tgs-btn danger hidden" id="tgsStressStop"><i class="fa-solid fa-stop"></i> Dừng</button>
+              <button type="button" class="tgs-btn pri" id="tgsStressRun"><i class="fa-solid fa-play"></i> Chạy đối chiếu</button>
+            </div>
+          </div>
+          <div class="tgs-grid2">
+            <div class="tgs-ed-box">
+              <div class="tgs-ed-head">
+                <span><i class="fa-solid fa-check-double" style="color:#34D399"></i> Code chuẩn (Solution)</span>
+                <select id="tgsSolLang"><option value="js">JS (Offline)</option><option value="cpp">C++ (g++)</option><option value="py">Python 3</option></select>
+              </div>
+              <textarea id="tgsSolCode" class="tgs-ta" spellcheck="false" data-gramm="false"></textarea>
+            </div>
+            <div class="tgs-ed-box">
+              <div class="tgs-ed-head">
+                <span><i class="fa-solid fa-hammer" style="color:#FBBF24"></i> Code trâu (Brute Force)</span>
+                <select id="tgsBruteLang"><option value="js">JS (Offline)</option><option value="cpp">C++ (g++)</option><option value="py">Python 3</option></select>
+              </div>
+              <textarea id="tgsBruteCode" class="tgs-ta" spellcheck="false" data-gramm="false"></textarea>
+            </div>
+          </div>
+          <div class="tgs-prog"><div class="tgs-prog-fill" id="tgsProgFill"></div></div>
+          <div class="tgs-status" id="tgsStressStatus">Sẵn sàng — bấm <b>Chạy đối chiếu</b> để tìm test sai (WA).</div>
+          <div class="tgs-diff-wrap hidden" id="tgsDiffWrap">
+            <div class="tgs-diff-head">
+              <span id="tgsDiffTitle">Lệch kết quả tại Test #1</span>
+              <button type="button" class="tgs-btn" id="tgsCopyWaInp" style="height:24px;font-size:.7rem;padding:0 10px"><i class="fa-regular fa-copy"></i> Copy .INP</button>
+            </div>
+            <div id="tgsDiffBody"></div>
+          </div>
+        </div>
+        <div class="tgs-foot">
+          <button type="button" class="tgs-btn" id="tgsStressClose2">Đóng</button>
+        </div>
+      </div>`;
+    document.body.appendChild(stressBd);
+
+    let lastWaInp = '';
+    const close = () => { stressStop = true; stressBd.classList.add('hidden'); };
+    stressBd.querySelector('#tgsStressClose').onclick = close;
+    stressBd.querySelector('#tgsStressClose2').onclick = close;
+    stressBd.addEventListener('click', (e) => { if (e.target === stressBd) close(); });
+
+    const bruteLangSel = stressBd.querySelector('#tgsBruteLang');
+    bruteLangSel.addEventListener('change', () => {
+      const ta = stressBd.querySelector('#tgsBruteCode');
+      if (!ta.dataset.dirty) ta.value = BRUTE_TPL[bruteLangSel.value] || BRUTE_TPL.js;
+    });
+    stressBd.querySelector('#tgsBruteCode').addEventListener('input', (e) => { e.target.dataset.dirty = '1'; });
+    stressBd.querySelector('#tgsCopyWaInp').onclick = async () => {
+      try { await navigator.clipboard.writeText(lastWaInp); } catch {}
+    };
+    stressBd.querySelector('#tgsStressStop').onclick = () => { stressStop = true; };
+
+    stressBd.querySelector('#tgsStressRun').onclick = async () => {
+      const b = getBridge();
+      if (!b) return;
+      const rounds = Math.max(1, Math.min(200, Number(stressBd.querySelector('#tgsRounds').value) || 25));
+      const stopOnWa = stressBd.querySelector('#tgsStopWa').checked;
+      const ignoreWs = stressBd.querySelector('#tgsIgnoreWs').checked;
+      const solLang = stressBd.querySelector('#tgsSolLang').value;
+      const bruteLang = stressBd.querySelector('#tgsBruteLang').value;
+      const solCode = stressBd.querySelector('#tgsSolCode').value;
+      const bruteCode = stressBd.querySelector('#tgsBruteCode').value;
+      const st = b.getState();
+
+      const runBtn = stressBd.querySelector('#tgsStressRun');
+      const stopBtn = stressBd.querySelector('#tgsStressStop');
+      const statusEl = stressBd.querySelector('#tgsStressStatus');
+      const fillEl = stressBd.querySelector('#tgsProgFill');
+      const diffWrap = stressBd.querySelector('#tgsDiffWrap');
+      const diffBody = stressBd.querySelector('#tgsDiffBody');
+      const diffTitle = stressBd.querySelector('#tgsDiffTitle');
+
+      diffWrap.classList.add('hidden');
+      stressStop = false;
+      runBtn.disabled = true;
+      stopBtn.classList.remove('hidden');
+
+      let passed = 0, failed = 0;
+      const tl = st.timeLimit || 8;
+      try {
+        const inputs = [];
+        for (let i = 1; i <= rounds; i++) inputs.push(b.generateInput(i));
+
+        if ((solLang !== 'js' || bruteLang !== 'js') && !st.serverOnline) {
+          throw new Error('C++ / Python cần máy chủ biên dịch đang Online. Hãy chuyển sang JS (Offline) hoặc khởi động server.');
+        }
+
+        const chunk = (solLang === 'js' && bruteLang === 'js') ? 1 : rounds;
+        if (chunk === 1) {
+          for (let i = 0; i < inputs.length; i++) {
+            if (stressStop) break;
+            fillEl.style.width = `${Math.round(((i + 1) / rounds) * 100)}%`;
+            statusEl.className = 'tgs-status warn';
+            statusEl.textContent = `Đang chấm test #${i + 1}/${rounds}… (OK: ${passed}, Lệch: ${failed})`;
+            const [[outA], [outB]] = await Promise.all([
+              runCodeOnInputs(solLang, solCode, [inputs[i]], tl),
+              runCodeOnInputs(bruteLang, bruteCode, [inputs[i]], tl),
+            ]);
+            if (normOut(outA, ignoreWs) === normOut(outB, ignoreWs)) {
+              passed++;
+            } else {
+              failed++;
+              lastWaInp = inputs[i];
+              diffTitle.textContent = `Lệch kết quả (WA) tại Test #${i + 1}`;
+              diffBody.innerHTML = renderDiffHtml(outA, outB, inputs[i]);
+              diffWrap.classList.remove('hidden');
+              if (stopOnWa) break;
+            }
+          }
+        } else {
+          statusEl.className = 'tgs-status warn';
+          statusEl.textContent = `Đang biên dịch & chấm song song ${rounds} test trên máy chủ…`;
+          fillEl.style.width = '40%';
+          const [outsA, outsB] = await Promise.all([
+            runCodeOnInputs(solLang, solCode, inputs, tl),
+            runCodeOnInputs(bruteLang, bruteCode, inputs, tl),
+          ]);
+          fillEl.style.width = '100%';
+          for (let i = 0; i < inputs.length; i++) {
+            if (normOut(outsA[i], ignoreWs) === normOut(outsB[i], ignoreWs)) passed++;
+            else {
+              failed++;
+              if (diffWrap.classList.contains('hidden')) {
+                lastWaInp = inputs[i];
+                diffTitle.textContent = `Lệch kết quả (WA) tại Test #${i + 1}`;
+                diffBody.innerHTML = renderDiffHtml(outsA[i], outsB[i], inputs[i]);
+                diffWrap.classList.remove('hidden');
+              }
+              if (stopOnWa) break;
+            }
+          }
+        }
+
+        if (stressStop) {
+          statusEl.className = 'tgs-status warn';
+          statusEl.textContent = `Đã dừng · OK: ${passed}, Lệch: ${failed}.`;
+        } else if (failed === 0) {
+          statusEl.className = 'tgs-status ok';
+          statusEl.innerHTML = `<i class="fa-solid fa-circle-check"></i> Khớp hoàn toàn! ${passed}/${rounds} test AC.`;
+        } else {
+          statusEl.className = 'tgs-status wa';
+          statusEl.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> Phát hiện ${failed} test lệch! (AC: ${passed}) — xem diff chi tiết phía dưới.`;
+        }
+      } catch (err) {
+        statusEl.className = 'tgs-status wa';
+        statusEl.textContent = `⚠ ${err.message || err}`;
+      } finally {
+        runBtn.disabled = false;
+        stopBtn.classList.add('hidden');
+      }
+    };
+
+    return stressBd;
+  }
+
+  function openStress() {
+    const b = getBridge();
+    const bd = ensureStressModal();
+    if (b) {
+      const st = b.getState();
+      const lang = (st.solMode === 'cpp' || st.solMode === 'py' || st.solMode === 'js') ? st.solMode : 'js';
+      bd.querySelector('#tgsSolLang').value = lang;
+      bd.querySelector('#tgsSolCode').value = st.solCode || BRUTE_TPL[lang];
+      const bruteTa = bd.querySelector('#tgsBruteCode');
+      if (!bruteTa.dataset.dirty) {
+        bd.querySelector('#tgsBruteLang').value = lang;
+        bruteTa.value = BRUTE_TPL[lang];
+      }
+    }
+    bd.classList.remove('hidden');
+  }
+
+  // ---------- Modal 2: Verify Samples ----------
+  let verifyBd = null;
+  let samplesData = [];
+
+  function loadSamplesFromContext() {
+    try {
+      const ctx = JSON.parse(localStorage.getItem('pokelab_testgen_context_v1') || 'null');
+      if (ctx) {
+        if (Array.isArray(ctx.samples) && ctx.samples.length) {
+          return ctx.samples.map((t) => ({ input: t.input || '', expected: t.output || '', status: '', actual: '', ms: 0 }));
+        }
+        if (ctx.sampleInput || ctx.sampleOutput) {
+          return [{ input: ctx.sampleInput || '', expected: ctx.sampleOutput || '', status: '', actual: '', ms: 0 }];
+        }
+      }
+    } catch {}
+    return [{ input: '', expected: '', status: '', actual: '', ms: 0 }];
+  }
+
+  function renderSampleRows() {
+    const list = verifyBd.querySelector('#tgsSampList');
+    list.innerHTML = samplesData.map((s, i) => `
+      <div class="tgs-samp ${s.status === 'pass' ? 'pass' : s.status === 'fail' ? 'fail' : ''}" data-si="${i}">
+        <div class="tgs-samp-top">
+          <span><i class="fa-solid fa-flask"></i> Test mẫu #${i + 1}</span>
+          <span style="display:inline-flex;align-items:center;gap:6px">
+            ${s.status === 'pass' ? `<span class="tgs-pill pass">✓ PASS (${s.ms}ms)</span>` : s.status === 'fail' ? `<span class="tgs-pill fail">✗ FAIL (${s.ms}ms)</span>` : '<span class="tgs-pill">Chưa chạy</span>'}
+            ${samplesData.length > 1 ? `<button type="button" class="tgs-close" data-sdel="${i}" style="width:22px;height:22px;font-size:.7rem" title="Xoá">×</button>` : ''}
+          </span>
+        </div>
+        <div class="tgs-samp-grid">
+          <label>Input (.INP)<textarea data-sinp="${i}" spellcheck="false" data-gramm="false">${esc(s.input)}</textarea></label>
+          <label>Output kỳ vọng (trong đề)<textarea data-sexp="${i}" spellcheck="false" data-gramm="false">${esc(s.expected)}</textarea></label>
+          <label>Output thực tế (từ code)<pre>${esc(s.actual || '—')}</pre></label>
+        </div>
+      </div>`).join('');
+
+    list.querySelectorAll('[data-sinp]').forEach((el) => {
+      el.addEventListener('input', () => { samplesData[Number(el.dataset.sinp)].input = el.value; });
+    });
+    list.querySelectorAll('[data-sexp]').forEach((el) => {
+      el.addEventListener('input', () => { samplesData[Number(el.dataset.sexp)].expected = el.value; });
+    });
+    list.querySelectorAll('[data-sdel]').forEach((el) => {
+      el.onclick = () => { samplesData.splice(Number(el.dataset.sdel), 1); renderSampleRows(); };
+    });
+  }
+
+  function ensureVerifyModal() {
+    if (verifyBd) return verifyBd;
+    verifyBd = document.createElement('div');
+    verifyBd.id = 'tgsVerifyBd';
+    verifyBd.className = 'tgs-bd hidden';
+    verifyBd.innerHTML = `
+      <div class="tgs-modal sm" role="dialog" aria-modal="true" aria-label="Kiểm tra test mẫu">
+        <div class="tgs-head">
+          <div class="tgs-head-l">
+            <span class="tgs-ico emerald"><i class="fa-solid fa-clipboard-check"></i></span>
+            <div>
+              <h3>Tự kiểm tra test mẫu (Verify Samples)</h3>
+              <small>Chạy code bài giải hiện tại qua từng ví dụ #test1, #test2… để tránh in đề sai output</small>
+            </div>
+          </div>
+          <button type="button" class="tgs-close" id="tgsVerClose" title="Đóng (Esc)">✕</button>
+        </div>
+        <div class="tgs-body">
+          <div class="tgs-bar">
+            <label><input type="checkbox" id="tgsVerIgnoreWs" checked> Bỏ qua khoảng trắng thừa</label>
+            <button type="button" class="tgs-btn" id="tgsAddSamp"><i class="fa-solid fa-plus"></i> Thêm mẫu</button>
+            <button type="button" class="tgs-btn" id="tgsReloadSamp"><i class="fa-solid fa-rotate"></i> Nạp lại từ đề</button>
+            <button type="button" class="tgs-btn emerald" id="tgsVerRun" style="margin-left:auto"><i class="fa-solid fa-play"></i> Kiểm tra ngay</button>
+          </div>
+          <div class="tgs-status" id="tgsVerStatus">Đang dùng code bài giải ở cột <b>Bài giải</b>. Bấm <b>Kiểm tra ngay</b>!</div>
+          <div class="tgs-samp-list" id="tgsSampList"></div>
+        </div>
+        <div class="tgs-foot">
+          <button type="button" class="tgs-btn" id="tgsVerClose2">Đóng</button>
+        </div>
+      </div>`;
+    document.body.appendChild(verifyBd);
+
+    const close = () => verifyBd.classList.add('hidden');
+    verifyBd.querySelector('#tgsVerClose').onclick = close;
+    verifyBd.querySelector('#tgsVerClose2').onclick = close;
+    verifyBd.addEventListener('click', (e) => { if (e.target === verifyBd) close(); });
+    verifyBd.querySelector('#tgsAddSamp').onclick = () => { samplesData.push({ input: '', expected: '', status: '', actual: '', ms: 0 }); renderSampleRows(); };
+    verifyBd.querySelector('#tgsReloadSamp').onclick = () => { samplesData = loadSamplesFromContext(); renderSampleRows(); };
+
+    verifyBd.querySelector('#tgsVerRun').onclick = async () => {
+      const b = getBridge();
+      if (!b) return;
+      const st = b.getState();
+      const lang = (st.solMode === 'cpp' || st.solMode === 'py' || st.solMode === 'js') ? st.solMode : 'js';
+      const statusEl = verifyBd.querySelector('#tgsVerStatus');
+      const ignoreWs = verifyBd.querySelector('#tgsVerIgnoreWs').checked;
+      const runBtn = verifyBd.querySelector('#tgsVerRun');
+
+      if (!st.solCode || !st.solCode.trim()) {
+        statusEl.className = 'tgs-status wa';
+        statusEl.textContent = 'Chưa có code bài giải ở cột 3 (Bài giải).';
+        return;
+      }
+      if (lang !== 'js' && !st.serverOnline) {
+        statusEl.className = 'tgs-status wa';
+        statusEl.textContent = 'C++ / Python cần máy chủ biên dịch Online (hoặc chuyển tab Bài giải sang JS Offline).';
+        return;
+      }
+
+      runBtn.disabled = true;
+      statusEl.className = 'tgs-status warn';
+      statusEl.textContent = `Đang chạy ${samplesData.length} test mẫu bằng ${lang.toUpperCase()}…`;
+      try {
+        const t0 = performance.now();
+        const inputs = samplesData.map((s) => s.input || '');
+        const outs = await runCodeOnInputs(lang, st.solCode, inputs, st.timeLimit || 8);
+        const avgMs = Math.max(1, Math.round((performance.now() - t0) / Math.max(1, samplesData.length)));
+        let okCount = 0;
+        samplesData.forEach((s, i) => {
+          s.actual = outs[i] ?? '';
+          s.ms = avgMs;
+          const ok = normOut(s.actual, ignoreWs) === normOut(s.expected, ignoreWs);
+          s.status = ok ? 'pass' : 'fail';
+          if (ok) okCount++;
+        });
+        renderSampleRows();
+        statusEl.className = okCount === samplesData.length ? 'tgs-status ok' : 'tgs-status wa';
+        statusEl.innerHTML = okCount === samplesData.length
+          ? `<i class="fa-solid fa-circle-check"></i> Hoàn hảo! ${okCount}/${samplesData.length} test mẫu khớp 100%!`
+          : `<i class="fa-solid fa-triangle-exclamation"></i> Khớp ${okCount}/${samplesData.length} test mẫu — hãy kiểm tra lại các test màu đỏ!`;
+      } catch (err) {
+        statusEl.className = 'tgs-status wa';
+        statusEl.textContent = `⚠ ${err.message || err}`;
+      } finally {
+        runBtn.disabled = false;
+      }
+    };
+
+    return verifyBd;
+  }
+
+  function openVerify() {
+    const bd = ensureVerifyModal();
+    samplesData = loadSamplesFromContext();
+    renderSampleRows();
+    bd.classList.remove('hidden');
+  }
+
+  // ---------- Action 3: Full Contest Package (.zip) ----------
+  async function handleExportContestPkg() {
+    const b = getBridge();
+    const kit = window.__examExport;
+    if (!b || !kit) { alert('Chưa nạp xong mô-đun xuất gói bài thi.'); return; }
+    const btn = document.getElementById('tgPkgBtn');
+    const oldHtml = btn ? btn.innerHTML : '';
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>'; }
+    try {
+      const st = b.getState();
+      const count = Math.max(1, Math.min(200, st.count || 20));
+      const inputs = [];
+      for (let i = 1; i <= count; i++) inputs.push(b.generateInput(i));
+      let outputs = null;
+      if (st.solMode === 'js' && st.solCode.trim()) {
+        outputs = await b.runJs(st.solCode, inputs, st.timeLimit || 10);
+      } else if ((st.solMode === 'cpp' || st.solMode === 'py') && st.serverOnline && st.solCode.trim()) {
+        outputs = await runCodeOnInputs(st.solMode, st.solCode, inputs, st.timeLimit || 10);
+      }
+      const tests = inputs.map((inp, i) => ({ input: inp, output: outputs ? outputs[i] : null }));
+      const res = kit.downloadContestZip({
+        code: st.code,
+        timeLimit: st.timeLimit,
+        solutionCode: st.solCode,
+        solutionLang: st.solMode,
+        genPy: st.genPy,
+        tests,
+      });
+      if (btn) btn.innerHTML = '<i class="fa-solid fa-check"></i>';
+      if (typeof b.showToast === 'function') b.showToast(`Đã tải gói ${res.code}_CONTEST_PACKAGE.zip (${res.fileCount} file)!`);
+      setTimeout(() => { if (btn) { btn.innerHTML = oldHtml; btn.disabled = false; } }, 1200);
+    } catch (err) {
+      alert(`Lỗi xuất gói bài thi: ${err.message || err}`);
+      if (btn) { btn.innerHTML = oldHtml; btn.disabled = false; }
+    }
+  }
+
+  // Compact Light/Dark syntax highlighter for embedded Stress pane
+  const _KW_JS = new Set(['const', 'let', 'var', 'function', 'return', 'for', 'while', 'if', 'else', 'of', 'in', 'new', 'true', 'false', 'null', 'typeof', 'break', 'continue', 'try', 'catch', 'throw']);
+  const _KW_CPP = new Set(['using', 'namespace', 'std', 'return', 'for', 'while', 'if', 'else', 'do', 'break', 'continue', 'struct', 'class', 'const', 'auto', 'true', 'false', 'nullptr', 'sizeof', 'switch', 'case']);
+  const _TY_CPP = new Set(['int', 'long', 'double', 'float', 'bool', 'char', 'string', 'void', 'vector', 'pair', 'map', 'set', 'queue', 'stack', 'deque', 'unordered_map', 'size_t']);
+  const _KW_PY = new Set(['import', 'from', 'as', 'def', 'return', 'for', 'while', 'if', 'elif', 'else', 'in', 'not', 'and', 'or', 'True', 'False', 'None', 'break', 'continue', 'pass', 'with', 'try', 'except', 'lambda', 'class']);
+
+  function highlightEmbCode(src, lang) {
+    const code = String(src == null ? '' : src);
+    const isPy = lang === 'py', isCpp = lang === 'cpp';
+    const kw = isPy ? _KW_PY : isCpp ? _KW_CPP : _KW_JS;
+    return code.split('\n').map((line) => {
+      if (isCpp && /^\s*#/.test(line)) return `<span class="tk-pre">${esc(line)}</span>`;
+      let i = 0, out = '';
+      while (i < line.length) {
+        const ch = line[i];
+        if ((isPy && ch === '#') || (!isPy && ch === '/' && line[i + 1] === '/')) {
+          out += `<span class="tk-com">${esc(line.slice(i))}</span>`; break;
+        }
+        if (ch === '"' || ch === "'" || (!isCpp && ch === '`')) {
+          let j = i + 1;
+          while (j < line.length) { if (line[j] === '\\') { j += 2; continue; } if (line[j] === ch) { j++; break; } j++; }
+          out += `<span class="tk-str">${esc(line.slice(i, j))}</span>`; i = j; continue;
+        }
+        if (/[0-9]/.test(ch) && (i === 0 || !/[A-Za-z0-9_]/.test(line[i - 1]))) {
+          let j = i + 1; while (j < line.length && /[0-9.xXa-fA-FeE_]/.test(line[j])) j++;
+          out += `<span class="tk-num">${esc(line.slice(i, j))}</span>`; i = j; continue;
+        }
+        if (/[A-Za-z_]/.test(ch)) {
+          let j = i + 1; while (j < line.length && /[A-Za-z0-9_]/.test(line[j])) j++;
+          const w = line.slice(i, j);
+          if (kw.has(w)) out += `<span class="tk-kw">${esc(w)}</span>`;
+          else if (isCpp && _TY_CPP.has(w)) out += `<span class="tk-type">${esc(w)}</span>`;
+          else if (line[j] === '(') out += `<span class="tk-fn">${esc(w)}</span>`;
+          else out += esc(w);
+          i = j; continue;
+        }
+        out += esc(ch); i++;
+      }
+      return out;
+    }).join('\n') + (code.endsWith('\n') ? ' ' : '');
+  }
+
+  function initEmbeddedPane() {
+    const solTab = document.getElementById('tgCol3SolTab');
+    const stTab = document.getElementById('tgCol3StressTab');
+    const solPane = document.getElementById('tgCol3SolPane');
+    const stPane = document.getElementById('tgCol3StressPane');
+    const badge = document.getElementById('tgCol3StressBadge');
+    if (!solTab || !stTab || !solPane || !stPane) return;
+
+    const EMB_DRAFT_KEY = 'pokelab_testgen_emb_stress_v1';
+    const normPvHead = document.getElementById('tgNormalPvHead');
+    const stPvHead = document.getElementById('tgStressPvHead');
+    const normPvCard = document.getElementById('tgNormalPreviewCard');
+    const stPvCard = document.getElementById('tgStressPreviewCard');
+
+    const showPane = (which) => {
+      const isStress = which === 'stress';
+      solTab.classList.toggle('on', !isStress);
+      stTab.classList.toggle('on', isStress);
+      solTab.setAttribute('aria-selected', String(!isStress));
+      stTab.setAttribute('aria-selected', String(isStress));
+      solPane.classList.toggle('hidden', isStress);
+      stPane.classList.toggle('hidden', !isStress);
+      // Swap RIGHT column cleanly: hide normal 20-test preview, show dedicated Stress Test Preview!
+      if (normPvHead) normPvHead.classList.toggle('hidden', isStress);
+      if (normPvCard) normPvCard.classList.toggle('hidden', isStress);
+      if (stPvHead) stPvHead.classList.toggle('hidden', !isStress);
+      if (stPvCard) stPvCard.classList.toggle('hidden', !isStress);
+    };
+    solTab.addEventListener('click', () => showPane('sol'));
+    stTab.addEventListener('click', () => showPane('stress'));
+    const backGenBtn = document.getElementById('tgSpBackToGen');
+    if (backGenBtn) backGenBtn.addEventListener('click', () => showPane('sol'));
+    window.__tgStressShowPane = showPane;
+
+    // Universal pointer-capture inner splitters (horizontal & vertical)
+    function attachFlexSplit(handleEl, targetEl, axis, minPx, maxPx, dir) {
+      if (!handleEl || !targetEl) return;
+      const defaultBasis = targetEl.style.flexBasis || '';
+      handleEl.addEventListener('dblclick', () => {
+        targetEl.style.flex = defaultBasis ? `0 0 ${defaultBasis}` : '';
+      });
+      handleEl.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        handleEl.setPointerCapture(e.pointerId);
+        handleEl.classList.add('dragging');
+        const startPos = axis === 'x' ? e.clientX : e.clientY;
+        const rect = targetEl.getBoundingClientRect();
+        const startSize = axis === 'x' ? rect.width : rect.height;
+        const onMove = (ev) => {
+          const d = ((axis === 'x' ? ev.clientX : ev.clientY) - startPos) * (dir || 1);
+          const next = Math.max(minPx, Math.min(maxPx, startSize + d));
+          targetEl.style.flex = `0 0 ${Math.round(next)}px`;
+        };
+        const onUp = () => {
+          handleEl.classList.remove('dragging');
+          handleEl.removeEventListener('pointermove', onMove);
+          handleEl.removeEventListener('pointerup', onUp);
+        };
+        handleEl.addEventListener('pointermove', onMove);
+        handleEl.addEventListener('pointerup', onUp);
+      });
+    }
+    attachFlexSplit(document.getElementById('tgEmbSplitH'), document.getElementById('tgEmbBottom'), 'y', 58, 340, -1);
+    attachFlexSplit(document.getElementById('tgSpSplitV'), document.getElementById('tgSpList'), 'x', 72, 260, 1);
+    attachFlexSplit(document.getElementById('tgSpSplitH'), document.getElementById('tgSpInpBox'), 'y', 64, 420, 1);
+
+    let embLang = 'js';
+    let embCodes = { ...BRUTE_TPL };
+    try {
+      const saved = JSON.parse(localStorage.getItem(EMB_DRAFT_KEY) || 'null');
+      if (saved && saved.codes) embCodes = { ...BRUTE_TPL, ...saved.codes };
+      if (saved && saved.lang) embLang = saved.lang;
+    } catch {}
+
+    let embStop = false;
+    let embResults = [];
+    let embSel = -1;
+    const bruTa = document.getElementById('tgEmbBruCode');
+    const gutEl = document.getElementById('tgEmbGutter');
+    const hlEl = document.getElementById('tgEmbHl');
+    const langBtns = Array.from(document.querySelectorAll('#tgEmbLangRow [data-emb-lang]'));
+
+    const syncEmbEditor = () => {
+      const txt = bruTa.value || '';
+      const lines = txt.split('\n').length;
+      if (gutEl) gutEl.textContent = Array.from({ length: lines }, (_, i) => i + 1).join('\n');
+      if (hlEl) {
+        hlEl.innerHTML = highlightEmbCode(txt, embLang);
+        hlEl.scrollTop = bruTa.scrollTop;
+        hlEl.scrollLeft = bruTa.scrollLeft;
+      }
+    };
+    const saveEmbDraft = () => {
+      embCodes[embLang] = bruTa.value;
+      try { localStorage.setItem(EMB_DRAFT_KEY, JSON.stringify({ lang: embLang, codes: embCodes })); } catch {}
+    };
+
+    bruTa.value = embCodes[embLang] || BRUTE_TPL.js;
+    langBtns.forEach((b) => b.classList.toggle('on', b.dataset.embLang === embLang));
+    syncEmbEditor();
+
+    langBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        embCodes[embLang] = bruTa.value;
+        embLang = btn.dataset.embLang;
+        langBtns.forEach((x) => x.classList.toggle('on', x === btn));
+        bruTa.value = embCodes[embLang] || BRUTE_TPL[embLang] || '';
+        syncEmbEditor();
+        saveEmbDraft();
+      });
+    });
+    bruTa.addEventListener('input', () => { syncEmbEditor(); saveEmbDraft(); });
+    bruTa.addEventListener('scroll', () => {
+      if (gutEl) gutEl.scrollTop = bruTa.scrollTop;
+      if (hlEl) { hlEl.scrollTop = bruTa.scrollTop; hlEl.scrollLeft = bruTa.scrollLeft; }
+    });
+    bruTa.addEventListener('keydown', (e) => {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const s = bruTa.selectionStart, end = bruTa.selectionEnd;
+        bruTa.value = bruTa.value.slice(0, s) + '    ' + bruTa.value.slice(end);
+        bruTa.selectionStart = bruTa.selectionEnd = s + 4;
+        syncEmbEditor(); saveEmbDraft();
+      }
+    });
+
+    // Wrap, Upload & Copy
+    const wrapBtn = document.getElementById('tgEmbWrapBtn');
+    if (wrapBtn) {
+      wrapBtn.onclick = () => {
+        const on = bruTa.classList.toggle('wrap');
+        if (hlEl) hlEl.classList.toggle('wrap', on);
+        wrapBtn.classList.toggle('on', on);
+      };
+    }
+    const upBtn = document.getElementById('tgEmbUploadBtn');
+    const upInp = document.getElementById('tgEmbBruFile');
+    if (upBtn && upInp) {
+      upBtn.onclick = () => upInp.click();
+      upInp.onchange = async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const low = f.name.toLowerCase();
+        const det = (low.endsWith('.cpp') || low.endsWith('.cc') || low.endsWith('.cxx')) ? 'cpp' : low.endsWith('.py') ? 'py' : low.endsWith('.js') ? 'js' : null;
+        if (det) {
+          embLang = det;
+          langBtns.forEach((x) => x.classList.toggle('on', x.dataset.embLang === det));
+        }
+        bruTa.value = await f.text();
+        syncEmbEditor(); saveEmbDraft();
+      };
+    }
+    const cpCodeBtn = document.getElementById('tgEmbCopyCodeBtn');
+    if (cpCodeBtn) cpCodeBtn.onclick = () => navigator.clipboard?.writeText(bruTa.value).catch(() => {});
+
+    const runBtn = document.getElementById('tgEmbRunBtn');
+    const stopBtn = document.getElementById('tgEmbStopBtn');
+    const fill = document.getElementById('tgEmbProgFill');
+    const statusEl = document.getElementById('tgEmbStatus');
+    const pillsEl = document.getElementById('tgEmbPills'); // removed from Col 2 (kept null-safe)
+    window.__tgStressMap = window.__tgStressMap || {};
+
+    function buildLineDiffHtml(leftRaw, rightRaw, leftLbl, rightLbl) {
+      const aL = String(leftRaw ?? '').replace(/\r\n/g, '\n').split('\n');
+      const bL = String(rightRaw ?? '').replace(/\r\n/g, '\n').split('\n');
+      const maxL = Math.max(aL.length, bL.length);
+      const sH = [], bH = [];
+      for (let k = 0; k < Math.min(maxL, 120); k++) {
+        const la = aL[k] ?? '', lb = bL[k] ?? '';
+        const same = la.trimEnd() === lb.trimEnd();
+        sH.push(`<div class="tg-pv-dl ${same ? '' : 'good'}">${esc(la || ' ')}</div>`);
+        bH.push(`<div class="tg-pv-dl ${same ? '' : 'bad'}">${esc(lb || ' ')}</div>`);
+      }
+      return `<div class="tg-pv-stress-grid">
+        <div class="tg-pv-stress-col"><span class="lbl sol">${leftLbl}</span>${sH.join('')}</div>
+        <div class="tg-pv-stress-col"><span class="lbl bru">${rightLbl}</span>${bH.join('')}</div>
+      </div>`;
+    }
+
+    // ---------- Dedicated Full-Height Stress Test Preview (independent N tests!) ----------
+    let spFilter = 'all';
+    let spWrap = true;
+    const spList = document.getElementById('tgSpList');
+    const spHeadCount = document.getElementById('tgSpHeadCount');
+    const spCntAll = document.getElementById('tgSpCntAll');
+    const spCntAc = document.getElementById('tgSpCntAc');
+    const spCntWa = document.getElementById('tgSpCntWa');
+    const spCntTle = document.getElementById('tgSpCntTle');
+    const spCntMle = document.getElementById('tgSpCntMle');
+    const spCntRte = document.getElementById('tgSpCntRte');
+    const spCntCe = document.getElementById('tgSpCntCe');
+    const spVTitle = document.getElementById('tgSpVTitle');
+    const spInpBody = document.getElementById('tgSpInpBody');
+    const spInpTag = document.getElementById('tgSpInpTag');
+    const spOutTag = document.getElementById('tgSpOutTag');
+    const spSolLines = document.getElementById('tgSpSolLines');
+    const spBruLines = document.getElementById('tgSpBruLines');
+    const spCopyInp = document.getElementById('tgSpCopyInp');
+    const spWrapBtn = document.getElementById('tgSpWrapBtn');
+    const spFoot = document.getElementById('tgSpFoot');
+
+    const flashBtn = (btn, html) => {
+      if (!btn) return;
+      const old = btn.innerHTML;
+      btn.innerHTML = html;
+      setTimeout(() => { btn.innerHTML = old; }, 1200);
+    };
+
+    const updateSpStats = () => {
+      const c = { ac: 0, wa: 0, tle: 0, mle: 0, rte: 0, ce: 0 };
+      embResults.forEach((x) => { if (c[x.status] !== undefined) c[x.status]++; });
+      if (spHeadCount) spHeadCount.textContent = String(embResults.length);
+      if (spCntAll) spCntAll.textContent = String(embResults.length);
+      if (spCntAc) spCntAc.textContent = String(c.ac);
+      if (spCntWa) spCntWa.textContent = String(c.wa);
+      if (spCntTle) spCntTle.textContent = String(c.tle);
+      if (spCntMle) spCntMle.textContent = String(c.mle);
+      if (spCntRte) spCntRte.textContent = String(c.rte);
+      if (spCntCe) spCntCe.textContent = String(c.ce);
+      if (spFoot) spFoot.textContent = embResults.length
+        ? `${embResults.length} test · AC ${c.ac} · WA ${c.wa} · TLE ${c.tle} · MLE ${c.mle} · RTE ${c.rte} · CE ${c.ce}`
+        : 'Chế độ Preview Stress Test — độc lập với số test sinh.';
+    };
+
+    const renderSpViewer = (r) => {
+      if (!spVTitle) return;
+      if (!r) {
+        spVTitle.className = 'tg-sp-vtitle';
+        spVTitle.textContent = 'Chưa chọn test';
+        if (spInpBody) spInpBody.textContent = 'Bấm Chạy ở cột Stress Test để bắt đầu so sánh từng test.';
+        if (spInpTag) { spInpTag.className = 'tg-sp-tag'; spInpTag.textContent = '—'; }
+        if (spOutTag) { spOutTag.className = 'tg-sp-tag'; spOutTag.textContent = '—'; }
+        if (spSolLines) spSolLines.textContent = '—';
+        if (spBruLines) spBruLines.textContent = '—';
+        if (spCopyInp) spCopyInp.disabled = true;
+        return;
+      }
+      if (spCopyInp) spCopyInp.disabled = false;
+      const vTxt = r.status === 'ac' ? 'AC ✓' : r.status === 'wa' ? 'WA ✗' : (VERDICT_LABEL[r.status] || 'ERR') + ' !';
+      spVTitle.className = `tg-sp-vtitle ${r.status}`;
+      spVTitle.textContent = `Test #${String(r.idx).padStart(2, '0')} · ${vTxt}`;
+      const sameInp = !r.stdInput || String(r.stdInput).trim() === String(r.input || '').trim();
+      if (spInpTag) {
+        spInpTag.className = `tg-sp-tag ${sameInp ? 'ok' : 'diff'}`;
+        spInpTag.textContent = sameInp ? '✓ Khớp Input chuẩn' : '≠ Khác Input chuẩn';
+      }
+      if (spInpBody) {
+        spInpBody.className = `tg-sp-inp-body${spWrap ? ' wrap' : ''}`;
+        spInpBody.textContent = String(r.input || '').slice(0, 12000) || '(trống)';
+      }
+      if (spOutTag) {
+        spOutTag.className = `tg-sp-tag ${r.status === 'ac' ? 'ok' : isErrVerdict(r.status) ? r.status : 'diff'}`;
+        spOutTag.textContent = r.status === 'ac' ? '✓ Khớp' : r.status === 'wa' ? '✗ Lệch' : (VERDICT_LABEL[r.status] || 'ERR');
+      }
+      if (r.err) {
+        if (spSolLines) spSolLines.innerHTML = `<div class="tg-pv-dl bad">${esc(r.err)}</div>`;
+        if (spBruLines) spBruLines.innerHTML = `<div class="tg-pv-dl bad">${esc(r.err)}</div>`;
+      } else {
+        const aL = String(r.solOut ?? '').replace(/\r\n/g, '\n').split('\n');
+        const bL = String(r.bruOut ?? '').replace(/\r\n/g, '\n').split('\n');
+        const maxL = Math.max(aL.length, bL.length);
+        const sH = [], bH = [];
+        for (let k = 0; k < Math.min(maxL, 140); k++) {
+          const la = aL[k] ?? '', lb = bL[k] ?? '';
+          const same = la.trimEnd() === lb.trimEnd();
+          sH.push(`<div class="tg-pv-dl ${same ? '' : 'good'}">${esc(la || ' ')}</div>`);
+          bH.push(`<div class="tg-pv-dl ${same ? '' : 'bad'}">${esc(lb || ' ')}</div>`);
+        }
+        if (spSolLines) { spSolLines.className = `tg-sp-dlines${spWrap ? ' wrap' : ''}`; spSolLines.innerHTML = sH.join(''); }
+        if (spBruLines) { spBruLines.className = `tg-sp-dlines${spWrap ? ' wrap' : ''}`; spBruLines.innerHTML = bH.join(''); }
+      }
+    };
+
+    const renderSpList = () => {
+      updateSpStats();
+      if (!spList) return;
+      const shown = spFilter === 'all' ? embResults : embResults.filter((x) => x.status === spFilter);
+      if (!shown.length) {
+        spList.innerHTML = `<div class="tg-sp-empty">${embResults.length ? 'Không có test ở bộ lọc này.' : 'Chưa có test stress.'}</div>`;
+        return;
+      }
+      spList.innerHTML = shown.map((r) => {
+        const i = embResults.indexOf(r);
+        const mk = r.status === 'ac' ? '✓' : r.status === 'wa' ? '✗' : (VERDICT_LABEL[r.status] || '!');
+        return `<button type="button" class="tg-sp-row ${r.status} ${i === embSel ? 'on' : ''}" data-spi="${i}"><span>#${String(r.idx).padStart(2, '0')}</span><span class="mk">${mk}</span></button>`;
+      }).join('');
+      spList.querySelectorAll('[data-spi]').forEach((btn) => {
+        btn.onclick = () => renderEmbResult(Number(btn.dataset.spi));
+      });
+    };
+
+    document.querySelectorAll('#tgSpFilters [data-spf]').forEach((btn) => {
+      btn.onclick = () => {
+        spFilter = btn.dataset.spf;
+        document.querySelectorAll('#tgSpFilters [data-spf]').forEach((b) => b.classList.toggle('on', b === btn));
+        renderSpList();
+      };
+    });
+    if (document.getElementById('tgSpFirst')) {
+      document.getElementById('tgSpFirst').onclick = () => { if (embResults.length) renderEmbResult(0); };
+    }
+    if (document.getElementById('tgSpLast')) {
+      document.getElementById('tgSpLast').onclick = () => { if (embResults.length) renderEmbResult(embResults.length - 1); };
+    }
+    if (document.getElementById('tgSpFirstWa')) {
+      document.getElementById('tgSpFirstWa').onclick = () => {
+        const wi = embResults.findIndex((x) => x.status !== 'ac');
+        if (wi >= 0) renderEmbResult(wi);
+      };
+    }
+    if (spWrapBtn) {
+      spWrapBtn.onclick = () => {
+        spWrap = !spWrap;
+        spWrapBtn.classList.toggle('on', spWrap);
+        renderSpViewer(embResults[embSel] || null);
+      };
+    }
+    if (spCopyInp) {
+      spCopyInp.onclick = async () => {
+        const r = embResults[embSel];
+        if (!r) return;
+        try { await navigator.clipboard.writeText(r.input || ''); flashBtn(spCopyInp, '<i class="fa-solid fa-check"></i> Đã copy'); } catch {}
+      };
+    }
+
+    // Legacy hook kept for normal preview compatibility
+    window.__tgRenderPvStress = () => {};
+
+    const renderEmbResult = (i) => {
+      embSel = i;
+      const r = embResults[i];
+      if (!r) return;
+      if (pillsEl) pillsEl.querySelectorAll('.tg-emb-pill').forEach((p) => p.classList.toggle('sel', Number(p.dataset.i) === i));
+      renderSpList();
+      renderSpViewer(r);
+      const row = spList && spList.querySelector(`[data-spi="${i}"]`);
+      if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' });
+    };
+
+    const renderEmbPills = () => {
+      if (pillsEl) {
+        pillsEl.classList.toggle('hidden', !embResults.length);
+        pillsEl.innerHTML = embResults.map((r, i) =>
+          `<button type="button" class="tg-emb-pill ${r.status} ${i === embSel ? 'sel' : ''}" data-i="${i}">#${String(r.idx).padStart(2, '0')} ${r.status === 'ac' ? '✓' : r.status === 'wa' ? '✗' : (VERDICT_LABEL[r.status] || '!')}</button>`
+        ).join('');
+        pillsEl.querySelectorAll('.tg-emb-pill').forEach((p) => { p.onclick = () => renderEmbResult(Number(p.dataset.i)); });
+      }
+      renderSpList();
+    };
+
+    stopBtn.onclick = () => { embStop = true; };
+
+    runBtn.onclick = async () => {
+      const b = getBridge();
+      if (!b) return;
+      saveEmbDraft();
+      const st = b.getState();
+      const solLang = (st.solMode === 'cpp' || st.solMode === 'py' || st.solMode === 'js') ? st.solMode : 'js';
+      const rounds = Math.max(1, Math.min(200, Number(document.getElementById('tgEmbRounds').value) || 20));
+      const stopWa = document.getElementById('tgEmbStopWa').checked;
+      const ignWs = document.getElementById('tgEmbIgnWs').checked;
+      const genSrc = (document.getElementById('tgEmbGenSrc') || {}).value || 'blocks';
+
+      if ((solLang !== 'js' || embLang !== 'js' || (genSrc === 'codegen' && st.genLang !== 'js')) && !st.serverOnline) {
+        statusEl.className = 'tg-emb-status wa';
+        statusEl.textContent = 'C++ / Python cần máy chủ Online (chuyển sang JS Offline để chạy ngay).';
+        return;
+      }
+
+      embStop = false;
+      embResults = [];
+      embSel = -1;
+      window.__tgStressMap = {};
+      if (typeof b.refreshPreview === 'function') b.refreshPreview();
+      runBtn.disabled = true;
+      stopBtn.style.display = 'inline-flex';
+      // Immediately clear previous status/badge
+      fill.style.width = '0%';
+      fill.classList.add('running');
+      if (pillsEl) { pillsEl.innerHTML = ''; pillsEl.classList.add('hidden'); }
+      renderSpList();
+      renderSpViewer(null);
+      badge.classList.add('hidden');
+      badge.classList.remove('wa');
+      const embStart = Date.now();
+      const embElapsed = () => ((Date.now() - embStart) / 1000).toFixed(1) + 's';
+      statusEl.className = 'tg-emb-status';
+      statusEl.textContent = 'Đang khởi tạo…';
+      let ac = 0, wa = 0;
+
+      try {
+        const stdInputs = [];
+        for (let i = 1; i <= rounds; i++) {
+          try { stdInputs.push(b.generateInput(i)); } catch { stdInputs.push(''); }
+        }
+        let inputs = stdInputs.slice();
+        if (genSrc === 'codegen' && st.genLang && (st.genLang === 'py' || st.genLang === 'cpp')) {
+          inputs = [];
+          const apiBase = b.getApiBase();
+          const sid = `${b.getSid()}-eg${Date.now()}`;
+          const job = `eg-${Date.now()}`;
+          const post = async (action, body) => {
+            const r = await fetch(`${apiBase}/api/sinhtest/${action}`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session': sid }, body: JSON.stringify(body || {}),
+            });
+            if (!r.ok) throw new Error((await r.text().catch(() => '')) || `HTTP ${r.status}`);
+            return r;
+          };
+          let polling = true;
+          const pollLoop = (async () => {
+            while (polling) {
+              await new Promise((res) => setTimeout(res, 420));
+              if (!polling) break;
+              try {
+                const pr = await (await post('progress', { job })).json();
+                if (polling && pr && pr.total) {
+                  fill.style.width = `${Math.round((pr.done / pr.total) * 28)}%`;
+                  statusEl.textContent = `Sinh Input ${pr.done}/${pr.total} (${st.genLang.toUpperCase()}) · ${embElapsed()}`;
+                }
+              } catch {}
+            }
+          })();
+          try {
+            statusEl.textContent = `Đang sinh ${rounds} test (${st.genLang.toUpperCase()})…`;
+            await post('clear', {}).catch(() => {});
+            await post('add', { code: 'EG', n: String(rounds), tl: String(Math.max(1, Math.min(20, Math.ceil(st.timeLimit || 5)))), gen: st.genPy, gen_lang: st.genLang, solve: 'import sys\nsys.stdin.read()\nprint("0")\n', solve_lang: 'py', job });
+            polling = false;
+            for (let k = 0; k < rounds; k++) {
+              const vw = await (await post('view', { k })).json();
+              inputs.push(vw.inp != null ? String(vw.inp) : '');
+            }
+          } finally { polling = false; pollLoop.catch(() => {}); post('reset', {}).catch(() => {}); }
+        }
+
+        const pushRes = (rec) => {
+          embResults.push(rec);
+          window.__tgStressMap[rec.idx] = rec;
+        };
+
+        if (solLang === 'js' && embLang === 'js') {
+          for (let i = 0; i < inputs.length; i++) {
+            if (embStop) break;
+            const pct = Math.round(((i + 1) / rounds) * 100);
+            fill.style.width = `${pct}%`;
+            statusEl.className = 'tg-emb-status';
+            statusEl.textContent = `Chấm #${i + 1}/${rounds} (${pct}% · ${embElapsed()}) — AC ${ac}, WA ${wa}`;
+            const [resA, resB] = await Promise.allSettled([
+              runCodeOnInputs('js', st.solCode, [inputs[i]], st.timeLimit || 8),
+              runCodeOnInputs('js', bruTa.value, [inputs[i]], st.timeLimit || 8),
+            ]);
+            if (resA.status === 'rejected' || resB.status === 'rejected') {
+              const who = resA.status === 'rejected' ? 'SOL' : 'BRUTE';
+              const msg = (resA.status === 'rejected' ? resA.reason : resB.reason)?.message || 'Runtime error';
+              const v = classifyVerdict(msg);
+              pushRes({ idx: i + 1, status: v, stdInput: stdInputs[i], input: inputs[i], solOut: '', bruOut: '', err: `${who}: ${msg}` });
+              renderEmbPills();
+              if (typeof b.refreshPreview === 'function') b.refreshPreview();
+              renderEmbResult(embResults.length - 1);
+              badge.classList.remove('hidden'); badge.classList.add('wa'); badge.textContent = VERDICT_LABEL[v];
+              statusEl.className = `tg-emb-status ${v}`;
+              statusEl.textContent = `${who} gặp lỗi ${VERDICT_LABEL[v]} ở Test #${i + 1} (${embElapsed()})!`;
+              if (stopWa) break;
+              continue;
+            }
+            const outA = resA.value[0], outB = resB.value[0];
+            const ok = normOut(outA, ignWs) === normOut(outB, ignWs);
+            if (ok) ac++; else wa++;
+            pushRes({ idx: i + 1, status: ok ? 'ac' : 'wa', stdInput: stdInputs[i], input: inputs[i], solOut: outA, bruOut: outB });
+            renderEmbPills();
+            if (typeof b.refreshPreview === 'function') b.refreshPreview();
+            if (!ok) { renderEmbResult(embResults.length - 1); if (stopWa) break; }
+          }
+        } else if (!stopWa) {
+          let doneA = 0, doneB = 0;
+          const baseP = (genSrc === 'codegen' && st.genLang !== 'js') ? 28 : 5;
+          const paintEmb = () => {
+            const pct = Math.round(baseP + ((doneA + doneB) / (2 * rounds)) * (96 - baseP));
+            fill.style.width = `${pct}%`;
+            statusEl.textContent = `SOL ${doneA}/${rounds} · BRUTE ${doneB}/${rounds} (${pct}% · ${embElapsed()})`;
+          };
+          paintEmb();
+          const [outsA, outsB] = await Promise.all([
+            runCodeOnInputs(solLang, st.solCode, inputs, st.timeLimit || 8, (d) => { doneA = d; paintEmb(); }),
+            runCodeOnInputs(embLang, bruTa.value, inputs, st.timeLimit || 8, (d) => { doneB = d; paintEmb(); }),
+          ]);
+          fill.style.width = '100%';
+          for (let i = 0; i < inputs.length; i++) {
+            const ok = normOut(outsA[i], ignWs) === normOut(outsB[i], ignWs);
+            if (ok) ac++; else wa++;
+            pushRes({ idx: i + 1, status: ok ? 'ac' : 'wa', stdInput: stdInputs[i], input: inputs[i], solOut: outsA[i], bruOut: outsB[i] });
+            if (!ok && embSel < 0) embSel = i;
+          }
+          renderEmbPills();
+          if (typeof b.refreshPreview === 'function') b.refreshPreview();
+          if (embSel >= 0) renderEmbResult(embSel);
+          else if (embResults.length) renderEmbResult(0);
+        } else {
+          // Real Early-Stop on first WA using progressive waves: [1, 4, 5, 10, 10, ...]
+          const waveSizes = [1, 4, 5, 10];
+          const baseP = (genSrc === 'codegen' && st.genLang !== 'js') ? 28 : 5;
+          let cursor = 0, wIdx = 0;
+          while (cursor < inputs.length && !embStop) {
+            const sz = Math.min(waveSizes[Math.min(wIdx, waveSizes.length - 1)], inputs.length - cursor);
+            wIdx++;
+            const slice = inputs.slice(cursor, cursor + sz);
+            let doneA = 0, doneB = 0;
+            const paintWave = () => {
+              const frac = (cursor + (doneA + doneB) / 2) / Math.max(1, rounds);
+              const pct = Math.round(baseP + frac * (96 - baseP));
+              fill.style.width = `${pct}%`;
+              statusEl.textContent = `Đang kiểm #${cursor + 1}..#${cursor + sz}/${rounds} (${pct}% · ${embElapsed()})`;
+            };
+            paintWave();
+            const [outsA, outsB] = await Promise.all([
+              runCodeOnInputs(solLang, st.solCode, slice, st.timeLimit || 8, (d) => { doneA = d; paintWave(); }),
+              runCodeOnInputs(embLang, bruTa.value, slice, st.timeLimit || 8, (d) => { doneB = d; paintWave(); }),
+            ]);
+            let hitWa = false;
+            for (let j = 0; j < sz; j++) {
+              const gi = cursor + j;
+              const ok = normOut(outsA[j], ignWs) === normOut(outsB[j], ignWs);
+              if (ok) ac++; else wa++;
+              pushRes({ idx: gi + 1, status: ok ? 'ac' : 'wa', stdInput: stdInputs[gi], input: inputs[gi], solOut: outsA[j], bruOut: outsB[j] });
+              if (!ok) {
+                embSel = embResults.length - 1;
+                hitWa = true;
+                break;
+              }
+            }
+            renderEmbPills();
+            if (typeof b.refreshPreview === 'function') b.refreshPreview();
+            if (hitWa) {
+              fill.style.width = '100%';
+              renderEmbResult(embSel);
+              break;
+            }
+            cursor += sz;
+          }
+          if (!wa && embResults.length) {
+            fill.style.width = '100%';
+            renderEmbResult(0);
+          }
+        }
+
+        badge.classList.remove('hidden', 'wa');
+        if (wa === 0 && !embStop) {
+          badge.textContent = `AC ${ac}`;
+          statusEl.className = 'tg-emb-status ok';
+          statusEl.textContent = `✓ Khớp ${ac}/${rounds} test (${embElapsed()})!`;
+          if (embSel < 0 && embResults.length) renderEmbResult(0);
+        } else if (wa > 0) {
+          badge.classList.add('wa');
+          badge.textContent = `WA ${wa}`;
+          statusEl.className = 'tg-emb-status wa';
+          statusEl.textContent = `✗ Lệch ${wa} test (AC ${ac} · ${embElapsed()}) — xem Preview!`;
+        } else {
+          statusEl.className = 'tg-emb-status';
+          statusEl.textContent = `Đã dừng · AC ${ac}, WA ${wa}`;
+        }
+      } catch (err) {
+        const msg = err.message || String(err);
+        const v = classifyVerdict(msg);
+        const failIdx = Math.min(rounds, embResults.length + 1);
+        embResults.push({ idx: failIdx, status: v, stdInput: '', input: '', solOut: '', bruOut: '', err: msg });
+        window.__tgStressMap[failIdx] = embResults[embResults.length - 1];
+        renderEmbPills();
+        renderEmbResult(embResults.length - 1);
+        badge.classList.remove('hidden'); badge.classList.add('wa'); badge.textContent = VERDICT_LABEL[v];
+        statusEl.className = `tg-emb-status ${v}`;
+        statusEl.textContent = `${VERDICT_LABEL[v]}: ${msg.slice(0, 90)}`;
+      } finally {
+        fill.classList.remove('running');
+        runBtn.disabled = false;
+        stopBtn.style.display = 'none';
+      }
+    };
+  }
+
+  function init() {
+    initEmbeddedPane();
+    const sBtn = document.getElementById('tgStressBtn');
+    const vBtn = document.getElementById('tgVerifyBtn');
+    const pBtn = document.getElementById('tgPkgBtn');
+    if (sBtn) {
+      sBtn.addEventListener('click', () => {
+        if (window.__tgStressShowPane) window.__tgStressShowPane('stress');
+        else openStress();
+      });
+    }
+    if (vBtn) vBtn.addEventListener('click', openVerify);
+    if (pBtn) pBtn.addEventListener('click', handleExportContestPkg);
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (stressBd && !stressBd.classList.contains('hidden')) { stressStop = true; stressBd.classList.add('hidden'); }
+        if (verifyBd && !verifyBd.classList.contains('hidden')) verifyBd.classList.add('hidden');
+      }
+    });
+
+    if (new URLSearchParams(window.location.search).get('verify') === '1') {
+      setTimeout(openVerify, 600);
+    }
+  }
+
+  window.__tgStress = { openStress, openVerify, exportPackage: handleExportContestPkg };
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();

@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stress Test · PokéLab Arena</title>
+  <link rel="icon" type="image/png" href="logo.png">
+  <script src="assets/js/theme-boot.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="assets/testgen-browser.css">
+  <link rel="stylesheet" href="assets/testgen-glass-poke.css">
+  <link rel="stylesheet" href="assets/cosmic-fx.css">
+  <link rel="stylesheet" href="assets/poke-cursor.css">
+  <link rel="stylesheet" href="assets/stress-page.css">
+  <script defer src="assets/poke-cursor.js"></script>
+  <script defer src="assets/runtime-config.js"></script>
+  <script defer src="assets/stress-page.js"></script>
+</head>
+<body class="st-body">
+  <!-- Subtle Ambient Pokémon × Aurora Backdrop -->
+  <div class="tg-amb" aria-hidden="true">
+    <span class="tg-cube c1"></span>
+    <span class="tg-cube c2"></span>
+    <span class="tg-cube c3"></span>
+    <img class="tg-amb-poke p1" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/448.png" alt="">
+    <img class="tg-amb-poke p2" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/94.png" alt="">
+    <img class="tg-amb-poke p3" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png" alt="">
+  </div>
+  <div class="cfx-layer" aria-hidden="true">
+    <span class="cfx-beam"></span>
+    <span class="cfx-beam b2"></span>
+    <span class="cfx-meteor" style="--x:8%;--y:6%;--len:160px;--mc:#F43F5E;--dur:6.8s;--delay:0s"></span>
+    <span class="cfx-meteor" style="--x:54%;--y:4%;--len:150px;--mc:#38BDF8;--dur:7.9s;--delay:2.1s"></span>
+    <span class="cfx-ring" style="top:14px;left:28%;--sz:120px;--dur:34s"></span>
+  </div>
+
+  <div class="st-shell">
+    <!-- Floating Glass Top Nav Bar -->
+    <header class="st-nav">
+      <div class="st-nav-l">
+        <a href="/" class="st-back" title="Quay về trình soạn đề"><i class="fa-solid fa-arrow-left"></i></a>
+        <span class="st-ball" aria-hidden="true"></span>
+        <div class="st-brand">
+          <div class="st-brand-row">
+            <h1>Stress Test</h1>
+            <span class="st-arena-badge"><i class="fa-solid fa-bolt"></i> POKÉLAB ARENA</span>
+            <img class="st-mascot" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/448.png" alt="Lucario" onerror="this.style.display='none'">
+          </div>
+          <small>Chấm đối chiếu <b>Code chuẩn ↔ Code trâu</b> theo thời gian thực · diff từng dòng · tự dừng khi gặp WA</small>
+        </div>
+      </div>
+
+      <nav class="st-nav-r">
+        <span class="st-srv-pill" id="stSrvPill" title="Trạng thái máy chủ biên dịch g++ / Python">
+          <span class="st-srv-dot"></span><span id="stSrvTxt">Đang kiểm tra…</span>
+        </span>
+        <a href="/sinhtest-studio" class="st-nbtn" title="Mở phòng Sinh bộ test">
+          <i class="fa-solid fa-cubes"></i><span>Sinh test</span>
+        </a>
+        <a href="/huong-dan" class="st-nbtn" title="Mở hướng dẫn sử dụng">
+          <i class="fa-regular fa-circle-question"></i><span>Hướng dẫn</span>
+        </a>
+        <button type="button" class="st-nbtn ico" id="stCursorBtn" title="Bật / tắt chuột Pokémon">
+          <i class="fa-solid fa-computer-mouse"></i>
+        </button>
+        <button type="button" class="st-nbtn ico" id="stThemeBtn" title="Đổi giao diện Sáng / Tối">
+          <i class="fa-solid fa-moon"></i>
+        </button>
+      </nav>
+    </header>
+
+    <!-- Single-Row Aligned Config Strip -->
+    <section class="st-toolbar">
+      <div class="st-tb-fields">
+        <label class="st-fld w-sm">
+          <span><i class="fa-solid fa-repeat"></i> Số test</span>
+          <input type="number" id="stRounds" min="1" max="200" value="30">
+        </label>
+        <label class="st-fld w-md">
+          <span><i class="fa-solid fa-dice"></i> Seed</span>
+          <div class="st-seed-row">
+            <input type="number" id="stSeed" value="2026">
+            <button type="button" id="stRandSeed" class="st-icon-sq" title="Seed ngẫu nhiên"><i class="fa-solid fa-rotate"></i></button>
+          </div>
+        </label>
+        <label class="st-fld w-sm">
+          <span><i class="fa-regular fa-clock"></i> Limit (s)</span>
+          <input type="number" id="stTl" min="0.5" max="20" step="0.5" value="5">
+        </label>
+        <label class="st-fld w-lg">
+          <span><i class="fa-solid fa-sliders"></i> Chế độ so sánh</span>
+          <select id="stCmpMode">
+            <option value="ws">Bỏ khoảng trắng thừa</option>
+            <option value="strict">Chính xác tuyệt đối</option>
+          </select>
+        </label>
+        <label class="st-toggle-pill" title="Tự dừng ở test đầu tiên lệch kết quả">
+          <input type="checkbox" id="stStopWa" checked>
+          <span>Dừng ngay khi WA</span>
+        </label>
+      </div>
+
+      <div class="st-tb-cta">
+        <button type="button" id="stStopBtn" class="st-stop-btn hidden">
+          <i class="fa-solid fa-stop"></i><span>Dừng</span>
+        </button>
+        <button type="button" id="stRunBtn" class="st-run-btn">
+          <i class="fa-solid fa-play"></i><span>Chạy Stress Test</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Fixed 4-Column IDE Grid (Zero Page Shift!) -->
+    <main class="st-grid4">
+      <!-- Column 1: Input Generator (JS / C++ / Python) -->
+      <section class="st-col">
+        <div class="st-chead gen">
+          <div class="st-ctitle">
+            <span class="st-cnum">1</span>
+            <div>
+              <b>Bộ sinh Input</b>
+              <small id="stGenHint">JS · trả về chuỗi .INP</small>
+            </div>
+          </div>
+          <div class="st-cacts">
+            <input type="file" id="stGenFile" accept=".cpp,.cc,.cxx,.py,.js,.txt" class="hidden">
+            <button type="button" class="st-cbtn" id="stGenUpload" title="Tải file sinh test (.cpp / .py / .js)"><i class="fa-solid fa-upload"></i></button>
+            <button type="button" class="st-cbtn" id="stPullTestgen" title="Nạp code & bài giải từ bản nháp Sinh test"><i class="fa-solid fa-cloud-arrow-down"></i></button>
+            <button type="button" class="st-cbtn" id="stGenPreviewBtn" title="Xem thử Test #1 ở cột Kết quả"><i class="fa-solid fa-eye"></i></button>
+            <button type="button" class="st-cbtn on" id="stGenWrapBtn" title="Tự động xuống dòng (Wrap)"><i class="fa-solid fa-text-width"></i></button>
+          </div>
+        </div>
+        <div class="st-subbar" data-for="gen">
+          <button type="button" class="st-lang on" data-lang="js">JS (Offline)</button>
+          <button type="button" class="st-lang" data-lang="cpp">C++ (g++)</button>
+          <button type="button" class="st-lang" data-lang="py">Python 3</button>
+        </div>
+        <div class="st-subbar" id="stGenTplRow">
+          <button type="button" class="st-chip" data-gen-tpl="array">Mảng n</button>
+          <button type="button" class="st-chip" data-gen-tpl="pair">Cặp n,k</button>
+          <button type="button" class="st-chip" data-gen-tpl="multi">Multi T</button>
+          <button type="button" class="st-chip" data-gen-tpl="string">Chuỗi</button>
+          <button type="button" class="st-chip" data-gen-tpl="graph">Đồ thị</button>
+          <button type="button" class="st-chip" data-gen-tpl="tree">Cây</button>
+        </div>
+        <div class="st-editor">
+          <div class="st-gutter" id="stGenGutter">1</div>
+          <div class="st-code-stack">
+            <pre class="st-hl" id="stGenHl" aria-hidden="true"></pre>
+            <textarea id="stGenCode" class="st-ta wrap" spellcheck="false" data-gramm="false"></textarea>
+          </div>
+        </div>
+        <div class="st-cfoot" id="stGenFoot">
+          <code>rng</code> · <code>randArr</code> · <code>randPerm</code> · <code>randStr</code> · <code>randTree</code> · <code>randGraph</code>
+        </div>
+      </section>
+
+      <!-- Column 2: Standard Solution -->
+      <div class="st-vsplit" id="stSplit1" title="Kéo ngang để chỉnh bề ngang cột (nhấp đúp đặt lại)"></div>
+      <section class="st-col">
+        <div class="st-chead sol">
+          <div class="st-ctitle">
+            <span class="st-cnum">2</span>
+            <div>
+              <b>Code chuẩn</b>
+              <small>Solution cần kiểm chứng</small>
+            </div>
+          </div>
+          <div class="st-cacts">
+            <input type="file" id="stSolFile" accept=".cpp,.cc,.cxx,.py,.js,.txt" class="hidden">
+            <button type="button" class="st-cbtn" id="stSolUpload" title="Tải file code"><i class="fa-solid fa-upload"></i></button>
+            <button type="button" class="st-cbtn" id="stSolCopy" title="Copy code"><i class="fa-regular fa-copy"></i></button>
+            <button type="button" class="st-cbtn on" id="stSolWrapBtn" title="Tự động xuống dòng (Wrap)"><i class="fa-solid fa-text-width"></i></button>
+          </div>
+        </div>
+        <div class="st-subbar" data-for="sol">
+          <button type="button" class="st-lang on" data-lang="js">JS (Offline)</button>
+          <button type="button" class="st-lang" data-lang="cpp">C++ (g++)</button>
+          <button type="button" class="st-lang" data-lang="py">Python 3</button>
+        </div>
+        <div class="st-editor">
+          <div class="st-gutter" id="stSolGutter">1</div>
+          <div class="st-code-stack">
+            <pre class="st-hl" id="stSolHl" aria-hidden="true"></pre>
+            <textarea id="stSolCode" class="st-ta wrap" spellcheck="false" data-gramm="false"></textarea>
+          </div>
+        </div>
+        <div class="st-cfoot" id="stSolHint">Chọn JS để chạy siêu tốc không cần mạng.</div>
+      </section>
+
+      <!-- Column 3: Brute Force -->
+      <div class="st-vsplit" id="stSplit2" title="Kéo ngang để chỉnh bề ngang cột (nhấp đúp đặt lại)"></div>
+      <section class="st-col">
+        <div class="st-chead bru">
+          <div class="st-ctitle">
+            <span class="st-cnum">3</span>
+            <div>
+              <b>Code trâu</b>
+              <small>Brute Force đối chiếu</small>
+            </div>
+          </div>
+          <div class="st-cacts">
+            <input type="file" id="stBruFile" accept=".cpp,.cc,.cxx,.py,.js,.txt" class="hidden">
+            <button type="button" class="st-cbtn" id="stBruUpload" title="Tải file code"><i class="fa-solid fa-upload"></i></button>
+            <button type="button" class="st-cbtn" id="stBruCopy" title="Copy code"><i class="fa-regular fa-copy"></i></button>
+            <button type="button" class="st-cbtn on" id="stBruWrapBtn" title="Tự động xuống dòng (Wrap)"><i class="fa-solid fa-text-width"></i></button>
+          </div>
+        </div>
+        <div class="st-subbar" data-for="bru">
+          <button type="button" class="st-lang on" data-lang="js">JS (Offline)</button>
+          <button type="button" class="st-lang" data-lang="cpp">C++ (g++)</button>
+          <button type="button" class="st-lang" data-lang="py">Python 3</button>
+        </div>
+        <div class="st-editor">
+          <div class="st-gutter" id="stBruGutter">1</div>
+          <div class="st-code-stack">
+            <pre class="st-hl" id="stBruHl" aria-hidden="true"></pre>
+            <textarea id="stBruCode" class="st-ta wrap" spellcheck="false" data-gramm="false"></textarea>
+          </div>
+        </div>
+        <div class="st-cfoot" id="stBruHint">Đơn giản, chắc chắn đúng trên test nhỏ.</div>
+      </section>
+
+      <!-- Column 4: Live Results & Diff Viewer -->
+      <div class="st-vsplit" id="stSplit3" title="Kéo ngang để chỉnh bề ngang cột (nhấp đúp đặt lại)"></div>
+      <section class="st-col st-col-res">
+        <div class="st-chead res">
+          <div class="st-ctitle">
+            <span class="st-cnum">4</span>
+            <div>
+              <b>Kết quả &amp; Diff</b>
+              <small id="stResTitle">Chưa chạy</small>
+            </div>
+          </div>
+          <div class="st-cacts">
+            <button type="button" class="st-cbtn" id="stCopyInpBtn" title="Copy .INP đang xem" disabled><i class="fa-regular fa-copy"></i></button>
+            <button type="button" class="st-cbtn" id="stDlInpBtn" title="Tải .INP đang xem" disabled><i class="fa-solid fa-download"></i></button>
+          </div>
+        </div>
+
+        <!-- Live Stats + Progress (Clickable Verdict Filters: AC / WA / TLE / MLE / RTE / CE) -->
+        <div class="st-res-stats">
+          <div class="st-stats-row" id="stStatsFilters">
+            <button type="button" class="st-badge-s all on" data-stf="all" id="stCntAll">ALL 0</button>
+            <button type="button" class="st-badge-s ac" data-stf="ac" id="stCntAc">AC 0</button>
+            <button type="button" class="st-badge-s wa" data-stf="wa" id="stCntWa">WA 0</button>
+            <button type="button" class="st-badge-s tle" data-stf="tle" id="stCntTle">TLE 0</button>
+            <button type="button" class="st-badge-s mle" data-stf="mle" id="stCntMle">MLE 0</button>
+            <button type="button" class="st-badge-s rte" data-stf="rte" id="stCntRte">RTE 0</button>
+            <button type="button" class="st-badge-s ce" data-stf="ce" id="stCntCe">CE 0</button>
+            <span class="st-verdict" id="stVerdict">Sẵn sàng</span>
+          </div>
+          <div class="st-pbar"><div id="stProgFill"></div></div>
+          <div class="st-pinfo">
+            <span id="stProgText">Bấm <b>Chạy Stress Test</b> để bắt đầu.</span>
+            <span id="stProgPct">0%</span>
+          </div>
+        </div>
+
+        <!-- Compact Test Pill Matrix -->
+        <div class="st-pill-box" id="stPillStrip">
+          <span class="st-empty-hint">Các test #01..#N sẽ hiển thị tại đây.</span>
+        </div>
+
+        <!-- Stacked Input + Side-by-Side Diff Viewer -->
+        <div class="st-diff-panel">
+          <div class="st-dpane st-dpane-inp" id="stDiffInpPane">
+            <div class="st-dlbl inp"><i class="fa-solid fa-file-lines"></i> Input (.INP)</div>
+            <pre id="stDiffInp" class="st-dpre">—</pre>
+          </div>
+          <div class="st-hsplit" id="stDiffSplitH" title="Kéo dọc để chỉnh chiều cao Input & Diff (nhấp đúp đặt lại)"></div>
+          <div class="st-dpane-split">
+            <div class="st-dpane">
+              <div class="st-dlbl sol"><i class="fa-solid fa-check-double"></i> SOL</div>
+              <div id="stDiffSol" class="st-dlines"><div class="st-dl-empty">—</div></div>
+            </div>
+            <div class="st-dpane">
+              <div class="st-dlbl bru"><i class="fa-solid fa-hammer"></i> BRUTE</div>
+              <div id="stDiffBru" class="st-dlines"><div class="st-dl-empty">—</div></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Ultra-Compact Micro Status Bar -->
+    <footer class="st-status">
+      <div class="st-sl">
+        <span><i class="fa-solid fa-scale-balanced" style="color:#E11D48"></i> <b>PokéLab Stress Arena</b></span>
+        <span id="stSbSummary">4 cột · tự động lưu nháp</span>
+      </div>
+      <div class="st-sr">
+        <span><kbd>Ctrl+Enter</kbd> Chạy</span>
+        <span><kbd>↑/↓</kbd> Duyệt test</span>
+        <span><kbd>Tab</kbd> Thụt lề</span>
+        <span><kbd>Esc</kbd> Dừng</span>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

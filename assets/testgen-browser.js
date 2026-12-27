@@ -1333,11 +1333,16 @@ int main(int argc, char** argv) {
       .map((a) => {
         const hasOut = Boolean(state.cacheTests[a.testIdx - 1] && state.cacheTests[a.testIdx - 1].out !== undefined);
         const subCol = a.subIdx >= 0 ? SUB_COLORS[a.subIdx % SUB_COLORS.length] : '';
-        const badge = a.subIdx >= 0
+        const stInfo = window.__tgStressMap && window.__tgStressMap[a.testIdx];
+        const stCls = stInfo ? ` st-${stInfo.status}` : '';
+        const stMark = stInfo
+          ? (stInfo.status === 'ac' ? '<span class="sbadge st-ac" title="Stress: AC (Khớp)">✓</span>' : stInfo.status === 'wa' ? '<span class="sbadge st-wa" title="Stress: WA (Lệch)">✗</span>' : '<span class="sbadge st-er" title="Stress: ERR">!</span>')
+          : '';
+        const badge = stMark || (a.subIdx >= 0
           ? `<span class="sbadge" style="--sc:${subCol}">S${a.subIdx + 1}</span>`
-          : (hasOut ? '<span class="sbadge ok">✓</span>' : '');
+          : (hasOut ? '<span class="sbadge ok">✓</span>' : ''));
         return `
-      <button type="button" class="tg-titem ${state.pvIdx === a.testIdx ? 'on' : ''} ${hasOut ? 'has-out' : ''}" data-ti="${a.testIdx}">
+      <button type="button" class="tg-titem ${state.pvIdx === a.testIdx ? 'on' : ''} ${hasOut ? 'has-out' : ''}${stCls}" data-ti="${a.testIdx}">
         <span class="t-num"><span class="t-dot" ${subCol && state.pvIdx !== a.testIdx ? `style="background:${subCol}"` : ''}></span>#${String(a.testIdx).padStart(2, '0')}</span>
         ${badge}
       </button>`;
@@ -1425,6 +1430,9 @@ int main(int argc, char** argv) {
     } catch (err) {
       box.className = 'tg-pv-code empty';
       box.textContent = `⚠ ${err.message || err}`;
+    }
+    if (typeof window.__tgRenderPvStress === 'function') {
+      window.__tgRenderPvStress(idx);
     }
   }
 
@@ -2248,13 +2256,15 @@ int main(int argc, char** argv) {
         const onMove = (ev) => {
           const dx = ev.clientX - startX;
           if (side === 'left') {
-            const nextMid = Math.max(minMid, Math.min(startMid + startFull - minFull, startMid + dx));
-            const nextFull = Math.max(minFull, startMid + startFull - nextMid);
-            applyColWidths({ mid: Math.round(nextMid), full: Math.round(nextFull), sol: Math.round(startSol) }, isCg);
+            // Input (colMid) <-> Code (colSol)
+            const nextMid = Math.max(minMid, Math.min(startMid + startSol - minSol, startMid + dx));
+            const nextSol = Math.max(minSol, startMid + startSol - nextMid);
+            applyColWidths({ mid: Math.round(nextMid), sol: Math.round(nextSol), full: Math.round(startFull) }, isCg);
           } else {
-            const nextFull = Math.max(minFull, Math.min(startFull + startSol - minSol, startFull + dx));
-            const nextSol = Math.max(minSol, startFull + startSol - nextFull);
-            applyColWidths({ mid: Math.round(startMid), full: Math.round(nextFull), sol: Math.round(nextSol) }, isCg);
+            // Code (colSol) <-> Preview (colFull)
+            const nextSol = Math.max(minSol, Math.min(startSol + startFull - minFull, startSol + dx));
+            const nextFull = Math.max(minFull, startSol + startFull - nextSol);
+            applyColWidths({ mid: Math.round(startMid), sol: Math.round(nextSol), full: Math.round(nextFull) }, isCg);
           }
         };
         const onUp = () => {
@@ -2848,6 +2858,39 @@ int main(int argc, char** argv) {
       renderSubtaskBar();
       renderBlocks();
     }
+
+    // Lightweight read-only bridge for Stress Test, Verify Samples & Full Contest Package
+    window.__tgBridge = {
+      getState: () => ({
+        code: ($('tgCode').value || 'PROB').trim().replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase() || 'PROB',
+        count: Math.max(1, Math.min(200, Number($('tgCount').value) || 20)),
+        timeLimit: Math.max(0.5, Math.min(30, Number($('tgTimeLimit').value) || 10)),
+        mode: state.mode,
+        cgLang: state.cgLang,
+        cgJsCode: state.cgJsCode,
+        solMode: state.solMode,
+        solCode: state.solMode === 'cpp' ? state.solCppCode : state.solMode === 'py' ? state.solPyCode : state.solJsCode,
+        genPy: getGenPayload(null).gen,
+        genLang: getGenPayload(null).gen_lang,
+        serverOnline: Boolean(state.serverOnline),
+      }),
+      generateInput: (idx) => generateSingleInput(idx),
+      selectPreviewTest: (idx) => {
+        const n = Math.max(1, Math.min(200, Number($('tgCount').value) || 20));
+        const clamped = Math.max(1, Math.min(n, Number(idx) || 1));
+        state.pvIdx = clamped;
+        const mid = Math.max(1, Math.ceil(n / 2));
+        state.pvSlot = clamped === 1 ? 'first' : clamped === mid ? 'mid' : clamped === n ? 'last' : '';
+        renderPreview();
+        const row = $('tgTestList') && $('tgTestList').querySelector(`[data-ti="${clamped}"]`);
+        if (row && typeof row.scrollIntoView === 'function') row.scrollIntoView({ block: 'nearest' });
+      },
+      refreshPreview: () => renderPreview(),
+      runJs: (code, inputs, tl) => runJsSolution(code, inputs, tl),
+      getApiBase: () => apiBase,
+      getSid: () => SID,
+      showToast: (msg) => showToast(msg),
+    };
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

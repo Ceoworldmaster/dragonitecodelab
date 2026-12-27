@@ -198,6 +198,23 @@
     background: #EF4444;
     box-shadow: 0 0 8px rgba(239, 68, 68, .65);
   }
+  @keyframes ptWakeSheen {
+    0% { background-position: 200% 0; }
+    100% { background-position: -200% 0; }
+  }
+  .pt-render-pill.waking {
+    background: linear-gradient(90deg, #EFF6FF 0%, #DBEAFE 32%, #FEF3C7 50%, #DBEAFE 68%, #EFF6FF 100%);
+    background-size: 220% 100%;
+    border-color: #38BDF8;
+    color: #1D4ED8;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, .22), 0 6px 14px -8px rgba(37, 99, 235, .45);
+    animation: ptWakeSheen 1.8s linear infinite;
+  }
+  .pt-render-pill.waking .pt-render-dot {
+    background: #0EA5E9;
+    box-shadow: 0 0 10px rgba(14, 165, 233, .85);
+    animation: ptRenderPulse .65s ease-in-out infinite;
+  }
   html[data-theme="dark"] .pt-render-pill {
     background: rgba(30, 41, 59, .85);
     border-color: rgba(148, 163, 184, .28);
@@ -217,6 +234,13 @@
     background: rgba(239, 68, 68, .16);
     border-color: rgba(248, 113, 113, .45);
     color: #FCA5A5;
+  }
+  html[data-theme="dark"] .pt-render-pill.waking {
+    background: linear-gradient(90deg, rgba(14, 165, 233, .18) 0%, rgba(37, 99, 235, .32) 40%, rgba(250, 204, 21, .22) 55%, rgba(14, 165, 233, .18) 100%);
+    background-size: 220% 100%;
+    border-color: rgba(56, 189, 248, .55);
+    color: #7DD3FC;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, .18);
   }
   .pt-ram-wrap {
     display: inline-flex;

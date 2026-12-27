@@ -679,9 +679,9 @@ html[data-theme="dark"] .tg-amb-poke {
   font-size: .58rem !important;
 }
 
-/* ---------- Resizable 6-Track Grid with Draggable Splitters ---------- */
+/* ---------- Resizable 6-Track Grid: Palette | Input | Code (Mid) | Preview (Right) ---------- */
 .tg-grid {
-  grid-template-columns: 134px var(--tg-col-mid, minmax(220px, 0.9fr)) 8px var(--tg-col-full, minmax(240px, 1.1fr)) 8px var(--tg-col-sol, minmax(240px, 1fr)) !important;
+  grid-template-columns: 134px var(--tg-col-mid, minmax(220px, 0.88fr)) 8px var(--tg-col-sol, minmax(240px, 1.06fr)) 8px var(--tg-col-full, minmax(240px, 1.12fr)) !important;
   gap: 0 !important;
   padding: 2px 3px 3px 2px !important;
   box-sizing: border-box !important;
@@ -689,7 +689,7 @@ html[data-theme="dark"] .tg-amb-poke {
 }
 .tg-grid > .tg-col-pal { margin-right: .45rem; }
 .tg-grid.codegen-mode {
-  grid-template-columns: var(--tg-cg-mid, minmax(300px, 1.25fr)) 8px var(--tg-cg-full, minmax(220px, 0.85fr)) 8px var(--tg-cg-sol, minmax(260px, 1fr)) !important;
+  grid-template-columns: var(--tg-cg-mid, minmax(260px, 1.05fr)) 8px var(--tg-cg-sol, minmax(260px, 1.05fr)) 8px var(--tg-cg-full, minmax(240px, 1.05fr)) !important;
 }
 .tg-grid.codegen-mode #tgCodeGenWorkspace {
   flex: 1 1 auto !important;

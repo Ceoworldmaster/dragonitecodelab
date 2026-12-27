@@ -35,16 +35,16 @@
     pointer-events: none;
   }
   .mgp-amb .a1 {
-    width: 660px; height: 480px; top: -160px; left: -120px;
-    background: radial-gradient(circle, rgba(56, 189, 248, .44), rgba(147, 197, 253, .18) 50%, transparent 74%);
+    width: 760px; height: 540px; top: -180px; left: -140px;
+    background: radial-gradient(circle, rgba(14, 165, 233, .48), rgba(59, 130, 246, .24) 48%, transparent 74%);
   }
   .mgp-amb .a2 {
-    width: 620px; height: 460px; top: -130px; right: -120px;
-    background: radial-gradient(circle, rgba(167, 139, 250, .34), rgba(199, 210, 254, .18) 50%, transparent 74%);
+    width: 720px; height: 520px; top: -150px; right: -130px;
+    background: radial-gradient(circle, rgba(139, 92, 246, .42), rgba(165, 180, 252, .22) 48%, transparent 74%);
   }
   .mgp-amb .a3 {
-    width: 740px; height: 460px; bottom: -200px; left: 30%;
-    background: radial-gradient(circle, rgba(96, 165, 250, .32), rgba(254, 215, 170, .16) 52%, transparent 74%);
+    width: 860px; height: 520px; bottom: -210px; left: 24%;
+    background: radial-gradient(circle, rgba(37, 99, 235, .36), rgba(250, 204, 21, .2) 52%, transparent 74%);
   }
 
   /* Delicate Pokéball watermarks */
@@ -155,14 +155,14 @@
    * ===================================================================== */
   html:not([data-theme="dark"]),
   html:not([data-theme="dark"]) body {
-    background-color: #DCEAFE !important;
+    background-color: #C7DCFE !important;
   }
   html:not([data-theme="dark"]) body.tech-grid {
-    background-color: #DCEAFE !important;
+    background-color: #C7DCFE !important;
     background-image:
-      radial-gradient(rgba(37, 99, 235, .1) 1px, transparent 1px),
-      linear-gradient(155deg, #EDF5FF 0%, #D9E9FF 48%, #E5E8FF 82%, #F1ECFF 100%) !important;
-    background-size: 24px 24px, 100% 100% !important;
+      radial-gradient(rgba(37, 99, 235, .14) 1.1px, transparent 1.1px),
+      linear-gradient(148deg, #DCEEFF 0%, #C5DFFF 42%, #D5DCFF 76%, #E5DBFF 100%) !important;
+    background-size: 22px 22px, 100% 100% !important;
     -webkit-font-smoothing: antialiased;
     color: #0F172A;
   }
@@ -199,18 +199,20 @@
   }
   html:not([data-theme="dark"]) .poke-title {
     color: #0F172A !important;
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
     font-weight: 800 !important;
-    font-size: 1.04rem !important;
-    letter-spacing: -.02em !important;
+    font-size: 1.22rem !important;
+    line-height: 1.08 !important;
+    letter-spacing: -.01em !important;
   }
   html:not([data-theme="dark"]) .poke-topbar p.text-stone-500 {
     color: #475569 !important;
-    font-weight: 500 !important;
+    font-weight: 600 !important;
     font-size: 10.5px !important;
   }
   html:not([data-theme="dark"]) #topbar-logo.poke-logo-ball {
-    border: 2px solid #0F172A !important;
-    box-shadow: 0 4px 12px -3px rgba(37, 99, 235, .36) !important;
+    border: 2.5px solid #0F172A !important;
+    box-shadow: 0 5px 14px -3px rgba(37, 99, 235, .44) !important;
   }
 
   /* Header pills — clean white glass, subtle slate-blue border */
@@ -238,14 +240,17 @@
 
   /* Jewel Pikachu-Gold "Sinh test" Button */
   html:not([data-theme="dark"]) #btnOpenSinhtest {
-    height: 34px !important;
-    padding: 0 15px !important;
-    border-radius: 999px !important;
-    background: linear-gradient(135deg, #FDE047 0%, #FACC15 48%, #F59E0B 100%) !important;
-    border: 1px solid rgba(217, 119, 6, .28) !important;
+    height: 35px !important;
+    padding: 0 16px !important;
+    border-radius: 12px !important;
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
+    font-size: .92rem !important;
+    background: linear-gradient(180deg, #FEF08A 0%, #FACC15 55%, #F59E0B 100%) !important;
+    border: 1.5px solid #B45309 !important;
+    border-bottom-width: 3px !important;
     color: #451A03 !important;
     font-weight: 800 !important;
-    box-shadow: 0 8px 18px -8px rgba(217, 119, 6, .52), inset 0 1.5px 0 rgba(255, 255, 255, .75) !important;
+    box-shadow: 0 8px 18px -8px rgba(217, 119, 6, .58), inset 0 1.5px 0 rgba(255, 255, 255, .82) !important;
   }
   html:not([data-theme="dark"]) #btnOpenSinhtest:hover {
     transform: translateY(-1px) scale(1.02) !important;
@@ -253,6 +258,25 @@
   }
   html:not([data-theme="dark"]) #btnOpenSinhtest i,
   html:not([data-theme="dark"]) #btnOpenSinhtest svg { color: #78350F !important; }
+
+  /* Matched Crimson-Orange "Stress" Arena Button beside "Sinh test" */
+  html:not([data-theme="dark"]) #btnOpenStress {
+    height: 35px !important;
+    padding: 0 14px !important;
+    border-radius: 12px !important;
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
+    font-size: .92rem !important;
+    background: linear-gradient(180deg, #FB7185 0%, #E11D48 65%, #BE123C 100%) !important;
+    border: 1.5px solid #881337 !important;
+    border-bottom-width: 3px !important;
+    color: #FFFFFF !important;
+    font-weight: 800 !important;
+    box-shadow: 0 8px 18px -8px rgba(225, 29, 72, .56), inset 0 1.5px 0 rgba(255, 255, 255, .36) !important;
+  }
+  html:not([data-theme="dark"]) #btnOpenStress:hover {
+    transform: translateY(-1px) scale(1.02) !important;
+    filter: brightness(1.05);
+  }
 
   /* Status & Autosave pills */
   html:not([data-theme="dark"]) .pt-render-chip,
@@ -266,27 +290,30 @@
   /* ---------- Primary Pure-White Glass Panels ---------- */
   html:not([data-theme="dark"]) #navSidebar,
   html:not([data-theme="dark"]) #formPanel {
-    background: rgba(255, 255, 255, .92) !important;
-    backdrop-filter: blur(20px) saturate(145%) !important;
-    -webkit-backdrop-filter: blur(20px) saturate(145%) !important;
-    border: 1px solid rgba(59, 130, 246, .22) !important;
-    border-radius: 20px !important;
+    background: rgba(255, 255, 255, .94) !important;
+    backdrop-filter: blur(22px) saturate(155%) !important;
+    -webkit-backdrop-filter: blur(22px) saturate(155%) !important;
+    border: 1.5px solid rgba(59, 130, 246, .28) !important;
+    border-bottom-width: 3px !important;
+    border-radius: 22px !important;
     box-shadow:
-      0 20px 44px -20px rgba(15, 42, 102, .2),
-      0 4px 12px -4px rgba(37, 99, 235, .07),
-      inset 0 1px 0 #FFFFFF !important;
+      0 24px 48px -20px rgba(15, 42, 102, .26),
+      0 6px 16px -6px rgba(37, 99, 235, .1),
+      inset 0 1.5px 0 #FFFFFF !important;
   }
 
   /* ---------- Left Sidebar: Cấu trúc đề ---------- */
   html:not([data-theme="dark"]) #navSidebar .nav-head {
     padding-bottom: .5rem;
-    border-bottom: 1px solid #E8EEF7;
+    border-bottom: 1.5px solid #E2EBF8;
     margin-bottom: .45rem;
   }
   html:not([data-theme="dark"]) #navSidebar .nav-title b {
     color: #0F172A !important;
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
+    font-size: 1.05rem !important;
     font-weight: 800 !important;
-    letter-spacing: -.015em !important;
+    letter-spacing: -.01em !important;
   }
   html:not([data-theme="dark"]) #navSidebar .nav-title small {
     color: #64748B !important;
@@ -305,13 +332,16 @@
     color: #1D4ED8 !important;
   }
   html:not([data-theme="dark"]) #navSidebar .nav-new {
-    height: 40px !important;
-    border-radius: 12px !important;
-    background: linear-gradient(135deg, #2563EB 0%, #3B82F6 60%, #0EA5E9 100%) !important;
-    border: 0 !important;
+    height: 42px !important;
+    border-radius: 13px !important;
+    background: linear-gradient(180deg, #3B82F6 0%, #2563EB 65%, #1D4ED8 100%) !important;
+    border: 1.5px solid #1E40AF !important;
+    border-bottom-width: 3.5px !important;
     color: #FFFFFF !important;
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
+    font-size: .96rem !important;
     font-weight: 800 !important;
-    box-shadow: 0 10px 22px -10px rgba(37, 99, 235, .62), inset 0 1px 0 rgba(255, 255, 255, .32) !important;
+    box-shadow: 0 10px 22px -10px rgba(37, 99, 235, .66), inset 0 1.5px 0 rgba(255, 255, 255, .36) !important;
     transition: transform .14s ease, box-shadow .14s ease, filter .14s ease !important;
   }
   html:not([data-theme="dark"]) #navSidebar .nav-new:hover {
@@ -406,49 +436,147 @@
 
   /* ---------- Middle Editor Panel (#formPanel) ---------- */
   html:not([data-theme="dark"]) #formPanel .poke-tabbar {
-    background: #F3F7FD !important;
-    border-bottom: 1px solid #E2EBF8 !important;
-    border-radius: 20px 20px 0 0 !important;
-    padding: .56rem .64rem !important;
-    gap: .28rem !important;
-    box-shadow: none !important;
+    background: linear-gradient(180deg, #EAF2FF 0%, #F4F8FF 100%) !important;
+    border-bottom: 1.5px solid #D5E4FA !important;
+    border-radius: 22px 22px 0 0 !important;
+    padding: .54rem .62rem !important;
+    gap: .3rem !important;
+    box-shadow: inset 0 1px 0 #FFFFFF !important;
   }
   html:not([data-theme="dark"]) #formPanel .poke-tab {
-    border-radius: 10px !important;
-    padding: .46rem .66rem !important;
-    border: 1px solid transparent !important;
+    border-radius: 11px !important;
+    padding: .46rem .68rem !important;
+    border: 1.5px solid transparent !important;
     background: transparent !important;
     transition: all .14s ease !important;
   }
   html:not([data-theme="dark"]) #formPanel .poke-tab:not(.active) .poke-tab-icon {
-    color: #475569 !important;
+    color: #334155 !important;
+    opacity: .92 !important;
   }
   html:not([data-theme="dark"]) #formPanel .poke-tab:not(.active):hover {
     background: #FFFFFF !important;
-    border-color: #DCE6F5 !important;
+    border-color: #BFDBFE !important;
     color: #1D4ED8 !important;
+    box-shadow: 0 4px 10px -6px rgba(37, 99, 235, .28) !important;
   }
   html:not([data-theme="dark"]) #formPanel .poke-tab:not(.active):hover .poke-tab-icon {
     color: #2563EB !important;
   }
   html:not([data-theme="dark"]) #formPanel .poke-tab.active {
-    background: linear-gradient(135deg, #2563EB 0%, #3B82F6 60%, #0EA5E9 100%) !important;
-    border-color: transparent !important;
-    box-shadow: 0 6px 14px -6px rgba(37, 99, 235, .58), inset 0 1px 0 rgba(255, 255, 255, .3) !important;
+    background: linear-gradient(180deg, #3B82F6 0%, #2563EB 68%, #1D4ED8 100%) !important;
+    border-color: #1E40AF !important;
+    border-bottom-width: 3px !important;
+    box-shadow: 0 7px 16px -6px rgba(37, 99, 235, .62), inset 0 1.5px 0 rgba(255, 255, 255, .36) !important;
   }
   html:not([data-theme="dark"]) #formPanel .poke-tab.active::before { display: none !important; }
   html:not([data-theme="dark"]) #formPanel .poke-tab.active .poke-tab-icon,
   html:not([data-theme="dark"]) #formPanel .poke-tab.active .poke-tab-label {
     color: #FFFFFF !important;
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
+    font-size: .9rem !important;
     font-weight: 800 !important;
   }
   html:not([data-theme="dark"]) #formPanel .poke-tab-smart:not(.active) {
-    background: linear-gradient(135deg, #F5F3FF 0%, #EDE9FE 100%) !important;
-    border: 1px solid #DDD6FE !important;
-    box-shadow: none !important;
+    background: linear-gradient(135deg, #F5F3FF 0%, #E9D5FF 100%) !important;
+    border: 1.5px solid #C4B5FD !important;
+    box-shadow: 0 3px 8px -5px rgba(124, 58, 237, .3) !important;
   }
   html:not([data-theme="dark"]) #formPanel .poke-tab-smart:not(.active) .poke-tab-icon {
-    color: #7C3AED !important;
+    color: #6D28D9 !important;
+  }
+
+  /* Rich Pokédex Hero Banner inside every tab (.pk-tab-banner) */
+  html:not([data-theme="dark"]) #formPanel .pk-tab-banner {
+    border-radius: 15px !important;
+    border: 1.5px solid #BFE0FF !important;
+    border-left: 5px solid var(--bc, #2563EB) !important;
+    border-bottom-width: 3px !important;
+    background:
+      radial-gradient(circle at 92% 15%, rgba(250, 204, 21, .24), transparent 36%),
+      linear-gradient(135deg, #DBEAFE 0%, #EFF6FF 48%, #EDE9FE 100%) !important;
+    box-shadow: 0 8px 18px -12px rgba(37, 99, 235, .34), inset 0 1.5px 0 rgba(255, 255, 255, .92) !important;
+    padding: .62rem .85rem !important;
+    margin-bottom: .15rem !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .pk-tab-banner-ico {
+    width: 36px !important;
+    height: 36px !important;
+    border-radius: 11px !important;
+    background: linear-gradient(135deg, #2563EB, #0EA5E9) !important;
+    color: #FFFFFF !important;
+    font-size: .96rem !important;
+    box-shadow: 0 6px 14px -6px rgba(37, 99, 235, .62), inset 0 1px 0 rgba(255, 255, 255, .35) !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .pk-tab-banner-t {
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
+    font-size: 1.04rem !important;
+    font-weight: 800 !important;
+    color: #0F172A !important;
+    line-height: 1.12 !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .pk-tab-banner-s {
+    color: #334155 !important;
+    font-size: .72rem !important;
+    font-weight: 500 !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .pk-tab-stat {
+    background: #FFFFFF !important;
+    color: #1D4ED8 !important;
+    border: 1.5px solid #93C5FD !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: .66rem !important;
+    font-weight: 800 !important;
+    padding: .2rem .58rem !important;
+    box-shadow: 0 3px 8px -5px rgba(37, 99, 235, .32) !important;
+  }
+
+  /* Compact, Sculpted Editor Cards inside Meta / Nội dung / IO / Sub */
+  html:not([data-theme="dark"]) #formPanel [data-panel="meta"] {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: .56rem !important;
+  }
+  html:not([data-theme="dark"]) #formPanel [data-panel="meta"] > * {
+    margin-top: 0 !important;
+  }
+  html:not([data-theme="dark"]) #formPanel [data-panel="meta"] > div:not(.pk-tab-banner),
+  html:not([data-theme="dark"]) #formPanel [data-panel="body"] > div:not(.pk-tab-banner):not(.pk-body-nav),
+  html:not([data-theme="dark"]) #formPanel [data-panel="io"] .io-card,
+  html:not([data-theme="dark"]) #formPanel [data-panel="sub"] .sub-card,
+  html:not([data-theme="dark"]) #formPanel [data-panel="solx"] .v2-card {
+    border: 1.5px solid #DCE8FA !important;
+    border-bottom-width: 2.5px !important;
+    border-radius: 13px !important;
+    background: linear-gradient(180deg, #FFFFFF 0%, #FAFDFE 100%) !important;
+    padding: .56rem .76rem !important;
+    box-shadow: 0 3px 10px -8px rgba(15, 42, 102, .22), inset 0 1px 0 #FFFFFF !important;
+    transition: border-color .15s ease, box-shadow .15s ease, transform .15s ease !important;
+  }
+  html:not([data-theme="dark"]) #formPanel [data-panel="meta"] > div:not(.pk-tab-banner):hover,
+  html:not([data-theme="dark"]) #formPanel [data-panel="body"] > div:not(.pk-tab-banner):not(.pk-body-nav):hover {
+    border-color: #93C5FD !important;
+  }
+  html:not([data-theme="dark"]) #formPanel [data-panel="meta"] > div:not(.pk-tab-banner):focus-within,
+  html:not([data-theme="dark"]) #formPanel [data-panel="body"] > div:not(.pk-tab-banner):not(.pk-body-nav):focus-within,
+  html:not([data-theme="dark"]) #formPanel [data-panel="io"] .io-card:focus-within,
+  html:not([data-theme="dark"]) #formPanel [data-panel="sub"] .sub-card:focus-within {
+    border-color: #2563EB !important;
+    box-shadow: 0 8px 20px -12px rgba(37, 99, 235, .42), inset 3.5px 0 0 #2563EB !important;
+  }
+  html:not([data-theme="dark"]) #formPanel [data-panel="meta"] .field-input {
+    height: 36px !important;
+    margin-top: .32rem !important;
+    padding: .35rem .68rem !important;
+    background: #F6F9FE !important;
+    font-size: .84rem !important;
+    font-weight: 600 !important;
+  }
+  html:not([data-theme="dark"]) #formPanel [data-panel="meta"] .field-input:focus {
+    background: #FFFFFF !important;
+  }
+  html:not([data-theme="dark"]) #hl-preview-img {
+    border-radius: 10px !important;
   }
 
   /* Hide redundant duplicate .panel-heading when rich hero banner exists */
@@ -629,12 +757,15 @@
     background: #EFF6FF !important;
   }
   html:not([data-theme="dark"]) .v2-print-trigger {
-    border-radius: 10px !important;
-    background: linear-gradient(135deg, #2563EB 0%, #3B82F6 55%, #0EA5E9 100%) !important;
-    border: 0 !important;
+    border-radius: 11px !important;
+    background: linear-gradient(180deg, #3B82F6 0%, #2563EB 65%, #1D4ED8 100%) !important;
+    border: 1.5px solid #1E40AF !important;
+    border-bottom-width: 3px !important;
     color: #FFFFFF !important;
+    font-family: 'Baloo 2', 'Be Vietnam Pro', sans-serif !important;
+    font-size: .88rem !important;
     font-weight: 800 !important;
-    box-shadow: 0 8px 18px -8px rgba(37, 99, 235, .62), inset 0 1px 0 rgba(255, 255, 255, .32) !important;
+    box-shadow: 0 8px 18px -8px rgba(37, 99, 235, .64), inset 0 1.5px 0 rgba(255, 255, 255, .34) !important;
   }
   html:not([data-theme="dark"]) .v2-print-trigger:hover {
     filter: brightness(1.04);
@@ -643,12 +774,12 @@
 
   /* Luminous soft frosted glass tablet frame around PURE WHITE A4 sheet */
   html:not([data-theme="dark"]) #v2Stage .poke-tablet-frame {
-    background: rgba(255, 255, 255, .52) !important;
-    border: 1px solid rgba(59, 130, 246, .24) !important;
+    background: rgba(255, 255, 255, .62) !important;
+    border: 1.5px solid rgba(59, 130, 246, .28) !important;
     border-radius: 22px !important;
     box-shadow:
-      0 24px 52px -22px rgba(15, 42, 102, .24),
-      inset 0 1px 0 rgba(255, 255, 255, .9) !important;
+      0 26px 56px -22px rgba(15, 42, 102, .28),
+      inset 0 1.5px 0 rgba(255, 255, 255, .94) !important;
   }
   html:not([data-theme="dark"]) #printSheet,
   html:not([data-theme="dark"]) #plainPreview,
@@ -656,12 +787,17 @@
     background: #FFFFFF !important;
   }
 
-  /* Sleek Floating Zoom Dock */
+  /* Sleek Compact Floating Zoom Dock (less overlap with A4 sheet!) */
   html:not([data-theme="dark"]) #v2FloatDock {
-    background: rgba(255, 255, 255, .94) !important;
-    border: 1px solid rgba(148, 163, 184, .34) !important;
-    box-shadow: 0 12px 26px -12px rgba(15, 42, 102, .26), inset 0 1px 0 #FFFFFF !important;
-    backdrop-filter: blur(14px) !important;
+    bottom: 6px !important;
+    padding: 3px 6px !important;
+    transform: scale(.92) !important;
+    transform-origin: bottom center !important;
+    background: rgba(255, 255, 255, .95) !important;
+    border: 1.5px solid rgba(59, 130, 246, .28) !important;
+    border-bottom-width: 2.5px !important;
+    box-shadow: 0 12px 26px -12px rgba(15, 42, 102, .32), inset 0 1px 0 #FFFFFF !important;
+    backdrop-filter: blur(16px) !important;
   }
 
   /* Highlight #togglePanel when in centered focus-preview mode */

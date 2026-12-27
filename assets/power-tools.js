@@ -1381,72 +1381,220 @@
 
     const apiBase = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
     const healthUrl = `${apiBase}/api/health`;
-    let busy = false;
+    const MAX_WAKE_ATTEMPTS = 15;
+    const WAKE_INTERVAL_MS = 3500;
+    const WAKE_TIMEOUT_MS = 10000;
+    const PING_TIMEOUT_MS = 7000;
 
-    async function ping() {
-      if (busy) return;
-      busy = true;
+    let busy = false;
+    let waking = false;
+    let wakeCancelled = false;
+    let wakeCtrl = null;
+    let wakeTick = null;
+    let lastState = 'checking'; // 'checking' | 'ok' | 'warn' | 'err' | 'waking'
+    let isOfflineOrSleeping = false;
+
+    const label = apiBase ? 'Render' : 'Server';
+    const okLabel = apiBase ? 'Render' : 'Local';
+
+    function renderOnlineUI(data, ms) {
       const txtEl = pill.querySelector('.pt-r-txt');
       const ramWrap = pill.querySelector('#ptRamWrap');
       const ramFill = pill.querySelector('#ptRamFill');
       const ramTxt = pill.querySelector('#ptRamTxt');
-      pill.className = 'pt-render-pill checking no-print';
-      txtEl.textContent = apiBase ? 'Render: đang ping…' : 'Server: đang ping…';
 
+      let ramHint = '';
+      if (data && data.memory && typeof data.memory.freePct === 'number') {
+        const m = data.memory;
+        const color = m.freePct >= 40 ? '#10B981' : m.freePct >= 20 ? '#F59E0B' : '#EF4444';
+        ramWrap.style.display = 'inline-flex';
+        ramFill.style.display = 'block';
+        ramFill.style.width = `${Math.max(4, Math.min(100, m.freePct))}%`;
+        ramFill.style.backgroundColor = color;
+        ramTxt.textContent = `Trống ${m.freePct}%`;
+        ramTxt.style.color = color;
+        ramHint = ` · RAM trống ${m.freeMB}/${m.totalMB} MB (đang dùng ${m.usedMB} MB)`;
+      } else {
+        ramWrap.style.display = 'none';
+      }
+
+      isOfflineOrSleeping = false;
+      if (data && data.configured === false) {
+        lastState = 'warn';
+        pill.className = 'pt-render-pill warn no-print';
+        txtEl.textContent = `${okLabel}: thiếu key · ${ms}ms`;
+        pill.title = `${okLabel} đang chạy (${ms}ms) nhưng chưa cấu hình GEMINI_API_KEY${ramHint}. Bấm để kiểm tra lại.`;
+      } else {
+        lastState = 'ok';
+        pill.className = 'pt-render-pill ok no-print';
+        txtEl.textContent = `${okLabel}: Online · ${ms}ms`;
+        pill.title = `${okLabel} hoạt động tốt (${ms}ms)${data.model ? ` · Model: ${data.model}` : ''}${ramHint}. Bấm để ping lại.`;
+      }
+    }
+
+    async function probeHealth(timeoutMs, externalCtrl) {
       const t0 = performance.now();
-      const ctrl = new AbortController();
-      const to = setTimeout(() => ctrl.abort(), 7000);
+      const ctrl = externalCtrl || new AbortController();
+      const to = setTimeout(() => ctrl.abort(), timeoutMs);
       try {
         const res = await fetch(healthUrl, { cache: 'no-store', signal: ctrl.signal });
         clearTimeout(to);
         const ms = Math.round(performance.now() - t0);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         const data = await res.json().catch(() => ({}));
-        const label = apiBase ? 'Render' : 'Local';
-
-        let ramHint = '';
-        if (data && data.memory && typeof data.memory.freePct === 'number') {
-          const m = data.memory;
-          const color = m.freePct >= 40 ? '#10B981' : m.freePct >= 20 ? '#F59E0B' : '#EF4444';
-          ramWrap.style.display = 'inline-flex';
-          ramFill.style.display = 'block';
-          ramFill.style.width = `${Math.max(4, Math.min(100, m.freePct))}%`;
-          ramFill.style.backgroundColor = color;
-          ramTxt.textContent = `Trống ${m.freePct}%`;
-          ramTxt.style.color = color;
-          ramHint = ` · RAM trống ${m.freeMB}/${m.totalMB} MB (đang dùng ${m.usedMB} MB)`;
-        } else {
-          ramWrap.style.display = 'none';
-        }
-
-        if (data && data.configured === false) {
-          pill.className = 'pt-render-pill warn no-print';
-          txtEl.textContent = `${label}: thiếu key · ${ms}ms`;
-          pill.title = `${label} đang chạy (${ms}ms) nhưng chưa cấu hình GEMINI_API_KEY${ramHint}. Bấm để kiểm tra lại.`;
-        } else {
-          pill.className = 'pt-render-pill ok no-print';
-          txtEl.textContent = `${label}: Online · ${ms}ms`;
-          pill.title = `${label} hoạt động tốt (${ms}ms)${data.model ? ` · Model: ${data.model}` : ''}${ramHint}. Bấm để ping lại.`;
-        }
+        return { ok: true, data, ms };
       } catch (err) {
         clearTimeout(to);
-        ramWrap.style.display = 'none';
-        const isTimeout = err && err.name === 'AbortError';
-        const label = apiBase ? 'Render' : 'Server';
-        pill.className = isTimeout ? 'pt-render-pill warn no-print' : 'pt-render-pill err no-print';
-        txtEl.textContent = isTimeout ? `${label}: đang ngủ…` : `${label}: Offline`;
-        pill.title = isTimeout
-          ? `${label} phản hồi chậm (có thể đang thức dậy). Bấm để thử lại.`
-          : `Không kết nối được ${label}. Bấm để kiểm tra lại.`;
-      } finally {
-        busy = false;
+        return { ok: false, err };
       }
     }
 
-    pill.onclick = () => ping();
+    function stopWakeTimers() {
+      if (wakeTick) {
+        clearInterval(wakeTick);
+        wakeTick = null;
+      }
+      if (wakeCtrl) {
+        try { wakeCtrl.abort(); } catch {}
+        wakeCtrl = null;
+      }
+    }
+
+    function cancelWake(silent) {
+      if (!waking) return;
+      wakeCancelled = true;
+      waking = false;
+      stopWakeTimers();
+      busy = false;
+      const txtEl = pill.querySelector('.pt-r-txt');
+      lastState = 'err';
+      isOfflineOrSleeping = true;
+      pill.className = 'pt-render-pill err no-print';
+      txtEl.textContent = `${label}: Offline`;
+      pill.title = `Đã dừng đánh thức ${label}. Bấm để tự động đánh thức lại.`;
+      if (!silent) showMiniToast(`Đã dừng đánh thức ${label}.`);
+    }
+
+    async function wakeRender() {
+      if (waking) return;
+      waking = true;
+      wakeCancelled = false;
+      busy = true;
+      lastState = 'waking';
+
+      const txtEl = pill.querySelector('.pt-r-txt');
+      const ramWrap = pill.querySelector('#ptRamWrap');
+      ramWrap.style.display = 'none';
+
+      const startAt = Date.now();
+      let attempt = 1;
+
+      const updateWakeUI = () => {
+        if (!waking) return;
+        const sec = Math.max(1, Math.floor((Date.now() - startAt) / 1000));
+        pill.className = 'pt-render-pill waking no-print';
+        txtEl.textContent = `${label}: đang đánh thức… ${attempt}/${MAX_WAKE_ATTEMPTS} (${sec}s)`;
+        pill.title = `Đang gửi tín hiệu đánh thức ${label} (lần ${attempt}/${MAX_WAKE_ATTEMPTS}, ${sec}s). Bấm lại để huỷ.`;
+      };
+
+      updateWakeUI();
+      showMiniToast(`⚡ Đang tự động đánh thức ${label}… (thường mất 15–45s)`);
+      wakeTick = setInterval(updateWakeUI, 1000);
+
+      // Fire a lightweight wake ping to the root URL too if pointing at remote Render
+      if (apiBase) {
+        fetch(`${apiBase}/`, { mode: 'no-cors', cache: 'no-store' }).catch(() => {});
+      }
+
+      for (attempt = 1; attempt <= MAX_WAKE_ATTEMPTS; attempt++) {
+        if (wakeCancelled) return;
+        updateWakeUI();
+        wakeCtrl = new AbortController();
+        const r = await probeHealth(WAKE_TIMEOUT_MS, wakeCtrl);
+        wakeCtrl = null;
+        if (wakeCancelled) return;
+
+        if (r.ok) {
+          const totalSec = Math.max(1, Math.round((Date.now() - startAt) / 1000));
+          waking = false;
+          stopWakeTimers();
+          busy = false;
+          renderOnlineUI(r.data, r.ms);
+          showMiniToast(`✅ ${okLabel} đã thức dậy sau ${totalSec}s (${r.ms}ms)!`);
+          return;
+        }
+
+        if (attempt < MAX_WAKE_ATTEMPTS) {
+          await new Promise((resolve) => setTimeout(resolve, WAKE_INTERVAL_MS));
+        }
+      }
+
+      waking = false;
+      stopWakeTimers();
+      busy = false;
+      lastState = 'err';
+      isOfflineOrSleeping = true;
+      pill.className = 'pt-render-pill err no-print';
+      txtEl.textContent = `${label}: Offline`;
+      pill.title = `Chưa đánh thức được ${label} sau ${MAX_WAKE_ATTEMPTS} lần thử. Bấm để thử đánh thức lại.`;
+      showMiniToast(`Chưa đánh thức được ${label}. Bạn bấm vào thanh trạng thái để thử lại nhé.`);
+    }
+
+    async function ping(opts) {
+      const allowAutoWake = Boolean(opts && opts.allowAutoWake);
+      if (waking || busy) return;
+      busy = true;
+      lastState = 'checking';
+      const txtEl = pill.querySelector('.pt-r-txt');
+      const ramWrap = pill.querySelector('#ptRamWrap');
+      pill.className = 'pt-render-pill checking no-print';
+      txtEl.textContent = apiBase ? 'Render: đang ping…' : 'Server: đang ping…';
+
+      const r = await probeHealth(PING_TIMEOUT_MS);
+      busy = false;
+
+      if (r.ok) {
+        renderOnlineUI(r.data, r.ms);
+        return;
+      }
+
+      ramWrap.style.display = 'none';
+      const isTimeout = r.err && r.err.name === 'AbortError';
+      isOfflineOrSleeping = true;
+      lastState = isTimeout ? 'warn' : 'err';
+      pill.className = isTimeout ? 'pt-render-pill warn no-print' : 'pt-render-pill err no-print';
+      txtEl.textContent = isTimeout ? `${label}: đang ngủ…` : `${label}: Offline`;
+      pill.title = isTimeout
+        ? `${label} đang ngủ / phản hồi chậm. Bấm để tự động đánh thức ngay!`
+        : `Không kết nối được ${label}. Bấm để tự động đánh thức ngay!`;
+
+      if (allowAutoWake) {
+        wakeRender();
+      }
+    }
+
+    pill.onclick = () => {
+      if (waking) {
+        cancelWake(false);
+        return;
+      }
+      if (isOfflineOrSleeping) {
+        wakeRender();
+        return;
+      }
+      ping({ allowAutoWake: true });
+    };
+
+    window.__renderWake = {
+      ping: (opts) => ping(opts),
+      wake: () => wakeRender(),
+      cancel: () => cancelWake(true),
+      getState: () => lastState,
+    };
+
     ping();
     setInterval(() => {
-      if (document.visibilityState === 'visible') ping();
+      if (document.visibilityState === 'visible' && !waking) ping();
     }, 45_000);
   }
 
