@@ -425,7 +425,7 @@ Quy định định dạng theo vai trò:
 - Nếu role="gen":
   * py: file Python 3 hoàn chỉnh dùng \`import random, sys\`, seed từ \`sys.argv[1]\` nếu có, in .INP ra stdout.
   * cpp: file C++17 hoàn chỉnh dùng \`mt19937_64\`, seed từ \`argv[1]\` nếu có, in .INP ra stdout.
-  * js: thân hàm JavaScript (KHÔNG bọc function) có sẵn \`testIdx, totalTests, rng(l,r), rngFloat(l,h,d), randArr(n,l,h), randPerm(n), randStr(n,cs), randTree(n), randGraph(n,m,conn)\`, phải \`return\` chuỗi input.
+  * js: thân hàm JavaScript (KHÔNG bọc function) có sẵn \`testIdx, totalTests, rng(l,r), rngFloat(l,h,d), randArr(n,l,h), randPerm(n), randStr(n,cs), randTree(n), randGraph(n,m,conn)\`, phải \`return\` chuỗi input. TUYỆT ĐỐI KHÔNG dùng \`argc\`, \`argv\`, \`sys.argv\`, \`process\`, \`require\`, \`fs\`, \`console.log\`, \`cout\`, \`mt19937\` — dùng thẳng \`testIdx\`, \`totalTests\` và \`rng(l, r)\`!
 - Nếu role="checker":
   * cpp: file C++17 ĐỘC LẬP (KHÔNG include testlib.h để biên dịch được bằng g++ chuẩn mọi nơi!), nhận 3 tham số argv[1]=input, argv[2]=output (thí sinh/code trâu), argv[3]=answer (code chuẩn); return 0 nếu AC (in thông báo ngắn nếu muốn), return 1 nếu WA (in lý do ra stderr).
   * py: file Python 3 ĐỘC LẬP nhận sys.argv[1]=input, sys.argv[2]=output, sys.argv[3]=answer; exit(0) nếu AC, print lý do ra stderr và exit(1) nếu WA.

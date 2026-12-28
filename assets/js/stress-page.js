@@ -196,8 +196,10 @@
 
   function runGen(genCode, seed, testIdx) {
     const h = makeGenHelpers(seed + testIdx * 9973);
-    const fn = new Function('testIdx', 'rng', 'randArr', 'randPerm', 'randStr', 'randTree', 'randGraph', genCode);
-    const out = fn(testIdx, h.rng, h.randArr, h.randPerm, h.randStr, h.randTree, h.randGraph);
+    const argv = ['gen.js', String(testIdx), '1', String(seed)];
+    const argc = argv.length;
+    const fn = new Function('testIdx', 'rng', 'randArr', 'randPerm', 'randStr', 'randTree', 'randGraph', 'totalTests', 'argc', 'argv', 'seed', 'rand', 'randint', genCode);
+    const out = fn(testIdx, h.rng, h.randArr, h.randPerm, h.randStr, h.randTree, h.randGraph, 1, argc, argv, seed, h.rng, h.rng);
     return String(out == null ? '' : out);
   }
 

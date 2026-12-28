@@ -571,7 +571,7 @@ app.get('/pokelabstudiothanks', (_req, res) => res.sendFile(path.join(ROOT_DIR, 
 app.get('/thanks', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'Pokelabstudiothanks.html')));
 
 // Tương thích ngược cho dữ liệu JSON / link chia sẻ cũ trỏ thẳng tới ảnh ở thư mục gốc
-for (const img of ['backround.jpg', 'Ceoworldmaster.png', 'daumoc.png', 'draco.webp', 'drain.png', 'dranote.png', 'draout.png', 'logo.png']) {
+for (const img of ['backround.jpg', 'Ceoworldmaster.png', 'daumoc.png', 'draco.webp', 'drain.png', 'dranote.png', 'draout.png', 'logo.png', 'logomain.png', 'thumbnail.png']) {
   app.get(`/${img}`, (_req, res) => res.sendFile(path.join(ROOT_DIR, 'assets', 'img', img)));
 }
 

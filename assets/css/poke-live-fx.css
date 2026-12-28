@@ -365,7 +365,39 @@ html:not([data-theme="dark"]) .plfx-tk-band { opacity: .58; }
     background: rgba(255, 255, 255, .86) !important;
   }
 
-  /* Guarantee printable A4 sheets stay 100% solid pure white */
+  /* Unified PokéLab Studio Main Logo (assets/img/logomain.png) replacing legacy CSS pokéballs */
+#topbar-logo.poke-logo-ball,
+.tg-pokeball,
+.st-ball,
+.g-ball,
+.mgp-tagline i {
+  background: url('../img/logomain.png') center / contain no-repeat !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  filter: drop-shadow(0 2px 7px color-mix(in srgb, var(--plfx-2) 45%, transparent)) !important;
+  width: 34px !important;
+  height: 34px !important;
+}
+.mgp-tagline i {
+  width: 20px !important;
+  height: 20px !important;
+}
+#topbar-logo.poke-logo-ball::before,
+#topbar-logo.poke-logo-ball::after,
+#topbar-logo.poke-logo-ball .ball-band,
+.tg-pokeball::before,
+.tg-pokeball::after,
+.st-ball::before,
+.st-ball::after,
+.g-ball::before,
+.g-ball::after,
+.mgp-tagline i::after {
+  display: none !important;
+  content: none !important;
+}
+
+/* Guarantee printable A4 sheets stay 100% solid pure white */
   #printSheet,
   .print-sheet,
   #plainPreview,

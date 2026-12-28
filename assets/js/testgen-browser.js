@@ -890,16 +890,20 @@ print(sum(d[1:1 + d[0]]))`;
 
   function runJsCodeGen(code, testIdx, totalTests, seed) {
     const r = makeRng(seed + testIdx * 7919);
-    const fn = new Function('testIdx', 'totalTests', 'rng', 'rngFloat', 'randArr', 'randPerm', 'randStr', 'randTree', 'randGraph', code);
+    const rngFn = (l, h) => r.int(l, h);
+    const argv = ['gen.js', String(testIdx), String(totalTests), String(seed)];
+    const argc = argv.length;
+    const fn = new Function('testIdx', 'totalTests', 'rng', 'rngFloat', 'randArr', 'randPerm', 'randStr', 'randTree', 'randGraph', 'argc', 'argv', 'seed', 'rand', 'randint', code);
     const res = fn(
       testIdx, totalTests,
-      (l, h) => r.int(l, h),
+      rngFn,
       (l, h, d) => r.flt(l, h, d),
       (n, l, h) => Array.from({ length: Math.max(0, n) }, () => r.int(l, h)),
       (n) => r.shuffle(Array.from({ length: Math.max(0, n) }, (_, i) => i + 1)),
       (n, cs = 'abcdefghijklmnopqrstuvwxyz') => Array.from({ length: Math.max(0, n) }, () => cs[r.int(0, cs.length - 1)]).join(''),
       (n) => genTreeEdges(n, 'random', false, 1, 1, true, r).join('\n'),
       (n, m, conn = true) => genGraphEdges(n, m, false, false, false, 1, 1, conn, true, r).join('\n'),
+      argc, argv, seed, rngFn, rngFn,
     );
     return String(res == null ? '' : res).trimEnd() + '\n';
   }
@@ -1851,7 +1855,7 @@ ${body || '    // Thêm khối input!'}
     }
   }
 
-  function renderSubtaskBar() {
+  function renderSubtaskBar(skipPctInp) {
     const bar = $('tgSubBar');
     $('tgSingleModeBtn').classList.toggle('on', !state.useSubtasks);
     $('tgMultiModeBtn').classList.toggle('on', state.useSubtasks);
@@ -1895,7 +1899,10 @@ ${body || '    // Thêm khối input!'}
     });
 
     const cur = curSub();
-    if (cur) $('tgSubPctInp').value = cur.pct;
+    const pctInp = $('tgSubPctInp');
+    if (cur && pctInp && !skipPctInp && document.activeElement !== pctInp) {
+      pctInp.value = cur.pct;
+    }
     const sum = state.subtasks.reduce((a, s) => a + (Number(s.pct) || 0), 0);
     const sumEl = $('tgSubSum');
     sumEl.textContent = `Tổng: ${sum}%`;
@@ -2556,7 +2563,7 @@ ${body || '    // Thêm khối input!'}
           const fn = new Function(`${jsCode}\nreturn typeof solve === "function" ? solve : null;`)();
           return typeof fn === 'function';
         }
-        new Function('testIdx', 'totalTests', 'rng', 'rngFloat', 'randArr', 'randPerm', 'randStr', 'randTree', 'randGraph', jsCode);
+        new Function('testIdx', 'totalTests', 'rng', 'rngFloat', 'randArr', 'randPerm', 'randStr', 'randTree', 'randGraph', 'argc', 'argv', 'seed', 'rand', 'randint', jsCode);
         return true;
       } catch {
         return false;
@@ -2892,13 +2899,38 @@ ${body || '    // Thêm khối input!'}
       renderSubtaskBar();
       renderBlocks();
     };
-    $('tgSubPctInp').addEventListener('input', () => {
-      const cur = curSub();
-      if (!cur) return;
-      cur.pct = Math.max(1, Math.min(100, Number($('tgSubPctInp').value) || 1));
-      renderSubtaskBar();
-      renderPreview();
-    });
+    const pctInpEl = $('tgSubPctInp');
+    if (pctInpEl) {
+      pctInpEl.addEventListener('input', () => {
+        const cur = curSub();
+        if (!cur) return;
+        const raw = String(pctInpEl.value || '').trim();
+        if (raw === '') {
+          cur.pct = 0;
+          renderSubtaskBar(true);
+          return;
+        }
+        const num = Number(raw);
+        if (Number.isNaN(num)) return;
+        cur.pct = Math.max(0, Math.min(100, Math.round(num)));
+        renderSubtaskBar(true);
+        renderPreview();
+      });
+      const commitPct = () => {
+        const cur = curSub();
+        if (!cur) return;
+        const raw = String(pctInpEl.value || '').trim();
+        const num = raw === '' ? 1 : Math.round(Number(raw) || 1);
+        cur.pct = Math.max(1, Math.min(100, num));
+        pctInpEl.value = String(cur.pct);
+        renderSubtaskBar(true);
+        renderPreview();
+      };
+      pctInpEl.addEventListener('blur', commitPct);
+      pctInpEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') { e.preventDefault(); commitPct(); pctInpEl.blur(); }
+      });
+    }
     $('tgSubAddBtn').onclick = () => {
       syncBlocksToActiveSub();
       const base = state.blocks.length ? JSON.parse(JSON.stringify(state.blocks)) : TEMPLATES.array();
