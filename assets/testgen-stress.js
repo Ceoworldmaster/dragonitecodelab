@@ -953,16 +953,16 @@
       let ac = 0, wa = 0;
 
       try {
-        const stdInputs = [];
-        for (let i = 1; i <= rounds; i++) {
-          try { stdInputs.push(b.generateInput(i)); } catch { stdInputs.push(''); }
-        }
-        let inputs = stdInputs.slice();
-        if (genSrc === 'codegen' && st.genLang && (st.genLang === 'py' || st.genLang === 'cpp')) {
-          inputs = [];
+        const pushRes = (rec) => {
+          embResults.push(rec);
+          window.__tgStressMap[rec.idx] = rec;
+        };
+
+        const genSrvWave = async (startNum, sz) => {
+          const out = [];
           const apiBase = b.getApiBase();
-          const sid = `${b.getSid()}-eg${Date.now()}`;
-          const job = `eg-${Date.now()}`;
+          const sid = `${b.getSid()}-eg${Date.now()}-${Math.floor(Math.random() * 999)}`;
+          const job = `eg-${Date.now()}-${Math.floor(Math.random() * 99)}`;
           const post = async (action, body) => {
             const r = await fetch(`${apiBase}/api/sinhtest/${action}`, {
               method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session': sid }, body: JSON.stringify(body || {}),
@@ -986,8 +986,9 @@
               try {
                 const pr = await (await post('progress', { job })).json();
                 if (polling && pr && pr.total) {
-                  fill.style.width = `${Math.round((pr.done / pr.total) * 28)}%`;
-                  statusEl.textContent = `Sinh Input ${pr.done}/${pr.total} (${st.genLang.toUpperCase()}) · ${embElapsed()}`;
+                  const pct = Math.round(((startNum - 1) + (pr.done / pr.total) * sz * 0.3) / Math.max(1, rounds) * 95);
+                  fill.style.width = `${pct}%`;
+                  statusEl.textContent = `Sinh #${startNum}..#${startNum + sz - 1} (${pr.done}/${pr.total} ${st.genLang.toUpperCase()}) · ${embElapsed()}`;
                 }
               } catch (pe) {
                 if (pe && (pe.status === 429 || /RATE_LIMITED/i.test(pe.apiCode || ''))) break;
@@ -995,125 +996,155 @@
             }
           })();
           try {
-            statusEl.textContent = `Đang sinh ${rounds} test (${st.genLang.toUpperCase()})…`;
+            statusEl.textContent = `Đang sinh #${startNum}..#${startNum + sz - 1} (${st.genLang.toUpperCase()})…`;
             await post('clear', {}).catch(() => {});
-            await post('add', { code: 'EG', n: String(rounds), tl: String(Math.max(1, Math.min(20, Math.ceil(st.timeLimit || 5)))), gen: st.genPy, gen_lang: st.genLang, solve: 'import sys\nsys.stdin.read()\nprint("0")\n', solve_lang: 'py', job });
+            await post('add', { code: 'EG', n: String(sz), tl: String(Math.max(1, Math.min(20, Math.ceil(st.timeLimit || 5)))), gen: st.genPy, gen_lang: st.genLang, solve: 'import sys\nsys.stdin.read()\nprint("0")\n', solve_lang: 'py', job });
             polling = false;
-            for (let k = 0; k < rounds; k++) {
+            for (let k = 0; k < sz; k++) {
               const vw = await (await post('view', { k })).json();
-              inputs.push(vw.inp != null ? String(vw.inp) : '');
+              out.push(vw.inp != null ? String(vw.inp) : '');
             }
+            return out;
           } finally { polling = false; pollLoop.catch(() => {}); post('reset', {}).catch(() => {}); }
-        }
-
-        const pushRes = (rec) => {
-          embResults.push(rec);
-          window.__tgStressMap[rec.idx] = rec;
         };
 
-        if (solLang === 'js' && embLang === 'js') {
-          for (let i = 0; i < inputs.length; i++) {
+        const genStdOne = (idxOneBased) => {
+          try { return b.generateInput(idxOneBased); } catch { return ''; }
+        };
+        const useSrvGen = genSrc === 'codegen' && st.genLang && (st.genLang === 'py' || st.genLang === 'cpp');
+        const bothJs = solLang === 'js' && embLang === 'js';
+
+        if (bothJs && !useSrvGen) {
+          // TRUE 1-by-1 streaming: generate 1 test -> run SOL & BRUTE -> check -> stop immediately if WA/Stop!
+          for (let i = 1; i <= rounds; i++) {
             if (embStop) break;
-            const pct = Math.round(((i + 1) / rounds) * 100);
+            const pct = Math.round(((i - 1) / rounds) * 98);
             fill.style.width = `${pct}%`;
             statusEl.className = 'tg-emb-status';
-            statusEl.textContent = `Chấm #${i + 1}/${rounds} (${pct}% · ${embElapsed()}) — AC ${ac}, WA ${wa}`;
+            statusEl.textContent = `Sinh & chấm #${i}/${rounds} (${pct}% · ${embElapsed()}) — AC ${ac}, WA ${wa}`;
+            const inp = genStdOne(i);
             const [resA, resB] = await Promise.allSettled([
-              runCodeOnInputs('js', st.solCode, [inputs[i]], st.timeLimit || 8),
-              runCodeOnInputs('js', bruTa.value, [inputs[i]], st.timeLimit || 8),
+              runCodeOnInputs('js', st.solCode, [inp], st.timeLimit || 8),
+              runCodeOnInputs('js', bruTa.value, [inp], st.timeLimit || 8),
             ]);
             if (resA.status === 'rejected' || resB.status === 'rejected') {
               const who = resA.status === 'rejected' ? 'SOL' : 'BRUTE';
               const msg = (resA.status === 'rejected' ? resA.reason : resB.reason)?.message || 'Runtime error';
               const v = classifyVerdict(msg);
-              pushRes({ idx: i + 1, status: v, stdInput: stdInputs[i], input: inputs[i], solOut: '', bruOut: '', err: `${who}: ${msg}` });
+              pushRes({ idx: i, status: v, stdInput: inp, input: inp, solOut: '', bruOut: '', err: `${who}: ${msg}` });
               renderEmbPills();
               if (typeof b.refreshPreview === 'function') b.refreshPreview();
               renderEmbResult(embResults.length - 1);
               badge.classList.remove('hidden'); badge.classList.add('wa'); badge.textContent = VERDICT_LABEL[v];
               statusEl.className = `tg-emb-status ${v}`;
-              statusEl.textContent = `${who} gặp lỗi ${VERDICT_LABEL[v]} ở Test #${i + 1} (${embElapsed()})!`;
+              statusEl.textContent = `${who} gặp lỗi ${VERDICT_LABEL[v]} ở Test #${i} (${embElapsed()})!`;
               if (stopWa) break;
               continue;
             }
             const outA = resA.value[0], outB = resB.value[0];
             const ok = normOut(outA, ignWs) === normOut(outB, ignWs);
             if (ok) ac++; else wa++;
-            pushRes({ idx: i + 1, status: ok ? 'ac' : 'wa', stdInput: stdInputs[i], input: inputs[i], solOut: outA, bruOut: outB });
+            pushRes({ idx: i, status: ok ? 'ac' : 'wa', stdInput: inp, input: inp, solOut: outA, bruOut: outB });
             renderEmbPills();
             if (typeof b.refreshPreview === 'function') b.refreshPreview();
-            if (!ok) { renderEmbResult(embResults.length - 1); if (stopWa) break; }
+            if (!ok) {
+              renderEmbResult(embResults.length - 1);
+              if (stopWa) { fill.style.width = '100%'; break; }
+            }
           }
-        } else if (!stopWa) {
-          let doneA = 0, doneB = 0;
-          const baseP = (genSrc === 'codegen' && st.genLang !== 'js') ? 28 : 5;
-          const paintEmb = () => {
-            const pct = Math.round(baseP + ((doneA + doneB) / (2 * rounds)) * (96 - baseP));
-            fill.style.width = `${pct}%`;
-            statusEl.textContent = `SOL ${doneA}/${rounds} · BRUTE ${doneB}/${rounds} (${pct}% · ${embElapsed()})`;
-          };
-          paintEmb();
-          const [outsA, outsB] = await Promise.all([
-            runCodeOnInputs(solLang, st.solCode, inputs, st.timeLimit || 8, (d) => { doneA = d; paintEmb(); }),
-            runCodeOnInputs(embLang, bruTa.value, inputs, st.timeLimit || 8, (d) => { doneB = d; paintEmb(); }),
-          ]);
-          fill.style.width = '100%';
-          for (let i = 0; i < inputs.length; i++) {
-            const ok = normOut(outsA[i], ignWs) === normOut(outsB[i], ignWs);
-            if (ok) ac++; else wa++;
-            pushRes({ idx: i + 1, status: ok ? 'ac' : 'wa', stdInput: stdInputs[i], input: inputs[i], solOut: outsA[i], bruOut: outsB[i] });
-            if (!ok && embSel < 0) embSel = i;
-          }
-          renderEmbPills();
-          if (typeof b.refreshPreview === 'function') b.refreshPreview();
-          if (embSel >= 0) renderEmbResult(embSel);
-          else if (embResults.length) renderEmbResult(0);
+          if (!wa && embResults.length) { fill.style.width = '100%'; if (embSel < 0) renderEmbResult(0); }
         } else {
-          // Real Early-Stop on first WA using progressive waves: [1, 4, 5, 10, 10, ...]
-          const waveSizes = [1, 4, 5, 10];
-          const baseP = (genSrc === 'codegen' && st.genLang !== 'js') ? 28 : 5;
+          // Streaming wave-by-wave (generate ONLY current wave -> check -> free RAM -> stop early on WA/Stop!)
+          // Progressive [1, 4, 5, 10...] when stopWa is ON; capped at 10 when OFF so RAM stays tiny!
+          const waveSizes = stopWa ? [1, 4, 5, 10] : [10];
           let cursor = 0, wIdx = 0;
-          while (cursor < inputs.length && !embStop) {
-            const sz = Math.min(waveSizes[Math.min(wIdx, waveSizes.length - 1)], inputs.length - cursor);
+          while (cursor < rounds && !embStop) {
+            const sz = Math.min(waveSizes[Math.min(wIdx, waveSizes.length - 1)], rounds - cursor);
             wIdx++;
-            const slice = inputs.slice(cursor, cursor + sz);
-            let doneA = 0, doneB = 0;
-            const paintWave = () => {
-              const frac = (cursor + (doneA + doneB) / 2) / Math.max(1, rounds);
-              const pct = Math.round(baseP + frac * (96 - baseP));
-              fill.style.width = `${pct}%`;
-              statusEl.textContent = `Đang kiểm #${cursor + 1}..#${cursor + sz}/${rounds} (${pct}% · ${embElapsed()})`;
-            };
-            paintWave();
-            const [outsA, outsB] = await Promise.all([
-              runCodeOnInputs(solLang, st.solCode, slice, st.timeLimit || 8, (d) => { doneA = d; paintWave(); }),
-              runCodeOnInputs(embLang, bruTa.value, slice, st.timeLimit || 8, (d) => { doneB = d; paintWave(); }),
-            ]);
-            let hitWa = false;
-            for (let j = 0; j < sz; j++) {
-              const gi = cursor + j;
-              const ok = normOut(outsA[j], ignWs) === normOut(outsB[j], ignWs);
-              if (ok) ac++; else wa++;
-              pushRes({ idx: gi + 1, status: ok ? 'ac' : 'wa', stdInput: stdInputs[gi], input: inputs[gi], solOut: outsA[j], bruOut: outsB[j] });
-              if (!ok) {
-                embSel = embResults.length - 1;
-                hitWa = true;
+            const startNum = cursor + 1;
+            const stdSlice = [];
+            for (let j = 0; j < sz; j++) stdSlice.push(genStdOne(startNum + j));
+            const slice = useSrvGen ? await genSrvWave(startNum, sz) : stdSlice;
+            if (embStop) break;
+
+            if (bothJs) {
+              let stopNow = false;
+              for (let j = 0; j < slice.length; j++) {
+                if (embStop) { stopNow = true; break; }
+                const gi = startNum + j;
+                const inp = slice[j];
+                const pct = Math.round((gi / rounds) * 100);
+                fill.style.width = `${pct}%`;
+                statusEl.textContent = `Chấm #${gi}/${rounds} (${pct}% · ${embElapsed()}) — AC ${ac}, WA ${wa}`;
+                const [resA, resB] = await Promise.allSettled([
+                  runCodeOnInputs('js', st.solCode, [inp], st.timeLimit || 8),
+                  runCodeOnInputs('js', bruTa.value, [inp], st.timeLimit || 8),
+                ]);
+                if (resA.status === 'rejected' || resB.status === 'rejected') {
+                  const who = resA.status === 'rejected' ? 'SOL' : 'BRUTE';
+                  const msg = (resA.status === 'rejected' ? resA.reason : resB.reason)?.message || 'Runtime error';
+                  const v = classifyVerdict(msg);
+                  pushRes({ idx: gi, status: v, stdInput: stdSlice[j], input: inp, solOut: '', bruOut: '', err: `${who}: ${msg}` });
+                  renderEmbPills();
+                  if (typeof b.refreshPreview === 'function') b.refreshPreview();
+                  renderEmbResult(embResults.length - 1);
+                  if (stopWa) { stopNow = true; break; }
+                  continue;
+                }
+                const outA = resA.value[0], outB = resB.value[0];
+                const ok = normOut(outA, ignWs) === normOut(outB, ignWs);
+                if (ok) ac++; else wa++;
+                pushRes({ idx: gi, status: ok ? 'ac' : 'wa', stdInput: stdSlice[j], input: inp, solOut: outA, bruOut: outB });
+                renderEmbPills();
+                if (typeof b.refreshPreview === 'function') b.refreshPreview();
+                if (!ok) {
+                  embSel = embResults.length - 1;
+                  renderEmbResult(embSel);
+                  if (stopWa) { fill.style.width = '100%'; stopNow = true; break; }
+                }
+              }
+              if (stopNow) break;
+            } else {
+              let doneA = 0, doneB = 0;
+              const paintWave = () => {
+                const frac = (cursor + (doneA + doneB) / 2) / Math.max(1, rounds);
+                const pct = Math.round(frac * 96);
+                fill.style.width = `${pct}%`;
+                statusEl.textContent = `Đang kiểm #${startNum}..#${cursor + sz}/${rounds} (${pct}% · ${embElapsed()})`;
+              };
+              paintWave();
+              const [outsA, outsB] = await Promise.all([
+                runCodeOnInputs(solLang, st.solCode, slice, st.timeLimit || 8, (d) => { doneA = d; paintWave(); }),
+                runCodeOnInputs(embLang, bruTa.value, slice, st.timeLimit || 8, (d) => { doneB = d; paintWave(); }),
+              ]);
+              let hitWa = false;
+              for (let j = 0; j < slice.length; j++) {
+                const gi = startNum + j;
+                const ok = normOut(outsA[j], ignWs) === normOut(outsB[j], ignWs);
+                if (ok) ac++; else wa++;
+                pushRes({ idx: gi, status: ok ? 'ac' : 'wa', stdInput: stdSlice[j], input: slice[j], solOut: outsA[j], bruOut: outsB[j] });
+                if (!ok && embSel < 0) embSel = embResults.length - 1;
+                if (!ok && stopWa) {
+                  embSel = embResults.length - 1;
+                  hitWa = true;
+                  break;
+                }
+              }
+              renderEmbPills();
+              if (typeof b.refreshPreview === 'function') b.refreshPreview();
+              if (hitWa) {
+                fill.style.width = '100%';
+                renderEmbResult(embSel);
                 break;
               }
             }
-            renderEmbPills();
-            if (typeof b.refreshPreview === 'function') b.refreshPreview();
-            if (hitWa) {
-              fill.style.width = '100%';
-              renderEmbResult(embSel);
-              break;
-            }
             cursor += sz;
           }
-          if (!wa && embResults.length) {
-            fill.style.width = '100%';
-            renderEmbResult(0);
+          if (embResults.length) {
+            if (embSel >= 0) renderEmbResult(embSel);
+            else renderEmbResult(0);
           }
+          if (!wa && !embStop) fill.style.width = '100%';
         }
 
         badge.classList.remove('hidden', 'wa');

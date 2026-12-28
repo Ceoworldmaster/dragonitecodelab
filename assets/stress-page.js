@@ -565,115 +565,155 @@
     }, 300);
 
     try {
-      let inputs = [];
-      if (state.genLang === 'js') {
-        for (let i = 1; i <= rounds; i++) inputs.push(runGen(genCode, seed, i));
-        updateProgPct(15, `Đã sinh ${rounds} Input (JS)…`);
-      } else {
-        updateProgPct(5, `Đang sinh ${rounds} Input (${state.genLang.toUpperCase()})…`);
-        inputs = await generateInputsOnServer(state.genLang, genCode, rounds, tl, (d, t) => {
-          updateProgPct(5 + (d / Math.max(1, t)) * 25, `Đang sinh Input ${d}/${t} (${state.genLang.toUpperCase()})…`);
-        });
-      }
-
       const bothJs = state.solLang === 'js' && state.bruLang === 'js';
-      if (bothJs) {
-        for (let i = 0; i < inputs.length; i++) {
+      const genIsJs = state.genLang === 'js';
+
+      // Helper: generate ONLY a small slice [start..start+sz-1] on demand -> minimal RAM & instant early-stop!
+      const genWave = async (startOneBased, sz) => {
+        if (genIsJs) {
+          const arr = [];
+          for (let j = 0; j < sz; j++) arr.push(runGen(genCode, seed, startOneBased + j));
+          return arr;
+        }
+        return generateInputsOnServer(state.genLang, genCode, sz, tl, (d, t) => {
+          const pct = ((startOneBased - 1) + (d / Math.max(1, t)) * sz * 0.35) / Math.max(1, rounds) * 95;
+          updateProgPct(pct, `Sinh #${startOneBased}..#${startOneBased + sz - 1} (${d}/${t} ${state.genLang.toUpperCase()})…`);
+        });
+      };
+
+      if (bothJs && genIsJs) {
+        // Pure JS: TRUE 1-by-1 stream (generate 1 -> run SOL & BRUTE -> check -> stop immediately if WA/Stop!)
+        for (let i = 1; i <= rounds; i++) {
           if (state.stopReq) break;
-          updateProgPct(15 + (i / rounds) * 85, `Chấm test #${i + 1}/${rounds}…`);
+          updateProgPct(((i - 1) / rounds) * 98, `Sinh & chấm test #${i}/${rounds}…`);
+          const inp = runGen(genCode, seed, i);
           try {
             const [resA, resB] = await Promise.allSettled([
-              runCode('js', solCode, [inputs[i]], tl, 'sol'),
-              runCode('js', bruCode, [inputs[i]], tl, 'bru'),
+              runCode('js', solCode, [inp], tl, 'sol'),
+              runCode('js', bruCode, [inp], tl, 'bru'),
             ]);
             if (resA.status === 'rejected' || resB.status === 'rejected') {
               const who = resA.status === 'rejected' ? 'SOL' : 'BRUTE';
               const msg = (resA.status === 'rejected' ? resA.reason : resB.reason)?.message || 'Runtime error';
               const v = classifyVerdict(msg);
               er++;
-              state.results.push({ idx: i + 1, status: v, input: inputs[i], solOut: '', bruOut: '', err: `${who}: ${msg}` });
+              state.results.push({ idx: i, status: v, input: inp, solOut: '', bruOut: '', err: `${who}: ${msg}` });
               renderPills(); renderResultAt(state.results.length - 1);
-              updateProgPct(15 + ((i + 1) / rounds) * 85, `${who}: ${VERDICT_LABEL[v]} tại Test #${i + 1}`);
+              updateProgPct((i / rounds) * 100, `${who}: ${VERDICT_LABEL[v]} tại Test #${i}`);
               if (stopWa) break;
               continue;
             }
             const outA = resA.value[0], outB = resB.value[0];
             const ok = normOut(outA, strict) === normOut(outB, strict);
             if (ok) ac++; else wa++;
-            state.results.push({ idx: i + 1, status: ok ? 'ac' : 'wa', input: inputs[i], solOut: outA, bruOut: outB });
+            state.results.push({ idx: i, status: ok ? 'ac' : 'wa', input: inp, solOut: outA, bruOut: outB });
             renderPills();
-            if (!ok) { renderResultAt(state.results.length - 1); if (stopWa) break; }
+            if (!ok) {
+              renderResultAt(state.results.length - 1);
+              if (stopWa) {
+                updateProgPct(100, `Đã dừng sớm tại Test #${i} (WA)`);
+                break;
+              }
+            }
           } catch (err) {
             er++;
-            state.results.push({ idx: i + 1, status: 'er', input: inputs[i], solOut: '', bruOut: '', err: err.message || String(err) });
+            state.results.push({ idx: i, status: 'er', input: inp, solOut: '', bruOut: '', err: err.message || String(err) });
             renderPills(); renderResultAt(state.results.length - 1);
             if (stopWa) break;
           }
-          updateProgPct(15 + ((i + 1) / rounds) * 85, `Hoàn tất ${i + 1}/${rounds} test`);
+          updateProgPct((i / rounds) * 100, `Hoàn tất ${i}/${rounds} test (AC ${ac}, WA ${wa})`);
         }
-      } else if (!stopWa) {
-        let doneA = 0, doneB = 0;
-        const basePct = state.genLang === 'js' ? 15 : 30;
-        const paintBoth = () => {
-          const avg = (doneA + doneB) / (2 * rounds);
-          updateProgPct(basePct + avg * (96 - basePct), `SOL ${doneA}/${rounds} · BRUTE ${doneB}/${rounds}`);
-        };
-        paintBoth();
-        const [outsA, outsB] = await Promise.all([
-          runCode(state.solLang, solCode, inputs, tl, 'sol', (d) => { doneA = d; paintBoth(); }),
-          runCode(state.bruLang, bruCode, inputs, tl, 'bru', (d) => { doneB = d; paintBoth(); }),
-        ]);
-        for (let i = 0; i < inputs.length; i++) {
-          const ok = normOut(outsA[i], strict) === normOut(outsB[i], strict);
-          if (ok) ac++; else wa++;
-          state.results.push({ idx: i + 1, status: ok ? 'ac' : 'wa', input: inputs[i], solOut: outsA[i], bruOut: outsB[i] });
-          if (!ok && state.selIdx < 0) state.selIdx = i;
-        }
-        renderPills();
-        if (state.selIdx >= 0) renderResultAt(state.selIdx);
-        else if (state.results.length) renderResultAt(0);
-        updateProgPct(100, `Hoàn tất ${state.results.length}/${rounds} test`);
+        if (!wa && !er && state.results.length && state.selIdx < 0) renderResultAt(0);
       } else {
-        // Real Early-Stop on first WA using progressive waves: [1, 4, 5, 10, 10, ...]
-        const waveSizes = [1, 4, 5, 10];
-        const basePct = state.genLang === 'js' ? 15 : 30;
+        // Streaming wave-by-wave (generate wave -> check wave -> free RAM -> stop early on WA/Stop!)
+        // When stopWa is ON: progressive [1, 4, 5, 10...] so Test #1 catches bugs immediately with just 1 test in RAM!
+        // When stopWa is OFF: capped waves of 10 so server RAM stays low & UI updates live!
+        const waveSizes = stopWa ? [1, 4, 5, 10] : [10];
         let cursor = 0, wIdx = 0;
-        while (cursor < inputs.length && !state.stopReq) {
-          const sz = Math.min(waveSizes[Math.min(wIdx, waveSizes.length - 1)], inputs.length - cursor);
+        while (cursor < rounds && !state.stopReq) {
+          const sz = Math.min(waveSizes[Math.min(wIdx, waveSizes.length - 1)], rounds - cursor);
           wIdx++;
-          const slice = inputs.slice(cursor, cursor + sz);
-          let doneA = 0, doneB = 0;
-          const paintWave = () => {
-            const frac = (cursor + (doneA + doneB) / 2) / Math.max(1, rounds);
-            updateProgPct(basePct + frac * (96 - basePct), `Kiểm #${cursor + 1}..#${cursor + sz}/${rounds} (AC ${ac}, WA ${wa})`);
-          };
-          paintWave();
-          const [outsA, outsB] = await Promise.all([
-            runCode(state.solLang, solCode, slice, tl, 'sol', (d) => { doneA = d; paintWave(); }),
-            runCode(state.bruLang, bruCode, slice, tl, 'bru', (d) => { doneB = d; paintWave(); }),
-          ]);
-          let hitWa = false;
-          for (let j = 0; j < sz; j++) {
-            const gi = cursor + j;
-            const ok = normOut(outsA[j], strict) === normOut(outsB[j], strict);
-            if (ok) ac++; else wa++;
-            state.results.push({ idx: gi + 1, status: ok ? 'ac' : 'wa', input: inputs[gi], solOut: outsA[j], bruOut: outsB[j] });
-            if (!ok) {
-              state.selIdx = state.results.length - 1;
-              hitWa = true;
+          const startNum = cursor + 1;
+          updateProgPct((cursor / rounds) * 95, `Sinh test #${startNum}..#${cursor + sz}/${rounds}…`);
+          const slice = await genWave(startNum, sz);
+          if (state.stopReq) break;
+
+          if (bothJs) {
+            // Check 1-by-1 inside the fetched wave so we stop immediately on WA
+            let stopNow = false;
+            for (let j = 0; j < slice.length; j++) {
+              if (state.stopReq) { stopNow = true; break; }
+              const gi = cursor + j + 1;
+              const inp = slice[j];
+              const [resA, resB] = await Promise.allSettled([
+                runCode('js', solCode, [inp], tl, 'sol'),
+                runCode('js', bruCode, [inp], tl, 'bru'),
+              ]);
+              if (resA.status === 'rejected' || resB.status === 'rejected') {
+                const who = resA.status === 'rejected' ? 'SOL' : 'BRUTE';
+                const msg = (resA.status === 'rejected' ? resA.reason : resB.reason)?.message || 'Runtime error';
+                const v = classifyVerdict(msg);
+                er++;
+                state.results.push({ idx: gi, status: v, input: inp, solOut: '', bruOut: '', err: `${who}: ${msg}` });
+                renderPills(); renderResultAt(state.results.length - 1);
+                if (stopWa) { stopNow = true; break; }
+                continue;
+              }
+              const outA = resA.value[0], outB = resB.value[0];
+              const ok = normOut(outA, strict) === normOut(outB, strict);
+              if (ok) ac++; else wa++;
+              state.results.push({ idx: gi, status: ok ? 'ac' : 'wa', input: inp, solOut: outA, bruOut: outB });
+              renderPills();
+              if (!ok) {
+                state.selIdx = state.results.length - 1;
+                renderResultAt(state.selIdx);
+                if (stopWa) {
+                  updateProgPct(100, `Đã dừng sớm tại Test #${gi} (WA)`);
+                  stopNow = true;
+                  break;
+                }
+              }
+            }
+            if (stopNow) break;
+          } else {
+            let doneA = 0, doneB = 0;
+            const paintWave = () => {
+              const frac = (cursor + (doneA + doneB) / 2) / Math.max(1, rounds);
+              updateProgPct(frac * 96, `Kiểm #${startNum}..#${cursor + sz}/${rounds} (AC ${ac}, WA ${wa})`);
+            };
+            paintWave();
+            const [outsA, outsB] = await Promise.all([
+              runCode(state.solLang, solCode, slice, tl, 'sol', (d) => { doneA = d; paintWave(); }),
+              runCode(state.bruLang, bruCode, slice, tl, 'bru', (d) => { doneB = d; paintWave(); }),
+            ]);
+            let hitWa = false;
+            for (let j = 0; j < slice.length; j++) {
+              const gi = cursor + j;
+              const ok = normOut(outsA[j], strict) === normOut(outsB[j], strict);
+              if (ok) ac++; else wa++;
+              state.results.push({ idx: gi + 1, status: ok ? 'ac' : 'wa', input: slice[j], solOut: outsA[j], bruOut: outsB[j] });
+              if (!ok && state.selIdx < 0) state.selIdx = state.results.length - 1;
+              if (!ok && stopWa) {
+                state.selIdx = state.results.length - 1;
+                hitWa = true;
+                break;
+              }
+            }
+            renderPills();
+            if (hitWa) {
+              renderResultAt(state.selIdx);
+              updateProgPct(100, `Đã dừng sớm tại Test #${state.results[state.selIdx].idx} (WA)`);
               break;
             }
           }
-          renderPills();
-          if (hitWa) {
-            renderResultAt(state.selIdx);
-            updateProgPct(100, `Đã dừng sớm tại Test #${state.results[state.selIdx].idx} (WA)`);
-            break;
-          }
           cursor += sz;
+          updateProgPct((cursor / rounds) * 100, `Đã kiểm ${cursor}/${rounds} test (AC ${ac}, WA ${wa})`);
         }
-        if (!wa && state.results.length) {
-          renderResultAt(0);
+        if (state.results.length) {
+          if (state.selIdx >= 0) renderResultAt(state.selIdx);
+          else renderResultAt(0);
+        }
+        if (!wa && !er && !state.stopReq && state.results.length) {
           updateProgPct(100, `Hoàn tất ${state.results.length}/${rounds} test`);
         }
       }
