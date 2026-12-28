@@ -1771,10 +1771,17 @@
     setTimeout(mountLeftNavGridBtn, 450);
     setTimeout(mountIntoPrintDropdown, 600);
     setTimeout(mountIntoPrintDropdown, 1200);
-    setTimeout(captureSnapshot, 600);
-    setInterval(captureSnapshot, 3500);
-    setTimeout(checkOrphanFooter, 700);
-    setInterval(checkOrphanFooter, 2500);
+    let lastTypeAt = 0;
+    document.addEventListener('input', () => { lastTypeAt = Date.now(); }, { passive: true });
+    setTimeout(captureSnapshot, 1200);
+    setInterval(() => {
+      if (document.hidden || Date.now() - lastTypeAt < 1800) return;
+      captureSnapshot();
+    }, 9000);
+    setTimeout(checkOrphanFooter, 1200);
+    setInterval(() => {
+      if (!document.hidden) checkOrphanFooter();
+    }, 6000);
     setTimeout(checkBackupReminder, 2500);
 
     document.addEventListener('keydown', (e) => {

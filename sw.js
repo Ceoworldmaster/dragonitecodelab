@@ -1,5 +1,5 @@
 /* PokéLab Studio Service Worker — Offline-ready static shell & CDN cache */
-const SW_VERSION = 'pokelab-v13';
+const SW_VERSION = 'pokelab-v15';
 const SHELL_CACHE = `pokelab-shell-${SW_VERSION}`;
 const RUNTIME_CACHE = `pokelab-runtime-${SW_VERSION}`;
 
@@ -29,6 +29,8 @@ const CORE_SHELL = [
   '/assets/img/daumoc.png',
   '/assets/js/theme-boot.js',
   '/assets/js/poke-random.js',
+  '/assets/js/poke-graphics.js',
+  '/assets/css/poke-graphics.css',
   '/assets/js/pwa-offline.js',
   '/assets/js/poke-toast.js',
   '/assets/css/poke-toast.css',

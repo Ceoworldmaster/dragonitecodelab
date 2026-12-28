@@ -315,12 +315,24 @@
 
   function startAuto() {
     autoRandomizeDom(document);
-    // Catch dynamically mounted panels (AI Studio, Settings Hub, tab banners, Solution Studio)
+    // Catch dynamically mounted panels — only rescan when new nodes actually contain <img>!
     if (window.MutationObserver && document.body) {
       let timer = null;
-      new MutationObserver(() => {
+      new MutationObserver((muts) => {
+        let hasImg = false;
+        for (let i = 0; i < muts.length; i++) {
+          const added = muts[i].addedNodes;
+          for (let j = 0; j < added.length; j++) {
+            const n = added[j];
+            if (n && n.nodeType === 1 && (n.tagName === 'IMG' || (n.firstElementChild && n.querySelector('img')))) {
+              hasImg = true; break;
+            }
+          }
+          if (hasImg) break;
+        }
+        if (!hasImg) return;
         clearTimeout(timer);
-        timer = setTimeout(() => autoRandomizeDom(document), 120);
+        timer = setTimeout(() => autoRandomizeDom(document), 320);
       }).observe(document.body, { childList: true, subtree: true });
     }
   }

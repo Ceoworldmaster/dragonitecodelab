@@ -1437,16 +1437,75 @@
       }));
     });
 
-    // Closing Divider
-    parts.push(docxPara('—  HẾT  —', {
-      align: 'center', bold: true, size: 21, color: DOCX_THEME.navy,
-      letterSpacing: 20, before: 280, after: 0, line: 240, keepLines: true,
-      topBorder: { val: 'single', sz: 4, space: 8, color: DOCX_THEME.rule },
-    }));
+    // Closing block: — HẾT — + closing note + QR code (matches exam-footer.js config!)
+    const efCfg = o.efCfg || readExamFooterConfig();
+    const endWord = String(efCfg.endText || 'HẾT').trim() || 'HẾT';
+    if (efCfg.showEndMark !== false) {
+      parts.push(docxPara(`—  ${endWord}  —`, {
+        align: 'center', bold: true, size: 21, color: DOCX_THEME.navy,
+        letterSpacing: 20, before: 280, after: 40, line: 240, keepLines: true,
+        topBorder: { val: 'single', sz: 4, space: 8, color: DOCX_THEME.rule },
+      }));
+    }
+    if (efCfg.showEndNote !== false && String(efCfg.endNote || '').trim()) {
+      String(efCfg.endNote).replace(/\r\n/g, '\n').split('\n').map((l) => l.trim()).filter(Boolean).forEach((ln) => {
+        parts.push(docxPara(ln, {
+          align: 'center', italic: true, size: 19, color: DOCX_THEME.muted,
+          before: 0, after: 28, line: 230, keepLines: true,
+        }));
+      });
+    }
+    const qrBytes = (o.qrBytes instanceof Uint8Array && o.qrBytes.length > 200) ? o.qrBytes : null;
+    if (qrBytes && efCfg.showQr) {
+      const qrPx = Math.min(130, Math.max(58, Number(efCfg.qrSize) || 82));
+      const emu = Math.round(qrPx * 9525); // 1px @ 96dpi = 9525 EMU
+      parts.push(`<w:p>
+      <w:pPr><w:spacing w:before="140" w:after="40" w:line="240" w:lineRule="auto"/><w:jc w:val="center"/></w:pPr>
+      <w:r>
+        <w:drawing>
+          <wp:inline distT="0" distB="0" distL="0" distR="0">
+            <wp:extent cx="${emu}" cy="${emu}"/>
+            <wp:effectExtent l="0" t="0" r="0" b="0"/>
+            <wp:docPr id="101" name="ExamQR" descr="Mã QR"/>
+            <wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>
+            <a:graphic>
+              <a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture">
+                <pic:pic>
+                  <pic:nvPicPr>
+                    <pic:cNvPr id="101" name="qr.png"/>
+                    <pic:cNvPicPr/>
+                  </pic:nvPicPr>
+                  <pic:blipFill>
+                    <a:blip r:embed="rId3"/>
+                    <a:stretch><a:fillRect/></a:stretch>
+                  </pic:blipFill>
+                  <pic:spPr>
+                    <a:xfrm><a:off x="0" y="0"/><a:ext cx="${emu}" cy="${emu}"/></a:xfrm>
+                    <a:prstGeom prst="rect"><a:avLst/></a:prstGeom>
+                  </pic:spPr>
+                </pic:pic>
+              </a:graphicData>
+            </a:graphic>
+          </wp:inline>
+        </w:drawing>
+      </w:r>
+    </w:p>`);
+      const qrLbl = String(efCfg.qrLabel || '').trim();
+      if (qrLbl) {
+        parts.push(docxPara(qrLbl, {
+          align: 'center', bold: true, size: 18, color: DOCX_THEME.muted,
+          before: 0, after: 40, line: 220, keepLines: true,
+        }));
+      }
+    }
     }
 
+    const hasQrMedia = !!(o.qrBytes instanceof Uint8Array && o.qrBytes.length > 200 && (o.efCfg || readExamFooterConfig()).showQr && !o.solutionOnly);
+    const drawNs = hasQrMedia
+      ? ' xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"'
+      : '';
     const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:m="http://schemas.openxmlformats.org/officeDocument/2006/math" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"${drawNs}>
   <w:body>
     ${parts.join('\n    ')}
     <w:sectPr>
@@ -1480,7 +1539,7 @@
     const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
   <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
-  <Default Extension="xml" ContentType="application/xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>${hasQrMedia ? '\n  <Default Extension="png" ContentType="image/png"/>' : ''}
   <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
   <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
   <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
@@ -1494,7 +1553,7 @@
     const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
   <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
-  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>${hasQrMedia ? '\n  <Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/qr.png"/>' : ''}
 </Relationships>`;
 
     const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
@@ -1519,19 +1578,66 @@
   </w:style>
 </w:styles>`;
 
-    return buildZipBlob([
+    const zipParts = [
       { name: '[Content_Types].xml', data: contentTypesXml },
       { name: '_rels/.rels', data: rootRelsXml },
       { name: 'word/document.xml', data: documentXml },
       { name: 'word/styles.xml', data: stylesXml },
       { name: 'word/footer1.xml', data: footerXml },
       { name: 'word/_rels/document.xml.rels', data: docRelsXml },
-    ]);
+    ];
+    if (hasQrMedia) {
+      zipParts.push({ name: 'word/media/qr.png', data: o.qrBytes });
+    }
+    return buildZipBlob(zipParts);
   }
 
-  function downloadDocx(probOrList, opts) {
+  function readExamFooterConfig() {
+    let ef = {
+      showEndMark: true,
+      endText: 'HẾT',
+      showEndNote: true,
+      endNote: '- Thí sinh không được sử dụng tài liệu.\n- Giám thị không giải thích gì thêm.',
+      showQr: false,
+      qrUrl: 'https://pokelabstudio.vercel.app/pokelabstudiothanks',
+      qrLabel: '',
+      qrSize: 82,
+    };
+    try {
+      const saved = JSON.parse(localStorage.getItem('printpdf_exam_footer_v1') || '{}') || {};
+      ef = Object.assign(ef, saved);
+    } catch {}
+    return ef;
+  }
+
+  async function fetchQrBytesForDocx(efCfg) {
+    const ef = efCfg || readExamFooterConfig();
+    const url = String(ef.qrUrl || '').trim();
+    if (!ef.showQr || !url) return null;
+    try {
+      const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=4&data=${encodeURIComponent(url)}`;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 4500);
+      const resp = await fetch(qrApi, { signal: ctrl.signal });
+      clearTimeout(timer);
+      if (!resp.ok) return null;
+      const ab = await resp.arrayBuffer();
+      const bytes = new Uint8Array(ab);
+      // Verify PNG magic header so Word never receives broken image bytes
+      if (bytes.length > 200 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) {
+        return bytes;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function downloadDocx(probOrList, opts) {
     const list = Array.isArray(probOrList) ? probOrList : [probOrList || readCurrentProblemFromPage()];
-    const blob = buildDocxBlob(list, opts);
+    const efCfg = readExamFooterConfig();
+    const qrBytes = (opts && opts.solutionOnly) ? null : await fetchQrBytesForDocx(efCfg);
+    const blob = buildDocxBlob(list, Object.assign({}, opts, { efCfg, qrBytes }));
     const base = list.length > 1
       ? safeSlug((opts && opts.filename) || (opts && opts.docTitle) || 'BO_DE_THI', 'BO_DE_THI')
       : safeSlug(list[0].code || list[0].title, 'DE_THI');
@@ -1896,7 +2002,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const pageBreakEach = o.pageBreakEach !== false;
 
     const files = [];
-    const docOptsBase = { examMeta: bundle.examMeta, docTitle: bundle.title, pageBreakEach };
+    const docOptsBase = { examMeta: bundle.examMeta, docTitle: bundle.title, pageBreakEach, efCfg: o.efCfg, qrBytes: o.qrBytes };
 
     // 1. 01_De_Thi/ — EXACTLY 5 files (when editorial exists):
     //    [CODE]_color.pdf, [CODE]_raw.pdf, [CODE].docx, [CODE]_editorial.pdf, [CODE]_editorial.docx
@@ -2314,7 +2420,11 @@ document.addEventListener('DOMContentLoaded', function () {
       if (autoToast) showZipToast(msg, 'run');
     };
     const apiBase = String(window.AI_STUDIO_API_BASE || window.__API_BASE__ || '').trim().replace(/\/+$/, '');
-    const { code, filePrefix, probs, files, problemCount, hasAnySol, hasEditorial } = buildContestPackageFiles(o);
+    const efCfgForDocx = readExamFooterConfig();
+    const qrBytesForDocx = await fetchQrBytesForDocx(efCfgForDocx);
+    const { code, filePrefix, probs, files, problemCount, hasAnySol, hasEditorial } = buildContestPackageFiles(
+      Object.assign({}, o, { efCfg: efCfgForDocx, qrBytes: qrBytesForDocx })
+    );
     const incColor = o.includeColor !== false;
     const incPlain = o.includePlain !== false;
     const incSol = o.includeSolution !== false && hasEditorial;

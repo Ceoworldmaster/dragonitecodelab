@@ -29,9 +29,10 @@
       root.style.setProperty('--plfx-3', p.n3);
     };
     applyPalette(0);
-    // Smoothly cycle Pokémon elemental color theme every 6.5s
+    // Smoothly cycle Pokémon elemental color theme every 6.5s (respects Graphics Level!)
     setInterval(() => {
-      if (!document.hidden && !document.body.classList.contains('ui-lite-mode')) {
+      const prof = window.PokeGfx ? window.PokeGfx.getProfile() : { enableCycle: true };
+      if (prof.enableCycle && !document.hidden && !document.body.classList.contains('ui-lite-mode')) {
         applyPalette(pIdx + 1);
       }
     }, 6500);
@@ -201,33 +202,54 @@
       c2.restore();
     }
 
-    function frame() {
-      if (document.hidden || document.body.classList.contains('ui-lite-mode')) {
+    let lastFrameAt = 0;
+    function frame(now) {
+      const prof = window.PokeGfx ? window.PokeGfx.getProfile() : {
+        enableCanvas: true, fpsCap: 45, starRatio: 0.8,
+        enableConstellations: true, enableFalling: true, enableMeteors: true,
+      };
+      if (!prof.enableCanvas || document.hidden || document.body.classList.contains('ui-lite-mode')) {
+        ctx.clearRect(0, 0, W, H);
+        mctx.clearRect(0, 0, W, H);
         rafId = 0;
         return;
       }
+      const minGap = 1000 / Math.max(15, prof.fpsCap || 30);
+      if (now && now - lastFrameAt < minGap) {
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
+      lastFrameAt = now || performance.now();
+
       ctx.clearRect(0, 0, W, H);
       mctx.clearRect(0, 0, W, H);
       const dark = root.dataset.theme === 'dark';
       const p = PALETTES[pIdx];
       const cols = [p.n1, p.n2, p.n3];
 
-      // Backdrop constellation lines
-      const hPts = stars.slice(0, 18).map((s) => ({ x: s.x * W, y: s.y * H }));
-      ctx.lineWidth = 0.8;
-      for (let i = 0; i < hPts.length; i++) {
-        for (let j = i + 1; j < hPts.length; j++) {
-          const d = Math.hypot(hPts[i].x - hPts[j].x, hPts[i].y - hPts[j].y);
-          if (d < 220) {
-            ctx.strokeStyle = dark ? p.n2 : p.n1;
-            ctx.globalAlpha = (1 - d / 220) * (dark ? 0.2 : 0.14);
-            ctx.beginPath(); ctx.moveTo(hPts[i].x, hPts[i].y); ctx.lineTo(hPts[j].x, hPts[j].y); ctx.stroke();
+      // Backdrop constellation lines (no Math.hypot, only on high gfx levels!)
+      const activeStarCount = Math.max(12, Math.floor(stars.length * (prof.starRatio || 1)));
+      if (prof.enableConstellations) {
+        const hCount = Math.min(16, activeStarCount);
+        const maxD2 = 220 * 220;
+        ctx.lineWidth = 0.8;
+        ctx.strokeStyle = dark ? p.n2 : p.n1;
+        for (let i = 0; i < hCount; i++) {
+          const sx = stars[i].x * W, sy = stars[i].y * H;
+          for (let j = i + 1; j < hCount; j++) {
+            const dx = sx - stars[j].x * W, dy = sy - stars[j].y * H;
+            const d2 = dx * dx + dy * dy;
+            if (d2 < maxD2) {
+              ctx.globalAlpha = (1 - Math.sqrt(d2) / 220) * (dark ? 0.2 : 0.14);
+              ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(stars[j].x * W, stars[j].y * H); ctx.stroke();
+            }
           }
         }
+        ctx.globalAlpha = 1;
       }
-      ctx.globalAlpha = 1;
 
-      stars.forEach((s) => {
+      for (let i = 0; i < activeStarCount; i++) {
+        const s = stars[i];
         s.a += s.s;
         s.y = (s.y + s.vy) % 1;
         const x = s.x * W, y = s.y * H;
@@ -238,57 +260,85 @@
           ctx.globalAlpha = al;
           ctx.beginPath(); ctx.arc(x, y, s.r, 0, Math.PI * 2); ctx.fill();
         }
-      });
+      }
       ctx.globalAlpha = 1;
 
-      // Foreground drifting neon stardust / falling cross-stars (clearly visible over panels!)
-      falling.forEach((f) => {
-        f.y += f.vy; f.x += f.vx;
-        if (f.y > 1.04) { f.y = -0.04; f.x = Math.random(); }
-        if (f.x < 0) f.x = 1; if (f.x > 1) f.x = 0;
-        drawCrossStar(mctx, f.x * W, f.y * H, f.r, cols[f.ci], dark ? f.a * 0.72 : f.a * 0.45);
-      });
-
-      // Frequent, bright, unmistakable shooting stars streaking diagonally across the screen!
-      if (++tick % 24 === 0 && meteors.length < 9) {
-        meteors.push({
-          x: Math.random() * W * 1.05,
-          y: -15 - Math.random() * 40,
-          vx: -(6 + Math.random() * 5.5) * (Math.random() > 0.35 ? -1 : 1),
-          vy: 5.5 + Math.random() * 4.5,
-          life: 1,
-          col: cols[Math.floor(Math.random() * cols.length)],
-        });
+      // Foreground drifting neon stardust / falling cross-stars
+      if (prof.enableFalling) {
+        const fallCount = Math.max(8, Math.floor(falling.length * (prof.starRatio || 1)));
+        for (let i = 0; i < fallCount; i++) {
+          const f = falling[i];
+          f.y += f.vy; f.x += f.vx;
+          if (f.y > 1.04) { f.y = -0.04; f.x = Math.random(); }
+          if (f.x < 0) f.x = 1; if (f.x > 1) f.x = 0;
+          drawCrossStar(mctx, f.x * W, f.y * H, f.r, cols[f.ci], dark ? f.a * 0.72 : f.a * 0.45);
+        }
       }
-      for (let i = meteors.length - 1; i >= 0; i--) {
-        const m = meteors[i];
-        const g = mctx.createLinearGradient(m.x, m.y, m.x - m.vx * 18, m.y - m.vy * 18);
-        g.addColorStop(0, '#FFFFFF');
-        g.addColorStop(0.25, m.col);
-        g.addColorStop(1, 'rgba(255,255,255,0)');
-        mctx.globalAlpha = Math.max(0, m.life);
-        mctx.strokeStyle = g;
-        mctx.lineWidth = 3;
-        mctx.shadowColor = m.col;
-        mctx.shadowBlur = 10;
-        mctx.beginPath(); mctx.moveTo(m.x, m.y); mctx.lineTo(m.x - m.vx * 18, m.y - m.vy * 18); mctx.stroke();
-        mctx.fillStyle = '#FFFFFF';
-        mctx.beginPath(); mctx.arc(m.x, m.y, 2.4, 0, Math.PI * 2); mctx.fill();
-        mctx.shadowBlur = 0;
-        mctx.globalAlpha = 1;
-        m.x += m.vx; m.y += m.vy; m.life -= 0.016;
-        if (m.life <= 0 || m.y > H + 80 || m.x < -120 || m.x > W + 120) meteors.splice(i, 1);
+
+      // Shooting stars — fast layered stroke glow (NO expensive shadowBlur!)
+      if (prof.enableMeteors) {
+        const maxM = prof.level >= 9 ? 8 : 4;
+        if (++tick % (prof.level >= 9 ? 20 : 32) === 0 && meteors.length < maxM) {
+          meteors.push({
+            x: Math.random() * W * 1.05,
+            y: -15 - Math.random() * 40,
+            vx: -(6 + Math.random() * 5.5) * (Math.random() > 0.35 ? -1 : 1),
+            vy: 5.5 + Math.random() * 4.5,
+            life: 1,
+            col: cols[Math.floor(Math.random() * cols.length)],
+          });
+        }
+        for (let i = meteors.length - 1; i >= 0; i--) {
+          const m = meteors[i];
+          const tx = m.x - m.vx * 18, ty = m.y - m.vy * 18;
+          const g = mctx.createLinearGradient(m.x, m.y, tx, ty);
+          g.addColorStop(0, '#FFFFFF');
+          g.addColorStop(0.28, m.col);
+          g.addColorStop(1, 'rgba(255,255,255,0)');
+          mctx.globalAlpha = Math.max(0, m.life * 0.32);
+          mctx.strokeStyle = m.col;
+          mctx.lineWidth = 7;
+          mctx.beginPath(); mctx.moveTo(m.x, m.y); mctx.lineTo(tx, ty); mctx.stroke();
+          mctx.globalAlpha = Math.max(0, m.life);
+          mctx.strokeStyle = g;
+          mctx.lineWidth = 2.6;
+          mctx.beginPath(); mctx.moveTo(m.x, m.y); mctx.lineTo(tx, ty); mctx.stroke();
+          mctx.fillStyle = '#FFFFFF';
+          mctx.beginPath(); mctx.arc(m.x, m.y, 2.2, 0, Math.PI * 2); mctx.fill();
+          mctx.globalAlpha = 1;
+          m.x += m.vx; m.y += m.vy; m.life -= 0.018;
+          if (m.life <= 0 || m.y > H + 80 || m.x < -120 || m.x > W + 120) meteors.splice(i, 1);
+        }
+      } else if (meteors.length) {
+        meteors.length = 0;
       }
       rafId = requestAnimationFrame(frame);
     }
 
-    const start = () => { if (!rafId) rafId = requestAnimationFrame(frame); };
+    const start = () => {
+      const prof = window.PokeGfx ? window.PokeGfx.getProfile() : { enableCanvas: true };
+      if (!prof.enableCanvas) {
+        ctx.clearRect(0, 0, W, H);
+        mctx.clearRect(0, 0, W, H);
+        return;
+      }
+      if (!rafId) rafId = requestAnimationFrame(frame);
+    };
     document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
     start();
 
     window.PokeLiveFX = {
       nextPalette: () => applyPalette(pIdx + 1),
       setPalette: (i) => applyPalette(i),
+      applyGfx: () => {
+        if (window.PokeGfx && !window.PokeGfx.getProfile().enableCanvas) {
+          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+          ctx.clearRect(0, 0, W, H);
+          mctx.clearRect(0, 0, W, H);
+        } else {
+          start();
+        }
+      },
       palettes: PALETTES,
     };
   }
