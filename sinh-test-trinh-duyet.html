@@ -314,6 +314,8 @@
                 <button type="button" class="tg-tab-btn" data-cg-lang="cpp">gen.cpp</button>
               </div>
               <div style="display:inline-flex;gap:.24rem">
+                <input type="file" id="tgCgFileInp" accept=".py,.cpp,.cc,.cxx,.js,.txt" class="hidden">
+                <button type="button" class="tg-mini-act sm" id="tgCgUploadBtn" title="Tải file sinh test lên (.py / .cpp / .js)"><i class="fa-solid fa-upload"></i> Tải file</button>
                 <button type="button" class="tg-mini-act sm hidden" id="tgCgSyncBtn" title="Sinh lại code từ các khối kéo thả"><i class="fa-solid fa-rotate"></i> Từ khối</button>
                 <button type="button" class="tg-mini-act sm on" id="tgCgWrapBtn" title="Tự động xuống dòng khi tràn khung code (Wrap)"><i class="fa-solid fa-text-width"></i> Wrap</button>
                 <button type="button" class="tg-mini-act sm" id="tgCopyCg"><i class="fa-regular fa-copy"></i> Copy</button>

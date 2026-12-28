@@ -699,10 +699,24 @@
               updateProgPct(frac * 96, `Kiểm #${startNum}..#${cursor + sz}/${rounds} (AC ${ac}, WA ${wa})`);
             };
             paintWave();
-            const [outsA, outsB] = await Promise.all([
+            const [resA, resB] = await Promise.allSettled([
               runCode(state.solLang, solCode, slice, tl, 'sol', (d) => { doneA = d; paintWave(); }),
               runCode(state.bruLang, bruCode, slice, tl, 'bru', (d) => { doneB = d; paintWave(); }),
             ]);
+            if (resA.status === 'rejected' || resB.status === 'rejected') {
+              const who = resA.status === 'rejected' ? 'SOL' : 'BRUTE';
+              const msg = (resA.status === 'rejected' ? resA.reason : resB.reason)?.message || 'Runtime error';
+              const v = classifyVerdict(msg);
+              er++;
+              state.results.push({ idx: startNum, status: v, input: slice[0] || '', solOut: '', bruOut: '', err: `${who}: ${msg}` });
+              renderPills();
+              renderResultAt(state.results.length - 1);
+              updateProgPct(((cursor + sz) / Math.max(1, rounds)) * 100, `${who}: ${VERDICT_LABEL[v] || v.toUpperCase()} ở đợt #${startNum}..#${cursor + sz}`);
+              if (stopWa || v === 'ce') break;
+              cursor += slice.length;
+              continue;
+            }
+            const outsA = resA.value, outsB = resB.value;
             const chkRes = await checkCases(slice.map((inp, j) => ({ inp, out: outsB[j], ans: outsA[j] })));
             let hitWa = false;
             for (let j = 0; j < slice.length; j++) {

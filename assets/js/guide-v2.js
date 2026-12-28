@@ -152,9 +152,9 @@
 
   // ---------- Playground 3: ZIP Structure Tree Previewer ----------
   const ZIP_TPLS = {
-    sinhtest: { inp: 'DRB01/TEST00{i}/DRB01.inp', out: 'DRB01/TEST00{i}/DRB01.out' },
-    themis: { inp: 'Test0{i}/DRB01.INP', out: 'Test0{i}/DRB01.OUT' },
-    sub: { inp: 'Sub{s}/Test0{j}/DRB01.INP', out: 'Sub{s}/Test0{j}/DRB01.OUT' },
+    sinhtest: { inp: 'PKL01/TEST00{i}/PKL01.inp', out: 'PKL01/TEST00{i}/PKL01.out' },
+    themis: { inp: 'Test0{i}/PKL01.INP', out: 'Test0{i}/PKL01.OUT' },
+    sub: { inp: 'Sub{s}/Test0{j}/PKL01.INP', out: 'Sub{s}/Test0{j}/PKL01.OUT' },
     flat: { inp: '0{i}.inp', out: '0{i}.out' },
   };
   const renderZipLab = (key) => {
@@ -166,7 +166,7 @@
       lines.push('├── ' + t.out.replace('{i}', i).replace('{s}', s).replace('{j}', j));
     }
     lines.push('└── … (tổng N × 2 file)');
-    if ($('gZipOut')) $('gZipOut').textContent = `DRB01_20tests.zip\n${lines.join('\n')}`;
+    if ($('gZipOut')) $('gZipOut').textContent = `PKL01_20tests.zip\n${lines.join('\n')}`;
   };
   document.querySelectorAll('[data-zlab]').forEach((b) => {
     b.onclick = () => {

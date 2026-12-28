@@ -221,10 +221,16 @@ function sanitizeBlock(raw: unknown, counter: { n: number }, depth = 0): Pokelab
       const children = rawChildren
         .map((c) => sanitizeBlock(c, counter, depth + 1))
         .filter((x): x is PokelabBlock => Boolean(x));
+      const rawMode = str(r.loopMode, '').toLowerCase();
+      const rawCountExpr = str(r.countExpr, '').trim();
+      const loopMode = rawMode === 'var' || (!rawMode && rawCountExpr) ? 'var' : 'range';
       return {
         id,
         type: 'loop',
         name: str(r.name, 't').replace(/[^a-zA-Z0-9_]/g, '') || 't',
+        loopMode,
+        countExpr: rawCountExpr,
+        printCount: typeof r.printCount === 'boolean' ? r.printCount : loopMode !== 'var',
         min: Math.max(1, Math.round(num(r.min, 1))),
         max: Math.max(1, Math.round(num(r.max, 5))),
         scale: bool(r.scale, true),
@@ -254,7 +260,7 @@ Schema cho từng phần tử trong "blocks":
 - { type: "points", countExpr: "n", min: -100, max: 100, unique: true }
 - { type: "tree", nExpr: "n", weighted: false, wMin: 1, wMax: 10, style: "random"|"line"|"star"|"binary", oneIndexed: true }
 - { type: "graph", nExpr: "n", mExpr: "m", directed: false, dag: false, weighted: false, wMin: 1, wMax: 10, connected: true, oneIndexed: true }
-- { type: "loop", name: "t", min: 1, max: 5, scale: true, children: [...] } (chỉ dùng khi input có số bộ test T ở đầu!)
+- { type: "loop", name: "t", loopMode: "range"|"var", countExpr: "k", printCount: false, min: 1, max: 5, scale: true, children: [...] } (dùng loopMode="range" khi có T bộ test ở đầu; dùng loopMode="var", countExpr="k" hoặc "q", printCount=false khi lặp theo biến đã khai báo phía trên để sinh k dòng/truy vấn!)
 
 Quy tắc quan trọng:
 - Với test mẫu như "5 2\\n3 7 2 9 4" → int n (sameLine: true), int k (sameLine: false), array lenExpr="n".

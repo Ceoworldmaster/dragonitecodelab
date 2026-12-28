@@ -973,10 +973,53 @@
       : [problemsOrOne || readCurrentProblemFromPage()];
     const isMulti = list.length > 1;
     const pageBreakEach = o.pageBreakEach !== false;
+    const solutionOnly = Boolean(o.solutionOnly);
     const em = o.examMeta || {};
     const parts = [];
     const pageBreakXml = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
 
+    if (solutionOnly) {
+      const edTitle = isMulti
+        ? String(o.docTitle || em.examHeaderName || 'ĐỀ THI TIN HỌC').trim()
+        : `${String(list[0].code || 'PROB').toUpperCase()} — ${list[0].title || ''}`.replace(/\s+—\s+$/, '');
+      parts.push(docxPara('LỜI GIẢI & CODE MẪU (EDITORIAL)', {
+        align: 'center', bold: true, size: 22, color: '6D28D9',
+        letterSpacing: 18, before: 0, after: 40, line: 240, keepNext: true,
+      }));
+      parts.push(docxPara(edTitle.toUpperCase(), {
+        align: 'center', bold: true, size: 32, color: DOCX_THEME.navy,
+        letterSpacing: 10, before: 0, after: 160, line: 280, keepNext: true,
+        bottomBorder: { val: 'double', sz: 6, space: 6, color: '6D28D9' },
+      }));
+      let renderedAny = 0;
+      list.forEach((prob, idx) => {
+        const secs = Array.isArray(prob.solutionSections) ? prob.solutionSections : [];
+        if (!secs.length) return;
+        if (renderedAny > 0) parts.push(pageBreakEach ? pageBreakXml : docxPara('', { after: 180 }));
+        renderedAny++;
+        parts.push(docxSectionHeading(`${isMulti ? `Bài ${idx + 1}. ` : ''}${prob.title || prob.code} (${String(prob.code || 'PROB').toUpperCase()})`, { color: '6D28D9', before: 120, after: 75 }));
+        secs.forEach((sec) => {
+          if (sec.title) {
+            parts.push(docxPara(sec.title, {
+              bold: true, size: 22, color: DOCX_THEME.navy, before: 90, after: 35, line: 250, keepNext: true,
+            }));
+          }
+          (sec.blocks || []).forEach((b) => {
+            if (b.kind === 'code') {
+              if (b.caption) parts.push(docxPara(b.caption, { italic: true, size: 19, color: DOCX_THEME.muted, before: 40, after: 20, keepNext: true }));
+              parts.push(docxCodeBlock(b.code));
+            } else {
+              parts.push(docxMultiParas(b.text, { align: 'both', size: 22, color: DOCX_THEME.ink, line: 276, after: 55, indent: 0 }));
+            }
+          });
+        });
+      });
+      parts.push(docxPara('—  HẾT LỜI GIẢI  —', {
+        align: 'center', bold: true, size: 20, color: '6D28D9',
+        letterSpacing: 18, before: 260, after: 0, line: 240, keepLines: true,
+        topBorder: { val: 'single', sz: 4, space: 8, color: DOCX_THEME.rule },
+      }));
+    } else {
     // 1. Optional Cover Page (Trang bìa)
     const hasCover = Boolean(em.coverEnabled && (String(em.coverTitle || '').trim() || String(em.coverOrg || '').trim() || String(em.coverNotes || '').trim()));
     if (hasCover) {
@@ -1104,6 +1147,7 @@
       letterSpacing: 20, before: 280, after: 0, line: 240, keepLines: true,
       topBorder: { val: 'single', sz: 4, space: 8, color: DOCX_THEME.rule },
     }));
+    }
 
     const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
@@ -1542,11 +1586,12 @@ document.addEventListener('DOMContentLoaded', function () {
     const firstCode = safeSlug(o.code || (probs[0] && probs[0].code), 'PROB').toUpperCase();
     const pkgSlug = safeSlug(o.pkgName || (probs.length === 1 ? firstCode : bundle.slug), firstCode).toUpperCase();
     const filePrefix = probs.length === 1 ? firstCode : pkgSlug;
-    const hasAnySol = probs.some((pr) => pr.hasSolution) || Boolean(o.solutionCode && o.solutionCode.trim());
+    const hasEditorial = probs.some((pr) => Array.isArray(pr.solutionSections) && pr.solutionSections.length > 0);
+    const hasAnySol = hasEditorial || Boolean(o.solutionCode && o.solutionCode.trim());
 
     const incColor = o.includeColor !== false;
     const incPlain = o.includePlain !== false;
-    const incSol = o.includeSolution !== false && hasAnySol;
+    const incSol = o.includeSolution !== false && hasEditorial;
     const incDocx = o.includeDocx !== false;
     const incJson = o.includeJson !== false;
     const incJudge = o.includeJudge !== false;
@@ -1557,13 +1602,14 @@ document.addEventListener('DOMContentLoaded', function () {
     const files = [];
     const docOptsBase = { examMeta: bundle.examMeta, docTitle: bundle.title, pageBreakEach };
 
-    // 1. 01_De_Thi/ — Word (.docx) + real PDFs (added in downloadContestZip; NO HTML files bundled!)
+    // 1. 01_De_Thi/ — EXACTLY 5 files (when editorial exists):
+    //    [CODE]_color.pdf, [CODE]_raw.pdf, [CODE].docx, [CODE]_editorial.pdf, [CODE]_editorial.docx
     if (incDocx) {
       const docxMain = buildDocxBlob(probs, Object.assign({}, docOptsBase, { includeSolution: false }));
-      files.push({ name: `${pkgSlug}/01_De_Thi/${filePrefix}_DE_THI.docx`, data: docxMain });
+      files.push({ name: `${pkgSlug}/01_De_Thi/${filePrefix}.docx`, data: docxMain });
       if (incSol) {
-        const docxSol = buildDocxBlob(probs, Object.assign({}, docOptsBase, { includeSolution: true }));
-        files.push({ name: `${pkgSlug}/01_De_Thi/${filePrefix}_DE_VA_LOI_GIAI.docx`, data: docxSol });
+        const docxEd = buildDocxBlob(probs, Object.assign({}, docOptsBase, { solutionOnly: true }));
+        files.push({ name: `${pkgSlug}/01_De_Thi/${filePrefix}_editorial.docx`, data: docxEd });
       }
     }
 
@@ -1661,7 +1707,7 @@ document.addEventListener('DOMContentLoaded', function () {
       ].join('\n') + '\n',
     });
 
-    return { code: pkgSlug, filePrefix, probs, files, problemCount: probs.length, hasAnySol };
+    return { code: pkgSlug, filePrefix, probs, files, problemCount: probs.length, hasAnySol, hasEditorial };
   }
 
   // ---------- Lazy-load html2pdf.js & capture EXACT main-page print views as real PDFs ----------
@@ -1924,6 +1970,46 @@ document.addEventListener('DOMContentLoaded', function () {
     return {};
   }
 
+  // Borrow the real main-page print engine via a hidden same-origin iframe when exporting from /sinhtest-studio!
+  async function acquireExactPrintBridge(onProg) {
+    if (window.__aiStudioBridge && typeof window.__aiStudioBridge.buildExactPrintHtml === 'function') {
+      return { bridge: window.__aiStudioBridge, cleanup: () => {} };
+    }
+    if (typeof onProg === 'function') onProg('Đang nạp bộ CSS in chính từ trang soạn đề…');
+    return new Promise((resolve) => {
+      const iframe = document.createElement('iframe');
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:1280px;height:900px;opacity:0;pointer-events:none;border:0;visibility:hidden;';
+      iframe.src = '/?pkg_helper=1';
+      let done = false;
+      const finish = (bridge) => {
+        if (done) return;
+        done = true;
+        resolve({
+          bridge,
+          cleanup: () => { try { iframe.remove(); } catch {} },
+        });
+      };
+      const timer = setTimeout(() => finish(null), 15000);
+      const poll = () => {
+        if (done) return;
+        try {
+          const br = iframe.contentWindow && iframe.contentWindow.__aiStudioBridge;
+          if (br && typeof br.buildExactPrintHtml === 'function') {
+            clearTimeout(timer);
+            setTimeout(() => finish(br), 350);
+            return;
+          }
+        } catch {}
+        setTimeout(poll, 160);
+      };
+      iframe.addEventListener('load', poll);
+      iframe.addEventListener('error', () => { clearTimeout(timer); finish(null); });
+      document.body.appendChild(iframe);
+      poll();
+    });
+  }
+
   async function downloadContestZip(opts) {
     const o = opts || {};
     const autoToast = Boolean(o.autoToast);
@@ -1932,65 +2018,74 @@ document.addEventListener('DOMContentLoaded', function () {
       if (autoToast) showZipToast(msg, 'run');
     };
     const apiBase = String(window.AI_STUDIO_API_BASE || window.__API_BASE__ || '').trim().replace(/\/+$/, '');
-    const { code, filePrefix, probs, files, problemCount, hasAnySol } = buildContestPackageFiles(o);
-    const hasExactBuilder = Boolean(window.__aiStudioBridge && typeof window.__aiStudioBridge.buildExactPrintHtml === 'function');
+    const { code, filePrefix, probs, files, problemCount, hasAnySol, hasEditorial } = buildContestPackageFiles(o);
     const incColor = o.includeColor !== false;
     const incPlain = o.includePlain !== false;
-    const incSol = o.includeSolution !== false && hasAnySol;
+    const incSol = o.includeSolution !== false && hasEditorial;
     const scope = o.scope || 'folder';
     const pageBreakEach = o.pageBreakEach !== false;
 
     const pfx = filePrefix || code;
     const pdfJobs = [];
-    if (incColor) pdfJobs.push({ mode: 'color', includeSolutions: false, pdfPath: `${code}/01_De_Thi/${pfx}_BAN_MAU.pdf`, label: 'Bản màu' });
-    if (incPlain) pdfJobs.push({ mode: 'plain', includeSolutions: false, pdfPath: `${code}/01_De_Thi/${pfx}_THUAN_VAN_BAN.pdf`, label: 'Bản thuần' });
-    if (incColor && incSol) pdfJobs.push({ mode: 'color', includeSolutions: true, pdfPath: `${code}/01_De_Thi/${pfx}_BAN_MAU_VA_LOI_GIAI.pdf`, label: 'Màu + Lời giải' });
-    if (incPlain && incSol) pdfJobs.push({ mode: 'plain', includeSolutions: true, pdfPath: `${code}/01_De_Thi/${pfx}_THUAN_VA_LOI_GIAI.pdf`, label: 'Thuần + Lời giải' });
+    if (incColor) pdfJobs.push({ mode: 'color', includeSolutions: false, solutionsOnly: false, pdfPath: `${code}/01_De_Thi/${pfx}_color.pdf`, label: `${pfx}_color.pdf` });
+    if (incPlain) pdfJobs.push({ mode: 'plain', includeSolutions: false, solutionsOnly: false, pdfPath: `${code}/01_De_Thi/${pfx}_raw.pdf`, label: `${pfx}_raw.pdf` });
+    if (incSol) pdfJobs.push({ mode: 'color', includeSolutions: true, solutionsOnly: true, pdfPath: `${code}/01_De_Thi/${pfx}_editorial.pdf`, label: `${pfx}_editorial.pdf` });
 
+    const { bridge: exactBridge, cleanup: cleanupBridge } = await acquireExactPrintBridge(onProg);
     const pdfErrors = [];
     let pdfCount = 0;
-    for (let i = 0; i < pdfJobs.length; i++) {
-      const job = pdfJobs[i];
-      onProg(`Tạo PDF ${i + 1}/${pdfJobs.length}: ${job.label}…`);
-      let htmlToPrint = '';
-      if (hasExactBuilder) {
-        try {
-          htmlToPrint = await window.__aiStudioBridge.buildExactPrintHtml({
-            mode: job.mode,
-            includeSolutions: job.includeSolutions,
-            scope,
+    try {
+      for (let i = 0; i < pdfJobs.length; i++) {
+        const job = pdfJobs[i];
+        onProg(`Tạo PDF ${i + 1}/${pdfJobs.length}: ${job.label}…`);
+        let htmlToPrint = '';
+        if (exactBridge) {
+          try {
+            htmlToPrint = await exactBridge.buildExactPrintHtml({
+              mode: job.mode,
+              includeSolutions: job.includeSolutions,
+              solutionsOnly: job.solutionsOnly,
+              scope,
+              pageBreakEach,
+              title: o.pkgName || code,
+            }) || '';
+          } catch {}
+        }
+        if (!htmlToPrint && !job.solutionsOnly) {
+          htmlToPrint = renderEditionHtml(probs, {
+            examMeta: o.examMeta || (readExportScope(scope).examMeta || {}),
+            docTitle: o.pkgName || code,
             pageBreakEach,
-            title: o.pkgName || code,
-          }) || '';
-        } catch {}
-      }
-      if (!htmlToPrint) {
-        htmlToPrint = renderEditionHtml(probs, {
-          examMeta: o.examMeta || (readExportScope(scope).examMeta || {}),
-          docTitle: o.pkgName || code,
-          pageBreakEach,
-          theme: job.mode,
-          includeSolution: job.includeSolutions,
-        });
-      }
+            theme: job.mode,
+            includeSolution: false,
+          });
+        }
+        if (!htmlToPrint) {
+          if (job.solutionsOnly) continue; // skip empty editorial PDF quietly
+          pdfErrors.push(`${job.label}: không tạo được HTML in.`);
+          continue;
+        }
 
-      let bytes = null;
-      try {
-        bytes = await tryServerRenderPdf(htmlToPrint, job.pdfPath.split('/').pop());
-      } catch (srvErr) {
+        let bytes = null;
         try {
-          bytes = await captureHtmlEditionPdfBytes(htmlToPrint, job.pdfPath.split('/').pop());
-        } catch (cliErr) {
-          pdfErrors.push(`${job.label}: server (${srvErr.message || srvErr}) / client (${cliErr.message || cliErr})`);
+          bytes = await tryServerRenderPdf(htmlToPrint, job.pdfPath.split('/').pop());
+        } catch (srvErr) {
+          try {
+            bytes = await captureHtmlEditionPdfBytes(htmlToPrint, job.pdfPath.split('/').pop());
+          } catch (cliErr) {
+            pdfErrors.push(`${job.label}: server (${srvErr.message || srvErr}) / client (${cliErr.message || cliErr})`);
+          }
+        }
+
+        if (bytes && bytes.length > 500) {
+          files.push({ name: job.pdfPath, data: bytes });
+          pdfCount++;
+        } else if (!pdfErrors.some((e) => e.startsWith(job.label))) {
+          pdfErrors.push(`${job.label}: dữ liệu PDF rỗng.`);
         }
       }
-
-      if (bytes && bytes.length > 500) {
-        files.push({ name: job.pdfPath, data: bytes });
-        pdfCount++;
-      } else if (!pdfErrors.some((e) => e.startsWith(job.label))) {
-        pdfErrors.push(`${job.label}: dữ liệu PDF rỗng.`);
-      }
+    } finally {
+      cleanupBridge();
     }
     if (pdfErrors.length) {
       files.push({

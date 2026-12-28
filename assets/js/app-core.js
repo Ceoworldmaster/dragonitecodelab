@@ -8224,6 +8224,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           const o = opts || {};
           const mode = o.mode === 'plain' ? 'plain' : 'color';
           const includeSolutions = Boolean(o.includeSolutions);
+          const solutionsOnly = Boolean(o.solutionsOnly);
           const scope = o.scope || 'folder';
           const container = document.getElementById('printAllContainer');
           if (!container) return null;
@@ -8260,58 +8261,71 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
 
             if (mode === 'plain') {
               const parts = [];
-              if (coverActive(srcMeta)) parts.push(buildPlainCover(srcMeta));
-              if (srcMeta.examHeaderEnabled) parts.push(buildPlainHeader(srcMeta, total));
-              if (hasOverview) {
-                const po = getPlainOvOpts();
-                parts.push(buildPlainOverview(items, srcMeta, true, { time: po.time, mem: po.mem }));
-              }
-              if (storyActive(srcMeta) && !storyOnCover(srcMeta)) parts.push(buildPlainStory(srcMeta));
-              items.forEach(({ fi, pi }, i) => {
-                const st = folders[fi].problems[pi].state || blankState();
-                parts.push(buildPlainProblem(st, i + 1, {
-                  first: i === 0,
-                  flow: i > 0 && o.pageBreakEach === false,
-                  showLimits: true,
-                  expMode: folders[fi].problems[pi].plainExpMode || 'col3',
-                  hideExp: folders[fi].problems[pi].plainExpHide || [],
-                  pts: plainPtsOf(folders[fi].problems[pi]),
-                }));
-              });
-              if (includeSolutions) {
+              if (solutionsOnly) {
                 const sa = solHook.afterPlain(items);
                 if (sa) parts.push(sa);
+              } else {
+                if (coverActive(srcMeta)) parts.push(buildPlainCover(srcMeta));
+                if (srcMeta.examHeaderEnabled) parts.push(buildPlainHeader(srcMeta, total));
+                if (hasOverview) {
+                  const po = getPlainOvOpts();
+                  parts.push(buildPlainOverview(items, srcMeta, true, { time: po.time, mem: po.mem }));
+                }
+                if (storyActive(srcMeta) && !storyOnCover(srcMeta)) parts.push(buildPlainStory(srcMeta));
+                items.forEach(({ fi, pi }, i) => {
+                  const st = folders[fi].problems[pi].state || blankState();
+                  parts.push(buildPlainProblem(st, i + 1, {
+                    first: i === 0,
+                    flow: i > 0 && o.pageBreakEach === false,
+                    showLimits: true,
+                    expMode: folders[fi].problems[pi].plainExpMode || 'col3',
+                    hideExp: folders[fi].problems[pi].plainExpHide || [],
+                    pts: plainPtsOf(folders[fi].problems[pi]),
+                  }));
+                });
+                if (includeSolutions) {
+                  const sa = solHook.afterPlain(items);
+                  if (sa) parts.push(sa);
+                }
               }
               container.innerHTML = `<div class="plain-doc${getPlainFontCm() ? ' cm-all' : ''}${getPlainCodeColor() ? ' pl-cc' : ''}" style="background:#fff;color:#000;box-shadow:none;margin:0;padding:8px 10px;max-width:100%;width:100%;box-sizing:border-box;">${parts.join('')}</div>`;
               container.querySelectorAll('.plain-doc .no-print, .solution-hide-print').forEach((el) => el.remove());
             } else {
               const parts = [];
-              if (coverActive(srcMeta)) parts.push({ html: buildCoverPage(srcMeta), ov: false, cover: true });
-              if (hasOverview) parts.push({ html: buildOverviewHTML(items, srcMeta), ov: true });
-              if (storyActive(srcMeta) && !storyOnCover(srcMeta) && (srcMeta.storySeparatePage || !hasOverview)) {
-                parts.push({ html: buildStoryPage(srcMeta), ov: false, story: true });
-              }
-              let k = 0;
-              items.forEach(({ fi, pi }) => {
-                syncCurrentIntoFolder();
-                loadFolderIntoCurrent(fi);
-                const p = problems[pi];
-                solHook.n = k + 1;
-                applyState(p.state || blankState());
-                k++;
-                const pageInfo = T('problemOf', k, total);
-                let html = document.getElementById('printSheet').outerHTML.replace('id="printSheet"', `id="printSheet-exp-${fi}-${pi}"`);
-                html = html.replace('<span class="footer-page-count"></span>', `<span class="footer-page-count">${esc(pageInfo)}</span>`);
-                parts.push({ html, ov: false });
-              });
-              solHook.n = 0;
-              if (includeSolutions) {
-                // Force afterColor even if forceSolutionOverride was set
+              if (solutionsOnly) {
                 const prevF = forceSolutionOverride;
                 forceSolutionOverride = false;
                 const sa = solHook.afterColor(items);
                 forceSolutionOverride = prevF;
                 if (sa) parts.push({ html: sa, ov: false, sol: true });
+              } else {
+                if (coverActive(srcMeta)) parts.push({ html: buildCoverPage(srcMeta), ov: false, cover: true });
+                if (hasOverview) parts.push({ html: buildOverviewHTML(items, srcMeta), ov: true });
+                if (storyActive(srcMeta) && !storyOnCover(srcMeta) && (srcMeta.storySeparatePage || !hasOverview)) {
+                  parts.push({ html: buildStoryPage(srcMeta), ov: false, story: true });
+                }
+                let k = 0;
+                items.forEach(({ fi, pi }) => {
+                  syncCurrentIntoFolder();
+                  loadFolderIntoCurrent(fi);
+                  const p = problems[pi];
+                  solHook.n = k + 1;
+                  applyState(p.state || blankState());
+                  k++;
+                  const pageInfo = T('problemOf', k, total);
+                  let html = document.getElementById('printSheet').outerHTML.replace('id="printSheet"', `id="printSheet-exp-${fi}-${pi}"`);
+                  html = html.replace('<span class="footer-page-count"></span>', `<span class="footer-page-count">${esc(pageInfo)}</span>`);
+                  parts.push({ html, ov: false });
+                });
+                solHook.n = 0;
+                if (includeSolutions) {
+                  // Force afterColor even if forceSolutionOverride was set
+                  const prevF = forceSolutionOverride;
+                  forceSolutionOverride = false;
+                  const sa = solHook.afterColor(items);
+                  forceSolutionOverride = prevF;
+                  if (sa) parts.push({ html: sa, ov: false, sol: true });
+                }
               }
               container.innerHTML = parts.map((pt, i) =>
                 `<div class="print-multi-page${i > 0 ? ' page-break' : ''}${pt.ov ? ' ov-page' : ''}${pt.story ? ' story-page' : ''}${pt.cover ? ' cover-page' : ''}" style="background:#fff;color:#000;padding:0;box-sizing:border-box;${i > 0 ? 'page-break-before:always;break-before:page;' : ''}">${pt.html}</div>`
@@ -8395,6 +8409,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           const o = opts || {};
           const mode = o.mode === 'plain' ? 'plain' : 'color';
           const includeSolutions = Boolean(o.includeSolutions);
+          const solutionsOnly = Boolean(o.solutionsOnly);
           const scope = o.scope || 'folder';
 
           if (!window.__pkExactCssCache) {
@@ -8416,11 +8431,13 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
 
           const res = await window.__aiStudioBridge.buildPrintContainer({
             mode,
-            includeSolutions,
+            includeSolutions: solutionsOnly ? true : includeSolutions,
+            solutionsOnly,
             scope,
             pageBreakEach: o.pageBreakEach !== false,
           });
           if (!res || !res.container) return null;
+          if (solutionsOnly && !res.container.textContent.trim()) return null;
 
           let innerHtml = '';
           try {
@@ -8428,7 +8445,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             wrap.innerHTML = res.container.innerHTML;
             wrap.querySelectorAll('.solution-hide-print, .no-print').forEach((el) => el.remove());
 
-            // Always rebuild ◆ HẾT ◆ + Closing Note + QR Code directly from saved footer config (works for both Color & Plain!)
+            // Always rebuild ◆ HẾT ◆ + Closing Note + QR Code directly from saved footer config (skip on editorial-only PDF!)
             wrap.querySelectorAll('.ef-end-block').forEach((n) => n.remove());
             let efCfg = { showEndMark: true, endText: 'HẾT', showEndNote: true, endNote: '- Thí sinh không được sử dụng tài liệu.\n- Giám thị không giải thích gì thêm.', showQr: false, qrUrl: '', qrLabel: '', qrSize: 76 };
             try {
@@ -8436,7 +8453,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
               efCfg = Object.assign(efCfg, savedEf);
             } catch {}
             const hasQr = Boolean(efCfg.showQr && String(efCfg.qrUrl || '').trim());
-            if (efCfg.showEndMark || efCfg.showEndNote || hasQr) {
+            if (!solutionsOnly && (efCfg.showEndMark || efCfg.showEndNote || hasQr)) {
               const sz = Math.min(120, Math.max(52, Number(efCfg.qrSize) || 76));
               const word = String(efCfg.endText || 'HẾT').trim() || 'HẾT';
               const note = String(efCfg.endNote || '').trim();

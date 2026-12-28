@@ -997,7 +997,7 @@
                 if (polling && pr && pr.total) {
                   const pct = Math.round(((startNum - 1) + (pr.done / pr.total) * sz * 0.3) / Math.max(1, rounds) * 95);
                   fill.style.width = `${pct}%`;
-                  statusEl.textContent = `Sinh #${startNum}..#${startNum + sz - 1} (${pr.done}/${pr.total} ${st.genLang.toUpperCase()}) · ${embElapsed()}`;
+                  statusEl.textContent = `Sinh #${startNum}..#${startNum + sz - 1} (${pr.done}/${pr.total} ${String(st.genLang || 'py').toUpperCase()}) · ${embElapsed()}`;
                 }
               } catch (pe) {
                 if (pe && (pe.status === 429 || /RATE_LIMITED/i.test(pe.apiCode || ''))) break;
@@ -1005,7 +1005,7 @@
             }
           })();
           try {
-            statusEl.textContent = `Đang sinh #${startNum}..#${startNum + sz - 1} (${st.genLang.toUpperCase()})…`;
+            statusEl.textContent = `Đang sinh #${startNum}..#${startNum + sz - 1} (${String(st.genLang || 'py').toUpperCase()})…`;
             await post('clear', {}).catch(() => {});
             await post('add', { code: 'EG', n: String(sz), tl: String(Math.max(1, Math.min(20, Math.ceil(st.timeLimit || 5)))), gen: st.genPy, gen_lang: st.genLang, solve: 'import sys\nsys.stdin.read()\nprint("0")\n', solve_lang: 'py', job });
             polling = false;
@@ -1134,10 +1134,26 @@
                 statusEl.textContent = `Đang kiểm #${startNum}..#${cursor + sz}/${rounds} (${pct}% · ${embElapsed()})`;
               };
               paintWave();
-              const [outsA, outsB] = await Promise.all([
+              const [resA, resB] = await Promise.allSettled([
                 runCodeOnInputs(solLang, st.solCode, slice, st.timeLimit || 8, (d) => { doneA = d; paintWave(); }),
                 runCodeOnInputs(embLang, bruTa.value, slice, st.timeLimit || 8, (d) => { doneB = d; paintWave(); }),
               ]);
+              if (resA.status === 'rejected' || resB.status === 'rejected') {
+                const who = resA.status === 'rejected' ? 'SOL' : 'BRUTE';
+                const msg = (resA.status === 'rejected' ? resA.reason : resB.reason)?.message || 'Runtime error';
+                const v = classifyVerdict(msg);
+                pushRes({ idx: startNum, status: v, stdInput: stdSlice[0] || '', input: slice[0] || '', solOut: '', bruOut: '', err: `${who}: ${msg}` });
+                renderEmbPills();
+                if (typeof b.refreshPreview === 'function') b.refreshPreview();
+                renderEmbResult(embResults.length - 1);
+                badge.classList.remove('hidden'); badge.classList.add('wa'); badge.textContent = VERDICT_LABEL[v] || v.toUpperCase();
+                statusEl.className = `tg-emb-status ${v}`;
+                statusEl.textContent = `${who} gặp lỗi ${VERDICT_LABEL[v] || v.toUpperCase()} ở đợt #${startNum}..#${cursor + sz} (${embElapsed()})!`;
+                if (stopWa || v === 'ce') break;
+                cursor += slice.length;
+                continue;
+              }
+              const outsA = resA.value, outsB = resB.value;
               let chkList = null;
               if (window.PokeChecker) {
                 const cs = window.PokeChecker.loadState();
@@ -1152,7 +1168,7 @@
               let hitWa = false;
               for (let j = 0; j < slice.length; j++) {
                 const gi = startNum + j;
-                const chk = chkList ? chkList[j] : { ok: normOut(outsA[j], ignWs) === normOut(outsB[j], ignWs), msg: '', score: 0 };
+                const chk = (chkList && chkList[j]) ? chkList[j] : { ok: normOut(outsA[j], ignWs) === normOut(outsB[j], ignWs), msg: '', score: 0 };
                 const ok = Boolean(chk && chk.ok);
                 if (ok) ac++; else wa++;
                 pushRes({ idx: gi, status: ok ? 'ac' : 'wa', stdInput: stdSlice[j], input: slice[j], solOut: outsA[j], bruOut: outsB[j], chkMsg: chk.msg || '', score: chk.score });

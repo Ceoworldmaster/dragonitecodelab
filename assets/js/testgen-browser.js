@@ -56,7 +56,7 @@
       case 'graph':   return { id, type, nExpr: 'n', mExpr: 'm', directed: false, dag: false, weighted: false, wMin: 1, wMax: 10, connected: true, oneIndexed: true, open: false };
       case 'loop':
         return {
-          id, type, name: 't', min: 1, max: 5, scale: true, open: false,
+          id, type, name: 't', loopMode: 'range', countExpr: '', printCount: true, min: 1, max: 5, scale: true, open: false,
           children: [
             { id: `b${uidCounter++}`, type: 'int', name: 'n', min: 3, max: 20, scale: true, sameLine: false, open: false },
             { id: `b${uidCounter++}`, type: 'array', lenExpr: 'n', min: 1, max: 100, mode: 'random', perLine: false, open: false },
@@ -458,7 +458,20 @@ print(sum(d[1:1 + d[0]]))`;
     points:  { countExpr: { varName: 'n', lo: 3, hi: 8 } },
     tree:    { nExpr:     { varName: 'n', lo: 4, hi: 9 } },
     graph:   { nExpr:     { varName: 'n', lo: 4, hi: 8 }, mExpr:    { varName: 'm', lo: 4, hi: 12 } },
+    loop:    { countExpr: { varName: 'k', lo: 2, hi: 6 } },
   };
+
+  function isLoopVarMode(b) {
+    if (!b || b.type !== 'loop') return false;
+    if (b.loopMode === 'var') return true;
+    if (b.loopMode === 'range') return false;
+    return Boolean(b.countExpr && String(b.countExpr).trim());
+  }
+
+  function loopShouldPrint(b) {
+    if (typeof b.printCount === 'boolean') return b.printCount;
+    return !isLoopVarMode(b);
+  }
 
   function getExprRange(b, k) {
     const def = (EXPR_DEFAULTS[b.type] && EXPR_DEFAULTS[b.type][k]) || { lo: 3, hi: 10 };
@@ -524,7 +537,11 @@ print(sum(d[1:1 + d[0]]))`;
       case 'points':  return `${formatExprHint(b.countExpr, ds, getExprRange(b, 'countExpr'))} điểm [${b.min}…${b.max}]${b.unique ? ' · phân biệt' : ''}`;
       case 'tree':    return `${formatExprHint(b.nExpr, ds, getExprRange(b, 'nExpr'))}-1 cạnh · ${b.style}${b.weighted ? ` · W[${b.wMin}..${b.wMax}]` : ''}`;
       case 'graph':   return `${formatExprHint(b.nExpr, ds, getExprRange(b, 'nExpr'))} đỉnh, ${formatExprHint(b.mExpr, ds, getExprRange(b, 'mExpr'))} cạnh${b.dag ? ' · DAG' : b.directed ? ' · có hướng' : ''}${b.connected ? ' · LT' : ''}`;
-      case 'loop':    return `T [${fmtNum(b.min)} … ${fmtNum(b.max)}]${b.scale ? ' · tăng dần' : ''}`;
+      case 'loop':
+        if (isLoopVarMode(b)) {
+          return `Lặp ${formatExprHint(b.countExpr, ds, getExprRange(b, 'countExpr'))} lần${loopShouldPrint(b) ? ' · in số lần' : ' · không in lại'}`;
+        }
+        return `T [${fmtNum(b.min)} … ${fmtNum(b.max)}]${b.scale ? ' · tăng dần' : ''}${loopShouldPrint(b) ? '' : ' · ẩn T'}`;
       default:        return '';
     }
   }
@@ -537,7 +554,7 @@ print(sum(d[1:1 + d[0]]))`;
         const curPath = prefix ? `${prefix}.${i}` : String(i);
         if (curPath === targetPath) { found = true; return; }
         const b = list[i];
-        if ((b.type === 'int' || b.type === 'float' || b.type === 'loop') && b.name && b.name.trim()) {
+        if ((b.type === 'int' || b.type === 'float' || (b.type === 'loop' && !isLoopVarMode(b))) && b.name && b.name.trim()) {
           vars.add(b.name.trim());
         }
         if (b.type === 'loop' && Array.isArray(b.children) && targetPath.startsWith(curPath + '.')) {
@@ -611,8 +628,24 @@ print(sum(d[1:1 + d[0]]))`;
     if (m && Object.prototype.hasOwnProperty.call(vars, m[1])) {
       return m[2] === '+' ? vars[m[1]] + parseInt(m[3], 10) : vars[m[1]] - parseInt(m[3], 10);
     }
+    const mv = s.match(/^([a-zA-Z_]\w*)\s*([+-])\s*([a-zA-Z_]\w*)$/);
+    if (mv && Object.prototype.hasOwnProperty.call(vars, mv[1]) && Object.prototype.hasOwnProperty.call(vars, mv[3])) {
+      return mv[2] === '+' ? vars[mv[1]] + vars[mv[3]] : vars[mv[1]] - vars[mv[3]];
+    }
+    const mm = s.match(/^(\d+)\s*\*\s*([a-zA-Z_]\w*)$/) || s.match(/^([a-zA-Z_]\w*)\s*\*\s*(\d+)$/);
+    if (mm) {
+      const k1 = /^\d+$/.test(mm[1]) ? mm[2] : mm[1];
+      const f1 = /^\d+$/.test(mm[1]) ? parseInt(mm[1], 10) : parseInt(mm[2], 10);
+      if (Object.prototype.hasOwnProperty.call(vars, k1)) return f1 * vars[k1];
+    }
     // Variable not found earlier -> automatically generate a sensible random size!
     return pickAuto();
+  }
+
+  function hasUndefinedIdentifier(s, definedSet) {
+    const allowed = new Set(['random', 'randint', 'rnd', 'rng', 'max', 'min', 'abs', 'int', 'Math', 'floor', 'trunc']);
+    const ids = s.match(/[a-zA-Z_]\w*/g) || [];
+    return ids.some((id) => !allowed.has(id) && (!definedSet || !definedSet.has(id)));
   }
 
   function pyExprFor(expr, definedSet, autoLo, autoHi) {
@@ -621,8 +654,7 @@ print(sum(d[1:1 + d[0]]))`;
     const rm = s.match(/^(\d+)\s*(?:\.\.|~)\s*(\d+)$/) || s.match(/^rand\(\s*(\d+)\s*,\s*(\d+)\s*\)$/i);
     if (rm) return `random.randint(${Math.min(+rm[1], +rm[2])}, ${Math.max(+rm[1], +rm[2])})`;
     if (/^-?\d+$/.test(s)) return s;
-    const varMatch = s.match(/^([a-zA-Z_]\w*)/);
-    if (varMatch && !definedSet.has(varMatch[1])) return `random.randint(${autoLo}, ${autoHi})`;
+    if (hasUndefinedIdentifier(s, definedSet)) return `random.randint(${autoLo}, ${autoHi})`;
     return s;
   }
 
@@ -835,10 +867,17 @@ print(sum(d[1:1 + d[0]]))`;
         genGraphEdges(n, m, b.directed, b.dag, b.weighted, b.wMin, b.wMax, b.connected, b.oneIndexed, rng).forEach((e) => lines.push(e));
       } else if (b.type === 'loop') {
         flush();
-        const hi = scaledMax(b.min, b.max, b.scale, testIdx, totalTests);
-        const t = Math.max(1, Math.min(500, testIdx === totalTests && b.scale ? hi : rng.int(b.min, hi)));
-        if (b.name && b.name.trim()) vars[b.name.trim()] = t;
-        lines.push(String(t));
+        const varMode = isLoopVarMode(b);
+        const shouldPrint = loopShouldPrint(b);
+        let t;
+        if (varMode) {
+          t = Math.max(0, Math.min(2000, Math.trunc(Number(resolveVal(b.countExpr, vars, 3, rng, getExprRange(b, 'countExpr'))) || 0)));
+        } else {
+          const hi = scaledMax(b.min, b.max, b.scale, testIdx, totalTests);
+          t = Math.max(1, Math.min(2000, Math.trunc(testIdx === totalTests && b.scale ? hi : rng.int(b.min, hi))));
+          if (b.name && b.name.trim()) vars[b.name.trim()] = t;
+        }
+        if (shouldPrint) lines.push(String(t));
         for (let k = 0; k < t; k++) {
           const subOut = runBlocks(b.children || [], rng, Object.assign({}, vars), testIdx, totalTests);
           if (subOut) lines.push(subOut);
@@ -870,7 +909,8 @@ print(sum(d[1:1 + d[0]]))`;
     const total = Math.max(1, Math.min(200, Number($('tgCount').value) || 20));
     const alloc = getTestAllocation(total)[testIdx - 1] || { testIdx, subIdx: -1, localIdx: testIdx, localTotal: total };
     const srcBlocks = alloc.subIdx >= 0 && state.subtasks[alloc.subIdx] ? state.subtasks[alloc.subIdx].blocks : state.blocks;
-    const srcJs = alloc.subIdx >= 0 && state.subtasks[alloc.subIdx] ? state.subtasks[alloc.subIdx].cgJsCode : state.cgJsCode;
+    const subJs = alloc.subIdx >= 0 && state.subtasks[alloc.subIdx] ? state.subtasks[alloc.subIdx].cgJsCode : undefined;
+    const srcJs = subJs !== undefined ? subJs : state.cgJsCode;
     if (state.mode === 'codegen' && state.cgLang === 'js') return runJsCodeGen(srcJs, alloc.localIdx, alloc.localTotal, seed + testIdx * 31);
     if (!srcBlocks.length) return '';
     return runBlocks(srcBlocks, makeRng(seed + testIdx * 7919), {}, alloc.localIdx, alloc.localTotal).trimEnd() + '\n';
@@ -998,12 +1038,22 @@ print(sum(d[1:1 + d[0]]))`;
         out.push(`${indent}for _x in _e: print(*_x)`);
       } else if (b.type === 'loop') {
         flush();
-        const nm = (b.name || 't').replace(/[^a-zA-Z0-9_]/g, '') || 't';
-        defined.add(nm);
-        out.push(`${indent}${nm} = random.randint(${b.min}, ${b.max})`);
-        out.push(`${indent}print(${nm})`);
-        out.push(`${indent}for _case in range(${nm}):`);
-        out.push(buildPyFromBlocks(b.children || [], indent + '    ', new Set(defined)) || `${indent}    pass`);
+        const shouldPrint = loopShouldPrint(b);
+        if (isLoopVarMode(b)) {
+          const [lcLo, lcHi] = getExprRange(b, 'countExpr');
+          const cntE = pyExprFor(b.countExpr, defined, lcLo, lcHi);
+          out.push(`${indent}_lc = max(0, int(${cntE}))`);
+          if (shouldPrint) out.push(`${indent}print(_lc)`);
+          out.push(`${indent}for _case in range(_lc):`);
+          out.push(buildPyFromBlocks(b.children || [], indent + '    ', new Set(defined)) || `${indent}    pass`);
+        } else {
+          const nm = (b.name || 't').replace(/[^a-zA-Z0-9_]/g, '') || 't';
+          defined.add(nm);
+          out.push(`${indent}${nm} = random.randint(${b.min}, ${b.max})`);
+          if (shouldPrint) out.push(`${indent}print(${nm})`);
+          out.push(`${indent}for _case in range(${nm}):`);
+          out.push(buildPyFromBlocks(b.children || [], indent + '    ', new Set(defined)) || `${indent}    pass`);
+        }
       }
     }
     flush();
@@ -1047,8 +1097,7 @@ ${body || '    // Thêm khối input!'}
     const rm = s.match(/^(\d+)\s*(?:\.\.|~)\s*(\d+)$/) || s.match(/^rand\(\s*(\d+)\s*,\s*(\d+)\s*\)$/i);
     if (rm) return `${fnName}(${Math.min(+rm[1], +rm[2])}, ${Math.max(+rm[1], +rm[2])})`;
     if (/^-?\d+$/.test(s)) return s;
-    const varMatch = s.match(/^([a-zA-Z_]\w*)/);
-    if (varMatch && !definedSet.has(varMatch[1])) return `${fnName}(${autoLo}, ${autoHi})`;
+    if (hasUndefinedIdentifier(s, definedSet)) return `${fnName}(${autoLo}, ${autoHi})`;
     return s;
   }
 
@@ -1171,13 +1220,23 @@ ${body || '    // Thêm khối input!'}
         out.push(`${indent}  for (auto& _x : _e) cout << get<0>(_x) << " " << get<1>(_x)${b.weighted ? ' << " " << get<2>(_x)' : ''} << "\\n"; }`);
       } else if (b.type === 'loop') {
         flush();
-        const nm = (b.name || 't').replace(/[^a-zA-Z0-9_]/g, '') || 't';
-        defined.add(nm);
-        out.push(`${indent}long long ${nm} = rnd(${b.min}, ${b.max});`);
-        out.push(`${indent}cout << ${nm} << "\\n";`);
-        out.push(`${indent}for (long long _case = 0; _case < ${nm}; _case++) {`);
-        out.push(buildCppFromBlocks(b.children || [], indent + '    ', new Set(defined)));
-        out.push(`${indent}}`);
+        const shouldPrint = loopShouldPrint(b);
+        if (isLoopVarMode(b)) {
+          const cntE = rndE(b, 'countExpr');
+          out.push(`${indent}{ long long _lc = max(0LL, (long long)(${cntE}));`);
+          if (shouldPrint) out.push(`${indent}  cout << _lc << "\\n";`);
+          out.push(`${indent}  for (long long _case = 0; _case < _lc; _case++) {`);
+          out.push(buildCppFromBlocks(b.children || [], indent + '    ', new Set(defined)));
+          out.push(`${indent}  } }`);
+        } else {
+          const nm = (b.name || 't').replace(/[^a-zA-Z0-9_]/g, '') || 't';
+          defined.add(nm);
+          out.push(`${indent}long long ${nm} = rnd(${b.min}, ${b.max});`);
+          if (shouldPrint) out.push(`${indent}cout << ${nm} << "\\n";`);
+          out.push(`${indent}for (long long _case = 0; _case < ${nm}; _case++) {`);
+          out.push(buildCppFromBlocks(b.children || [], indent + '    ', new Set(defined)));
+          out.push(`${indent}}`);
+        }
       }
     }
     flush();
@@ -1273,13 +1332,23 @@ ${body || '    // Thêm khối input!'}
         out.push(`${indent}_out.push(...randGraph(Math.max(2, ${nE}), Math.max(0, ${mE}), true).map(([u, v]) => ${b.oneIndexed ? 'u + " " + v' : '(u - 1) + " " + (v - 1)'}${b.weighted ? ` + " " + rng(${b.wMin}, ${b.wMax})` : ''}));`);
       } else if (b.type === 'loop') {
         flush();
-        const nm = (b.name || 't').replace(/[^a-zA-Z0-9_]/g, '') || 't';
-        defined.add(nm);
-        out.push(`${indent}const ${nm} = rng(${b.min}, ${b.max});`);
-        out.push(`${indent}_out.push(String(${nm}));`);
-        out.push(`${indent}for (let _case = 0; _case < ${nm}; _case++) {`);
-        out.push(buildJsFromBlocks(b.children || [], indent + '  ', new Set(defined)));
-        out.push(`${indent}}`);
+        const shouldPrint = loopShouldPrint(b);
+        if (isLoopVarMode(b)) {
+          const cntE = rndE(b, 'countExpr');
+          out.push(`${indent}{ const _lc = Math.max(0, Math.trunc(${cntE}));`);
+          if (shouldPrint) out.push(`${indent}  _out.push(String(_lc));`);
+          out.push(`${indent}  for (let _case = 0; _case < _lc; _case++) {`);
+          out.push(buildJsFromBlocks(b.children || [], indent + '    ', new Set(defined)));
+          out.push(`${indent}  } }`);
+        } else {
+          const nm = (b.name || 't').replace(/[^a-zA-Z0-9_]/g, '') || 't';
+          defined.add(nm);
+          out.push(`${indent}const ${nm} = rng(${b.min}, ${b.max});`);
+          if (shouldPrint) out.push(`${indent}_out.push(String(${nm}));`);
+          out.push(`${indent}for (let _case = 0; _case < ${nm}; _case++) {`);
+          out.push(buildJsFromBlocks(b.children || [], indent + '  ', new Set(defined)));
+          out.push(`${indent}}`);
+        }
       }
     }
     flush();
@@ -1339,7 +1408,7 @@ ${body || '    // Thêm khối input!'}
       const customPy = subObj ? (subObj.cgPyCustom && subObj.cgPyCode) : (state.cgPyCustom && state.cgPyCode);
       const customCpp = subObj ? (subObj.cgCppCustom && subObj.cgCppCode) : (state.cgCppCustom && state.cgCppCode);
       const jsText = subObj ? subObj.cgJsCode : state.cgJsCode;
-      const customJs = state.mode === 'codegen' && state.cgLang === 'js' && jsText && jsText.trim() && !normCodeEq(jsText, DEFAULT_JS_GEN);
+      const customJs = Boolean(jsText && jsText.trim() && !normCodeEq(jsText, DEFAULT_JS_GEN));
 
       let genFiles = {};
       if (state.mode !== 'codegen' || (!customPy && !customCpp && !customJs)) {
@@ -1563,7 +1632,7 @@ ${body || '    // Thêm khối input!'}
   }
   function collectVars(list, out = []) {
     for (const b of list) {
-      if ((b.type === 'int' || b.type === 'float' || b.type === 'loop') && b.name && !out.includes(b.name.trim())) out.push(b.name.trim());
+      if ((b.type === 'int' || b.type === 'float' || (b.type === 'loop' && !isLoopVarMode(b))) && b.name && !out.includes(b.name.trim())) out.push(b.name.trim());
       if (b.type === 'loop' && b.children) collectVars(b.children, out);
     }
     return out;
@@ -1611,18 +1680,32 @@ ${body || '    // Thêm khối input!'}
       case 'points':  return exprInp('countExpr', 'Số điểm', 48) + inp('min', 'Min', 58, 'number') + inp('max', 'Max', 58, 'number') + chk('unique', 'Phân biệt');
       case 'tree':    return exprInp('nExpr', 'Đỉnh', 48) + sel('style', 'Dạng', [['random', 'Ngẫu nhiên'], ['line', 'Đường'], ['star', 'Sao'], ['binary', 'Nhị phân']]) + chk('oneIndexed', '1..n') + chk('weighted', 'Trọng số') + (b.weighted ? inp('wMin', 'W min', 54, 'number') + inp('wMax', 'W max', 54, 'number') : '');
       case 'graph':   return exprInp('nExpr', 'Đỉnh', 48) + exprInp('mExpr', 'Cạnh', 48) + chk('connected', 'Liên thông') + chk('directed', 'Có hướng') + chk('dag', 'DAG') + chk('oneIndexed', '1..n') + chk('weighted', 'Trọng số') + (b.weighted ? inp('wMin', 'W min', 52, 'number') + inp('wMax', 'W max', 52, 'number') : '');
-      case 'loop':    return inp('min', 'T min', 60, 'number') + inp('max', 'T max', 60, 'number') + chk('scale', 'Tăng dần theo test');
+      case 'loop': {
+        const curMode = isLoopVarMode(b) ? 'var' : 'range';
+        const modeSel = `<label class="tg-bf"><span>Kiểu lặp</span><select data-path="${path}" data-k="loopMode"><option value="range" ${curMode === 'range' ? 'selected' : ''}>Tự sinh T</option><option value="var" ${curMode === 'var' ? 'selected' : ''}>Theo biến / SL</option></select></label>`;
+        const prChk = `<label class="tg-bf-chk" title="In số lần lặp ở dòng đầu trước vòng lặp"><input type="checkbox" data-path="${path}" data-k="printCount" ${loopShouldPrint(b) ? 'checked' : ''}><span>${curMode === 'var' ? 'In số lần' : 'In T ở đầu'}</span></label>`;
+        if (curMode === 'var') {
+          const warnUnprinted = !loopShouldPrint(b) && (isExprMissingVar(b.countExpr, definedSet) || isExprRandom(b.countExpr));
+          const warnHtml = warnUnprinted
+            ? `<div style="width:100%;font-size:.62rem;color:#D97706;font-weight:700;margin-top:.18rem"><i class="fa-solid fa-triangle-exclamation"></i> Số lần lặp chưa gắn biến phía trên — nếu cần in số lần ở dòng đầu, hãy tích <b>In số lần</b>!</div>`
+            : '';
+          return modeSel + exprInp('countExpr', 'Số lần', 58) + prChk + warnHtml;
+        }
+        return modeSel + inp('min', 'T min', 56, 'number') + inp('max', 'T max', 56, 'number') + chk('scale', 'Tăng dần theo test') + prChk;
+      }
       default:        return '';
     }
   }
 
   function renderBlockCard(b, path, seqNum, isNested) {
     const meta = BLOCK_META[b.type] || BLOCK_META.int;
-    const hasVar = b.type === 'int' || b.type === 'float' || b.type === 'loop';
+    const isVarLoop = b.type === 'loop' && isLoopVarMode(b);
+    const hasVar = b.type === 'int' || b.type === 'float' || (b.type === 'loop' && !isVarLoop);
     const hasInlineToggle = b.type === 'int' || b.type === 'float';
     const kids = b.type === 'loop' ? b.children || [] : [];
 
     const defBefore = definedVarsBefore(state.blocks, path);
+    const labelTxt = isVarLoop ? 'Lặp theo biến' : meta.label;
     const row = `
       <div class="tg-blk" style="--pc:${meta.color}" draggable="true" data-path="${path}">
         <div class="tg-blk-row">
@@ -1631,9 +1714,9 @@ ${body || '    // Thêm khối input!'}
           <span class="tg-blk-badge">${meta.icon}</span>
           ${hasVar ? `<input type="text" class="tg-var-inline" data-path="${path}" data-k="name" value="${esc(b.name)}" title="Tên biến">` : ''}
           <div class="tg-blk-summary">
-            <span class="tg-blk-name">${meta.label}</span>
+            <span class="tg-blk-name">${labelTxt}</span>
             <span class="tg-blk-meta">${esc(blockSummary(b, defBefore))}</span>
-            ${b.type === 'loop' ? `<span class="tg-blk-subline">Mỗi test con gồm ${kids.length} khối bên dưới</span>` : ''}
+            ${b.type === 'loop' ? `<span class="tg-blk-subline">${isVarLoop ? `Mỗi lượt lặp gồm ${kids.length} khối bên dưới` : `Mỗi test con gồm ${kids.length} khối bên dưới`}</span>` : ''}
           </div>
           <div class="tg-blk-ops">
             ${isNested ? `<button type="button" class="tg-blk-op" data-act="out" data-path="${path}" title="Đưa ra ngoài khối T"><i class="fa-solid fa-arrow-up-right-from-square"></i></button>` : ''}
@@ -1655,25 +1738,96 @@ ${body || '    // Thêm khối input!'}
         <div class="tg-loop-kids" data-loop-drop="${path}">
           ${kidsHtml || '<div class="tg-loop-drop-hint"><i class="fa-solid fa-arrow-down-to-bracket"></i> Kéo thả khối vào trong khối T này</div>'}
           <div class="tg-loop-add">
-            ${['int', 'array', 'perm', 'string', 'pairs', 'tree', 'graph'].map((t) => `<button type="button" data-loop-add="${t}" data-parent="${path}">+ ${BLOCK_META[t].label}</button>`).join('')}
+            ${['int', 'array', 'perm', 'string', 'pairs', 'queries', 'tree', 'graph'].map((t) => `<button type="button" data-loop-add="${t}" data-parent="${path}">+ ${BLOCK_META[t].label}</button>`).join('')}
           </div>
         </div>
       </div>
     `;
   }
 
+  const NOOP_PY_SOLVE = 'import sys\nsys.stdin.read()\n';
+
+  function hasCustomServerGenFor(subObj) {
+    if (state.mode !== 'codegen') return false;
+    if (state.cgLang === 'py') {
+      return Boolean(subObj ? (subObj.cgPyCustom && subObj.cgPyCode && subObj.cgPyCode.trim()) : (state.cgPyCustom && state.cgPyCode && state.cgPyCode.trim()));
+    }
+    if (state.cgLang === 'cpp') {
+      return Boolean(subObj ? (subObj.cgCppCustom && subObj.cgCppCode && subObj.cgCppCode.trim()) : (state.cgCppCustom && state.cgCppCode && state.cgCppCode.trim()));
+    }
+    return false;
+  }
+
+  function isUsingCustomServerGen() {
+    if (state.mode !== 'codegen' || (state.cgLang !== 'py' && state.cgLang !== 'cpp')) return false;
+    if (state.useSubtasks && state.subtasks.length) {
+      return state.subtasks.some((s) => hasCustomServerGenFor(s));
+    }
+    return hasCustomServerGenFor(null);
+  }
+
   function getGenPayload(subObj) {
+    const blocks = subObj ? subObj.blocks : undefined;
     if (state.mode === 'codegen') {
       if (state.cgLang === 'py') {
         const custom = subObj ? (subObj.cgPyCustom && subObj.cgPyCode) : (state.cgPyCustom && state.cgPyCode);
-        return { gen: custom ? (subObj ? subObj.cgPyCode : state.cgPyCode) : exportGenPy(subObj ? subObj.blocks : undefined), gen_lang: 'py' };
+        return { gen: custom ? (subObj ? subObj.cgPyCode : state.cgPyCode) : exportGenPy(blocks), gen_lang: 'py' };
       }
       if (state.cgLang === 'cpp') {
         const custom = subObj ? (subObj.cgCppCustom && subObj.cgCppCode) : (state.cgCppCustom && state.cgCppCode);
-        return { gen: custom ? (subObj ? subObj.cgCppCode : state.cgCppCode) : exportGenCpp(), gen_lang: 'cpp' };
+        return { gen: custom ? (subObj ? subObj.cgCppCode : state.cgCppCode) : exportGenCpp(blocks), gen_lang: 'cpp' };
+      }
+      if (state.cgLang === 'js') {
+        const subJs = subObj && subObj.cgJsCode !== undefined ? subObj.cgJsCode : state.cgJsCode;
+        return { gen: subJs || '', gen_lang: 'js' };
       }
     }
-    return { gen: exportGenPy(subObj ? subObj.blocks : undefined), gen_lang: 'py' };
+    return { gen: exportGenPy(blocks), gen_lang: 'py' };
+  }
+
+  async function runServerBatchForCodeGen(code, count, tl, solve, solveLang, jobPrefix, onProgress) {
+    await stPost('clear', {}).catch(() => {});
+    const job = `${jobPrefix}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    let polling = Boolean(onProgress);
+    const poll = polling
+      ? (async () => {
+          while (polling) {
+            await new Promise((r) => setTimeout(r, 1200));
+            if (!polling) break;
+            try {
+              const pr = await (await stPost('progress', { job })).json();
+              if (polling && pr && pr.total) onProgress(pr.done, pr.total);
+            } catch (pe) {
+              if (pe && (pe.status === 429 || /RATE_LIMITED/i.test(pe.apiCode || ''))) break;
+            }
+          }
+        })()
+      : Promise.resolve();
+    try {
+      const payload = { code, n: String(count), tl: String(tl), solve, solve_lang: solveLang, job };
+      if (state.useSubtasks && state.subtasks.length) {
+        payload.subtasks = state.subtasks.map((s) => {
+          const gp = getGenPayload(s);
+          return { gen: gp.gen, gen_lang: gp.gen_lang, pct: Number(s.pct) || 1 };
+        });
+        payload.gen = payload.subtasks[0].gen;
+        payload.gen_lang = payload.subtasks[0].gen_lang;
+      } else {
+        const gp = getGenPayload(null);
+        payload.gen = gp.gen;
+        payload.gen_lang = gp.gen_lang;
+      }
+      await stPost('add', payload);
+    } finally {
+      polling = false;
+      await poll.catch(() => {});
+    }
+    const list = [];
+    for (let k = 0; k < count; k++) {
+      const vw = await (await stPost('view', { k })).json();
+      list.push({ inp: vw.inp || '', out: vw.out || '' });
+    }
+    return list;
   }
 
   function hasValidCodeGenInput() {
@@ -1824,7 +1978,7 @@ ${body || '    // Thêm khối input!'}
 
     const box = $('tgPvCode');
     const cached = state.cacheTests[idx - 1];
-    const isCustomServerGen = state.mode === 'codegen' && ((state.cgLang === 'py' && state.cgPyCustom && state.cgPyCode.trim()) || (state.cgLang === 'cpp' && state.cgCppCustom && state.cgCppCode.trim()));
+    const isCustomServerGen = isUsingCustomServerGen();
     const hasInput = cached || hasValidCodeGenInput() || state.blocks.length > 0 || (state.useSubtasks && state.subtasks.some((s) => s.blocks.length > 0));
     if (!hasInput) {
       box.className = 'tg-pv-code empty';
@@ -1898,8 +2052,13 @@ ${body || '    // Thêm khối input!'}
         if (!blk) return;
         const k = btn.dataset.diceK;
         if (isExprRandom(blk[k])) {
-          const def = (EXPR_DEFAULTS[blk.type] && EXPR_DEFAULTS[blk.type][k]) || { varName: 'n' };
-          blk[k] = def.varName || 'n';
+          if (blk.type === 'loop' && k === 'countExpr') {
+            const prevVars = Array.from(definedVarsBefore(state.blocks, btn.dataset.dicePath));
+            blk[k] = prevVars.length ? prevVars[prevVars.length - 1] : 'k';
+          } else {
+            const def = (EXPR_DEFAULTS[blk.type] && EXPR_DEFAULTS[blk.type][k]) || { varName: 'n' };
+            blk[k] = def.varName || 'n';
+          }
         } else {
           const [lo, hi] = getExprRange(blk, k);
           blk[k + 'Lo'] = lo;
@@ -1965,7 +2124,18 @@ ${body || '    // Thêm khối input!'}
       const ev = el.type === 'checkbox' || el.tagName === 'SELECT' ? 'change' : 'input';
       el.addEventListener(ev, () => {
         blk[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
-        if (ev === 'change' && ['charset', 'kind', 'weighted', 'scale'].includes(k)) renderBlocks();
+        if (k === 'loopMode' && blk.type === 'loop') {
+          if (blk.loopMode === 'var') {
+            if (!blk.countExpr || !String(blk.countExpr).trim()) {
+              const prevVars = Array.from(definedVarsBefore(state.blocks, el.dataset.path));
+              blk.countExpr = prevVars.length ? prevVars[prevVars.length - 1] : 'k';
+            }
+            blk.printCount = false;
+          } else {
+            blk.printCount = true;
+          }
+        }
+        if (ev === 'change' && ['charset', 'kind', 'weighted', 'scale', 'loopMode', 'printCount'].includes(k)) renderBlocks();
         else {
           if (k === 'name') {
             box.querySelectorAll('.tg-blk').forEach((c) => {
@@ -2203,6 +2373,14 @@ ${body || '    // Thêm khối input!'}
     const setP = (p, t) => { $('tgProgFill').style.width = `${Math.round(p)}%`; $('tgProgPct').textContent = `${Math.round(p)}%`; $('tgProgText').textContent = t; };
 
     try {
+      const usingCustomSrv = isUsingCustomServerGen();
+      const usingJsCg = state.mode === 'codegen' && state.cgLang === 'js';
+      if (usingJsCg && (state.solMode === 'cpp' || state.solMode === 'py')) {
+        throw new Error('Máy chủ Render chạy gen.py / gen.cpp với bài giải C++/Python. Hãy chuyển tab Code Gen sang gen.py / gen.cpp (hoặc đổi bài giải sang JS Offline) để chạy đúng file gen.js của bạn!');
+      }
+      if (usingCustomSrv && !state.serverOnline) {
+        throw new Error(`Đang dùng file ${state.cgLang === 'py' ? 'gen.py' : 'gen.cpp'} tuỳ chỉnh — hãy kết nối máy chủ Render để chạy đúng file sinh test (không tự rơi về khối!).`);
+      }
       if ((state.solMode === 'cpp' || state.solMode === 'py') && state.serverOnline) {
         const solve = state.solMode === 'cpp' ? state.solCppCode : state.solPyCode;
         if (!solve.trim()) throw new Error('Vui lòng nhập code bài giải.');
@@ -2248,9 +2426,18 @@ ${body || '    // Thêm khối input!'}
         setP(100, `Hoàn tất! Đã tải ${code}_${count}tests.zip (+${extraFiles.length} file mã nguồn)`);
         return;
       }
-      setP(12, `Đang sinh ${count} input trên trình duyệt…`);
-      const inputs = [];
-      for (let i = 1; i <= count; i++) { inputs.push(generateSingleInput(i)); if (i % 10 === 0) await new Promise((r) => setTimeout(r, 0)); }
+      let inputs = [];
+      if (usingCustomSrv && state.serverOnline) {
+        setP(12, `Đang chạy file ${state.cgLang === 'py' ? 'gen.py' : 'gen.cpp'} trên máy chủ để sinh ${count} input…`);
+        const srvList = await runServerBatchForCodeGen(
+          code, count, tl, NOOP_PY_SOLVE, 'py', 'zipinp',
+          (d, tot) => setP(12 + (d / tot) * 34, `Đang sinh input từ file ${d}/${tot}…`)
+        );
+        inputs = srvList.map((x) => x.inp);
+      } else {
+        setP(12, `Đang sinh ${count} input trên trình duyệt…`);
+        for (let i = 1; i <= count; i++) { inputs.push(generateSingleInput(i)); if (i % 10 === 0) await new Promise((r) => setTimeout(r, 0)); }
+      }
       let outputs = null;
       if (state.solMode === 'js') {
         setP(48, 'Đang chạy bài giải JS…');
@@ -2351,10 +2538,37 @@ ${body || '    // Thêm khối input!'}
         syncModeUI();
       };
     });
+    if ($('tgCgUploadBtn') && $('tgCgFileInp')) {
+      $('tgCgUploadBtn').onclick = () => $('tgCgFileInp').click();
+      $('tgCgFileInp').addEventListener('change', async (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const txt = await f.text();
+        state.mode = 'codegen';
+        if (/\.js$/i.test(f.name)) {
+          state.cgLang = 'js';
+          state.cgJsCode = txt;
+        } else if (/\.py$/i.test(f.name)) {
+          state.cgLang = 'py';
+          state.cgPyCode = txt;
+          state.cgPyCustom = true;
+        } else {
+          state.cgLang = 'cpp';
+          state.cgCppCode = txt;
+          state.cgCppCustom = true;
+        }
+        state.cacheTests = [];
+        syncBlocksToActiveSub();
+        syncModeUI();
+        showToast(`Đã tải file sinh test: ${f.name}`);
+        e.target.value = '';
+      });
+    }
     if ($('tgCgSyncBtn')) {
       $('tgCgSyncBtn').onclick = () => {
         if (state.cgLang === 'py') { state.cgPyCustom = false; state.cgPyCode = ''; }
         else if (state.cgLang === 'cpp') { state.cgCppCustom = false; state.cgCppCode = ''; }
+        state.cacheTests = [];
         syncBlocksToActiveSub();
         syncModeUI();
         showToast(`Đã đồng bộ lại ${state.cgLang === 'py' ? 'gen.py' : 'gen.cpp'} từ các khối`);
@@ -2376,6 +2590,7 @@ ${body || '    // Thêm khối input!'}
     enableTabIndent($('tgSolEditor'));
     $('tgCgEditor').addEventListener('input', () => {
       const val = $('tgCgEditor').value;
+      state.cacheTests = [];
       if (state.cgLang === 'js') {
         state.cgJsCode = val;
         updateReadiness();
@@ -2445,14 +2660,40 @@ ${body || '    // Thêm khối input!'}
     $('tgPvRunOut').onclick = async () => {
       const ow = $('tgPvOutWrap'), op = $('tgPvOut'); ow.classList.remove('hidden'); op.textContent = 'Đang chạy…';
       try {
+        const usingCustomSrv = isUsingCustomServerGen();
+        const usingJsCg = state.mode === 'codegen' && state.cgLang === 'js';
+        if (usingJsCg && (state.solMode === 'cpp' || state.solMode === 'py')) {
+          op.textContent = '⚠ Máy chủ Render chạy gen.py / gen.cpp với bài giải C++/Python. Hãy chuyển sang gen.py / gen.cpp hoặc đổi bài giải sang JS Offline!';
+          return;
+        }
         if (state.solMode === 'js') {
           const n = Math.max(1, Number($('tgCount').value) || 20);
           const idx = state.pvSlot === 'first' ? 1 : state.pvSlot === 'mid' ? Math.ceil(n / 2) : n;
-          const [out] = await runJsSolution(state.solJsCode, [generateSingleInput(idx)], Number($('tgTimeLimit').value) || 10);
+          let inpStr;
+          if (usingCustomSrv) {
+            if (!state.serverOnline) {
+              op.textContent = `⚠ Đang dùng ${state.cgLang === 'py' ? 'gen.py' : 'gen.cpp'} tuỳ chỉnh — cần kết nối máy chủ Render để chạy đúng file.`;
+              return;
+            }
+            const cached = state.cacheTests[idx - 1];
+            if (cached && cached.inp !== undefined) {
+              inpStr = cached.inp;
+            } else {
+              const code = ($('tgCode').value || 'PV').trim().replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase() || 'PV';
+              const gp = getGenPayload(curSub());
+              await stPost('clear', {}).catch(() => {});
+              await stPost('add', { code, n: '1', tl: String(Math.max(1, Number($('tgTimeLimit').value) || 5)), gen: gp.gen, gen_lang: gp.gen_lang, solve: NOOP_PY_SOLVE, solve_lang: 'py', job: `pv-${Date.now()}` });
+              const vw = await (await stPost('view', { k: 0 })).json();
+              inpStr = vw.inp || '';
+            }
+          } else {
+            inpStr = generateSingleInput(idx);
+          }
+          const [out] = await runJsSolution(state.solJsCode, [inpStr], Number($('tgTimeLimit').value) || 10);
           op.textContent = out || '(trống)';
         } else if ((state.solMode === 'cpp' || state.solMode === 'py') && state.serverOnline) {
           await stPost('clear', {}).catch(() => {});
-          const gp = getGenPayload(null);
+          const gp = getGenPayload(curSub());
           await stPost('add', { code: 'PV', n: '1', tl: String(Math.max(1, Number($('tgTimeLimit').value) || 5)), gen: gp.gen, gen_lang: gp.gen_lang, solve: state.solMode === 'cpp' ? state.solCppCode : state.solPyCode, solve_lang: state.solMode, job: `pv-${Date.now()}` });
           const vw = await (await stPost('view', { k: 0 })).json();
           op.textContent = vw.out || '(trống)';
@@ -2539,41 +2780,54 @@ ${body || '    // Thêm khối input!'}
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang sinh…</span>';
       try {
-        const inputs = [];
-        for (let i = 1; i <= count; i++) inputs.push(generateSingleInput(i));
-        const seen = new Set();
-        let dups = 0;
-        inputs.forEach((x) => { const k = x.trim(); if (seen.has(k)) dups++; else seen.add(k); });
-        const db = $('tgDupBadge');
-        if (dups > 0) { db.classList.remove('hidden'); db.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${dups} trùng`; }
-        else db.classList.add('hidden');
+        const usingCustomSrv = isUsingCustomServerGen();
+        const usingJsCg = state.mode === 'codegen' && state.cgLang === 'js';
+        if (usingJsCg && (state.solMode === 'cpp' || state.solMode === 'py')) {
+          throw new Error('Máy chủ Render chạy gen.py / gen.cpp với bài giải C++/Python. Hãy chuyển sang gen.py / gen.cpp hoặc đổi bài giải sang JS Offline để chạy đúng file gen.js!');
+        }
+        if (usingCustomSrv && !state.serverOnline) {
+          throw new Error(`Đang dùng file ${state.cgLang === 'py' ? 'gen.py' : 'gen.cpp'} tuỳ chỉnh — cần kết nối máy chủ Render để chạy đúng file sinh test (không tự rơi về khối!).`);
+        }
 
-        let outputs = null;
-        if (state.solMode === 'js') {
-          outputs = await runJsSolution(state.solJsCode, inputs, tl);
-        } else if ((state.solMode === 'cpp' || state.solMode === 'py') && state.serverOnline) {
-          const code = ($('tgCode').value || 'PV').trim().replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase() || 'PV';
-          await stPost('clear', {}).catch(() => {});
-          const payload = { code, n: String(count), tl: String(tl), solve: state.solMode === 'cpp' ? state.solCppCode : state.solPyCode, solve_lang: state.solMode, job: `pvall-${Date.now()}` };
-          if (state.useSubtasks && state.subtasks.length) {
-            payload.subtasks = state.subtasks.map((s) => {
-              const gp = getGenPayload(s);
-              return { gen: gp.gen, gen_lang: gp.gen_lang, pct: Number(s.pct) || 1 };
-            });
-            payload.gen = payload.subtasks[0].gen; payload.gen_lang = payload.subtasks[0].gen_lang;
-          } else {
-            const gp = getGenPayload(null);
-            payload.gen = gp.gen; payload.gen_lang = gp.gen_lang;
-          }
-          await stPost('add', payload);
-          const list = [];
-          for (let k = 0; k < count; k++) {
-            const vw = await (await stPost('view', { k })).json();
-            list.push({ inp: vw.inp || inputs[k], out: vw.out || '' });
-          }
+        const updateDupBadge = (inps) => {
+          const seen = new Set();
+          let dups = 0;
+          inps.forEach((x) => { const k = String(x || '').trim(); if (seen.has(k)) dups++; else seen.add(k); });
+          const db = $('tgDupBadge');
+          if (dups > 0) { db.classList.remove('hidden'); db.innerHTML = `<i class="fa-solid fa-triangle-exclamation"></i> ${dups} trùng`; }
+          else db.classList.add('hidden');
+        };
+
+        const code = ($('tgCode').value || 'PV').trim().replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase() || 'PV';
+        if ((state.solMode === 'cpp' || state.solMode === 'py') && state.serverOnline) {
+          const list = await runServerBatchForCodeGen(
+            code, count, tl,
+            state.solMode === 'cpp' ? state.solCppCode : state.solPyCode,
+            state.solMode, 'pvall'
+          );
+          updateDupBadge(list.map((x) => x.inp));
           state.cacheTests = list;
           renderPreview();
           return;
+        }
+        if (usingCustomSrv && state.serverOnline) {
+          const list = await runServerBatchForCodeGen(code, count, tl, NOOP_PY_SOLVE, 'py', 'pvallinp');
+          const serverInps = list.map((x) => x.inp);
+          updateDupBadge(serverInps);
+          let outputs = null;
+          if (state.solMode === 'js') {
+            outputs = await runJsSolution(state.solJsCode, serverInps, tl);
+          }
+          state.cacheTests = serverInps.map((inp, i) => ({ inp, out: outputs ? outputs[i] : undefined }));
+          renderPreview();
+          return;
+        }
+        const inputs = [];
+        for (let i = 1; i <= count; i++) inputs.push(generateSingleInput(i));
+        updateDupBadge(inputs);
+        let outputs = null;
+        if (state.solMode === 'js') {
+          outputs = await runJsSolution(state.solJsCode, inputs, tl);
         }
         state.cacheTests = inputs.map((inp, i) => ({ inp, out: outputs ? outputs[i] : undefined }));
         renderPreview();
