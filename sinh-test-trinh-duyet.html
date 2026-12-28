@@ -316,6 +316,7 @@
               <div style="display:inline-flex;gap:.24rem">
                 <input type="file" id="tgCgFileInp" accept=".py,.cpp,.cc,.cxx,.js,.txt" class="hidden">
                 <button type="button" class="tg-mini-act sm" id="tgCgUploadBtn" title="Tải file sinh test lên (.py / .cpp / .js)"><i class="fa-solid fa-upload"></i> Tải file</button>
+                <button type="button" class="tg-mini-act sm hidden" id="tgCgToJsBtn" title="AI tự động chuyển code C++/Python sang JS để sinh test siêu tốc trên trình duyệt"><i class="fa-solid fa-bolt"></i> → JS</button>
                 <button type="button" class="tg-mini-act sm hidden" id="tgCgSyncBtn" title="Sinh lại code từ các khối kéo thả"><i class="fa-solid fa-rotate"></i> Từ khối</button>
                 <button type="button" class="tg-mini-act sm on" id="tgCgWrapBtn" title="Tự động xuống dòng khi tràn khung code (Wrap)"><i class="fa-solid fa-text-width"></i> Wrap</button>
                 <button type="button" class="tg-mini-act sm" id="tgCopyCg"><i class="fa-regular fa-copy"></i> Copy</button>
@@ -365,6 +366,7 @@
             <div class="tg-sol-tools">
               <input type="file" id="tgSolFileInp" accept=".js,.cpp,.cc,.cxx,.py,.txt" class="hidden">
               <button type="button" class="tg-mini-act sm on" id="tgSolWrapBtn" title="Tự động xuống dòng trong khung code (Wrap)"><i class="fa-solid fa-text-width"></i> Wrap</button>
+              <button type="button" class="tg-mini-act sm" id="tgSolToJsBtn" title="AI tự động chuyển bài giải C++/Python sang JS để chạy siêu tốc trên trình duyệt"><i class="fa-solid fa-bolt"></i> → JS</button>
               <button type="button" class="tg-mini-act sm" id="tgSolUploadBtn" title="Tải file bài giải lên"><i class="fa-solid fa-upload"></i></button>
               <button type="button" class="tg-mini-act sm danger" id="tgSolClearBtn" title="Xoá code"><i class="fa-solid fa-xmark"></i></button>
             </div>

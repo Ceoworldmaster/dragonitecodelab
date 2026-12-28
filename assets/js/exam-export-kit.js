@@ -1692,6 +1692,15 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     }
 
+    // Importable JSON (version 2) at package root — lets user re-import straight back into PokéLab Studio!
+    // Keeps 01_De_Thi/ strictly to the 5 PDF/DOCX files.
+    if (incJson && bundle.importJson) {
+      files.push({
+        name: `${pkgSlug}/${filePrefix}_import.json`,
+        data: JSON.stringify(bundle.importJson, null, 2) + '\n',
+      });
+    }
+
     // Concise README guide matching exact 3-folder structure
     files.unshift({
       name: `${pkgSlug}/README.txt`,
@@ -1700,8 +1709,9 @@ document.addEventListener('DOMContentLoaded', function () {
         `Xuất từ PokéLab Studio lúc: ${new Date().toLocaleString('vi-VN')}`,
         `Tổng số bài: ${probs.length}${hasAnySol ? ' (Có lời giải & code mẫu)' : ''}`,
         '',
-        'Cấu trúc thư mục (3 phần gọn gàng):',
-        '- 01_De_Thi/        : Toàn bộ PDF chuẩn in (Bản màu 80%, Thuần đen trắng, kèm Lời giải nếu có) + file Word (.docx).',
+        'Cấu trúc thư mục (3 phần gọn gàng + JSON nhập lại):',
+        `- ${filePrefix}_import.json : File JSON chuẩn (v2) — dùng để nhập lại nguyên bộ đề vào web.`,
+        '- 01_De_Thi/        : [CODE]_color.pdf, [CODE]_raw.pdf, [CODE].docx, và [CODE]_editorial.{pdf,docx} (nếu có lời giải).',
         '- 02_Test_Va_Cham/  : Test mẫu (samples/), test sinh (tests/), cấu hình Themis/CMS/DOMjudge & checklist.',
         '- 03_Code/          : Code sinh test (gen.py / gen.cpp / gen.js), code giải (solve.cpp / solve.py / solve.js) & checker (nếu bật).',
       ].join('\n') + '\n',
@@ -2083,6 +2093,25 @@ document.addEventListener('DOMContentLoaded', function () {
         } else if (!pdfErrors.some((e) => e.startsWith(job.label))) {
           pdfErrors.push(`${job.label}: dữ liệu PDF rỗng.`);
         }
+      }
+      // Ensure importable JSON is included even when exporting from /sinhtest-studio (borrowed iframe bridge!)
+      if (o.includeJson !== false && !files.some((f) => f.name.endsWith('_import.json')) && exactBridge && typeof exactBridge.getExportBundle === 'function') {
+        try {
+          const brBundle = exactBridge.getExportBundle();
+          if (brBundle && Array.isArray(brBundle.folders) && brBundle.folders.length) {
+            const activeF = brBundle.folders[brBundle.activeFolderIdx] || brBundle.folders[0];
+            let payload;
+            if (scope === 'all') {
+              payload = { version: 2, folders: brBundle.folders };
+            } else if (scope === 'current') {
+              const pr = (activeF.problems || [])[brBundle.activeProblemIdx] || (activeF.problems || [])[0];
+              payload = { version: 2, folders: [{ name: activeF.name, color: activeF.color || '#2563EB', activeProblemIdx: 0, examMeta: activeF.examMeta || {}, problems: pr ? [pr] : [] }] };
+            } else {
+              payload = { version: 2, folders: [activeF] };
+            }
+            files.push({ name: `${code}/${pfx}_import.json`, data: JSON.stringify(payload, null, 2) + '\n' });
+          }
+        } catch {}
       }
     } finally {
       cleanupBridge();

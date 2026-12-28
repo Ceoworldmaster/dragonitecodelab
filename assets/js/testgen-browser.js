@@ -2282,6 +2282,8 @@ ${body || '    // Thêm khối input!'}
       }
       const syncBtn = $('tgCgSyncBtn');
       if (syncBtn) syncBtn.classList.toggle('hidden', state.cgLang === 'js');
+      const cgJsBtn = $('tgCgToJsBtn');
+      if (cgJsBtn) cgJsBtn.classList.toggle('hidden', state.cgLang === 'js');
       const help = $('tgCgHelp');
       if (help) {
         help.innerHTML =
@@ -2339,6 +2341,8 @@ ${body || '    // Thêm khối input!'}
     };
     window.__tgSyncSolHl = syncSolGutter;
     document.querySelectorAll('[data-sol-mode]').forEach((b) => b.classList.toggle('on', b.dataset.solMode === state.solMode));
+    const solJsBtn = $('tgSolToJsBtn');
+    if (solJsBtn) solJsBtn.classList.toggle('hidden', state.solMode !== 'cpp' && state.solMode !== 'py');
     if (state.solMode === 'cpp') {
       $('tgSolBadge').textContent = 'C++'; $('tgSolFileName').textContent = /\.cp+$/i.test(state.solFileName) ? state.solFileName : 'solution.cpp';
       $('tgSolMeta').textContent = 'Linux g++ (PokéLab Engine)'; $('tgSolSubnote').innerHTML = 'Đọc <code>stdin</code>, in <code>stdout</code> — biên dịch &amp; chấm trực tiếp trên máy chủ.';
@@ -2538,6 +2542,117 @@ ${body || '    // Thêm khối input!'}
         syncModeUI();
       };
     });
+    // ---------- AI Auto-Convert C++/Python → JS for instant browser speed ----------
+    const _aiJsCache = new Map();
+    const _aiJsInflight = new Map();
+    let _cgAutoTimer = null;
+    let _solAutoTimer = null;
+    let _cgJsAutoSig = '';
+    let _solJsAutoSig = '';
+
+    function isValidGeneratedJs(role, jsCode) {
+      try {
+        if (role === 'solve') {
+          const fn = new Function(`${jsCode}\nreturn typeof solve === "function" ? solve : null;`)();
+          return typeof fn === 'function';
+        }
+        new Function('testIdx', 'totalTests', 'rng', 'rngFloat', 'randArr', 'randPerm', 'randStr', 'randTree', 'randGraph', jsCode);
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    async function autoConvertToJs(role, code, fromLang, opts) {
+      const o = opts || {};
+      const src = String(code || '').trim();
+      if (!src || src.length < 15 || (fromLang !== 'cpp' && fromLang !== 'py')) return null;
+      if (o.auto) {
+        if (role === 'solve' && (normCodeEq(src, DEFAULT_CPP_SOL) || normCodeEq(src, DEFAULT_PY_SOL))) return null;
+        if (role === 'gen') {
+          const curJs = String(state.cgJsCode || '').trim();
+          const canOverwrite = !curJs || normCodeEq(curJs, DEFAULT_JS_GEN) || Boolean(_cgJsAutoSig);
+          if (!canOverwrite) return null;
+        } else {
+          const curJs = String(state.solJsCode || '').trim();
+          const canOverwrite = !curJs || normCodeEq(curJs, DEFAULT_JS_SOL) || Boolean(_solJsAutoSig);
+          if (!canOverwrite) return null;
+        }
+      }
+      const sig = `${role}|${fromLang}|${src}`;
+      if (_aiJsCache.has(sig)) return _aiJsCache.get(sig);
+      if (_aiJsInflight.has(sig)) return _aiJsInflight.get(sig);
+
+      const btnEl = role === 'gen' ? $('tgCgToJsBtn') : $('tgSolToJsBtn');
+      const oldBtnHtml = btnEl ? btnEl.innerHTML : '';
+      if (btnEl) { btnEl.disabled = true; btnEl.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> JS…'; }
+      if (!o.silent) {
+        showToast(`AI đang tự chuyển ${role === 'gen' ? 'gen' : 'solve'}.${fromLang} → JS để chạy siêu tốc…`);
+      }
+
+      const work = (async () => {
+        try {
+          const r = await fetch(`${apiBase}/api/ai-convert-code`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: src, fromLang, toLangs: ['js'], role }),
+          });
+          const d = await r.json().catch(() => ({}));
+          const js = r.ok && d && d.ok && d.files && d.files.js ? String(d.files.js).trim() : '';
+          if (!js) {
+            if (!o.auto) showToast((d && d.error) || 'Không chuyển được sang JS — kiểm tra kết nối AI / GEMINI_API_KEY.', true);
+            return null;
+          }
+          if (!isValidGeneratedJs(role, js)) {
+            if (!o.auto) showToast('Code JS do AI sinh chưa hợp lệ cú pháp — giữ nguyên code cũ.', true);
+            return null;
+          }
+          _aiJsCache.set(sig, js);
+          if (role === 'gen') {
+            state.cgJsCode = js;
+            _cgJsAutoSig = sig;
+            state.cacheTests = [];
+            syncBlocksToActiveSub();
+            if (o.switchTab) { state.mode = 'codegen'; state.cgLang = 'js'; syncModeUI(); }
+            else renderPreview();
+            scheduleDraftSave();
+            showToast(`AI đã tự chuyển gen.${fromLang} → JS và điền sẵn vào tab JS!`);
+          } else {
+            state.solJsCode = js;
+            _solJsAutoSig = sig;
+            if (o.switchTab) { state.solMode = 'js'; syncSolUI(); }
+            scheduleDraftSave();
+            showToast(`AI đã tự chuyển solve.${fromLang} → JS để chạy siêu tốc trên trình duyệt!`);
+          }
+          return js;
+        } catch (err) {
+          if (!o.auto) showToast(`Lỗi chuyển → JS: ${err.message || err}`, true);
+          return null;
+        } finally {
+          _aiJsInflight.delete(sig);
+          if (btnEl) { btnEl.disabled = false; btnEl.innerHTML = oldBtnHtml || '<i class="fa-solid fa-bolt"></i> → JS'; }
+        }
+      })();
+      _aiJsInflight.set(sig, work);
+      return work;
+    }
+    window.__tgAutoToJs = autoConvertToJs;
+
+    if ($('tgCgToJsBtn')) {
+      $('tgCgToJsBtn').onclick = () => {
+        if (state.cgLang !== 'py' && state.cgLang !== 'cpp') return;
+        const code = $('tgCgEditor').value || (state.cgLang === 'py' ? state.cgPyCode : state.cgCppCode);
+        autoConvertToJs('gen', code, state.cgLang, { auto: false, switchTab: true });
+      };
+    }
+    if ($('tgSolToJsBtn')) {
+      $('tgSolToJsBtn').onclick = () => {
+        if (state.solMode !== 'py' && state.solMode !== 'cpp') return;
+        const code = $('tgSolEditor').value || (state.solMode === 'py' ? state.solPyCode : state.solCppCode);
+        autoConvertToJs('solve', code, state.solMode, { auto: false, switchTab: true });
+      };
+    }
+
     if ($('tgCgUploadBtn') && $('tgCgFileInp')) {
       $('tgCgUploadBtn').onclick = () => $('tgCgFileInp').click();
       $('tgCgFileInp').addEventListener('change', async (e) => {
@@ -2548,6 +2663,7 @@ ${body || '    // Thêm khối input!'}
         if (/\.js$/i.test(f.name)) {
           state.cgLang = 'js';
           state.cgJsCode = txt;
+          _cgJsAutoSig = '';
         } else if (/\.py$/i.test(f.name)) {
           state.cgLang = 'py';
           state.cgPyCode = txt;
@@ -2561,6 +2677,9 @@ ${body || '    // Thêm khối input!'}
         syncBlocksToActiveSub();
         syncModeUI();
         showToast(`Đã tải file sinh test: ${f.name}`);
+        if (state.cgLang === 'py' || state.cgLang === 'cpp') {
+          autoConvertToJs('gen', txt, state.cgLang, { auto: true, switchTab: true });
+        }
         e.target.value = '';
       });
     }
@@ -2593,16 +2712,21 @@ ${body || '    // Thêm khối input!'}
       state.cacheTests = [];
       if (state.cgLang === 'js') {
         state.cgJsCode = val;
+        _cgJsAutoSig = '';
         updateReadiness();
         renderPreview();
       } else if (state.cgLang === 'py') {
         state.cgPyCode = val;
         state.cgPyCustom = true;
         updateReadiness();
+        clearTimeout(_cgAutoTimer);
+        _cgAutoTimer = setTimeout(() => autoConvertToJs('gen', state.cgPyCode, 'py', { auto: true, switchTab: false, silent: true }), 2200);
       } else if (state.cgLang === 'cpp') {
         state.cgCppCode = val;
         state.cgCppCustom = true;
         updateReadiness();
+        clearTimeout(_cgAutoTimer);
+        _cgAutoTimer = setTimeout(() => autoConvertToJs('gen', state.cgCppCode, 'cpp', { auto: true, switchTab: false, silent: true }), 2200);
       }
       syncBlocksToActiveSub();
       syncCgHighlight();
@@ -2621,9 +2745,18 @@ ${body || '    // Thêm khối input!'}
 
     document.querySelectorAll('[data-sol-mode]').forEach((b) => { b.onclick = () => { state.solMode = b.dataset.solMode; syncSolUI(); }; });
     $('tgSolEditor').addEventListener('input', () => {
-      if (state.solMode === 'js') state.solJsCode = $('tgSolEditor').value;
-      else if (state.solMode === 'py') state.solPyCode = $('tgSolEditor').value;
-      else if (state.solMode === 'cpp') state.solCppCode = $('tgSolEditor').value;
+      if (state.solMode === 'js') {
+        state.solJsCode = $('tgSolEditor').value;
+        _solJsAutoSig = '';
+      } else if (state.solMode === 'py') {
+        state.solPyCode = $('tgSolEditor').value;
+        clearTimeout(_solAutoTimer);
+        _solAutoTimer = setTimeout(() => autoConvertToJs('solve', state.solPyCode, 'py', { auto: true, switchTab: false, silent: true }), 2200);
+      } else if (state.solMode === 'cpp') {
+        state.solCppCode = $('tgSolEditor').value;
+        clearTimeout(_solAutoTimer);
+        _solAutoTimer = setTimeout(() => autoConvertToJs('solve', state.solCppCode, 'cpp', { auto: true, switchTab: false, silent: true }), 2200);
+      }
       if (window.__tgSyncSolHl) window.__tgSyncSolHl();
       scheduleDraftSave();
     });
@@ -2640,10 +2773,14 @@ ${body || '    // Thêm khối input!'}
     $('tgSolFileInp').addEventListener('change', async (e) => {
       const f = e.target.files && e.target.files[0]; if (!f) return;
       const txt = await f.text(); state.solFileName = f.name;
-      if (/\.js$/i.test(f.name)) { state.solMode = 'js'; state.solJsCode = txt; }
+      if (/\.js$/i.test(f.name)) { state.solMode = 'js'; state.solJsCode = txt; _solJsAutoSig = ''; }
       else if (/\.py$/i.test(f.name)) { state.solMode = 'py'; state.solPyCode = txt; }
       else { state.solMode = 'cpp'; state.solCppCode = txt; }
-      syncSolUI(); e.target.value = '';
+      syncSolUI();
+      if (state.solMode === 'py' || state.solMode === 'cpp') {
+        autoConvertToJs('solve', txt, state.solMode, { auto: true, switchTab: true });
+      }
+      e.target.value = '';
     });
     $('tgSolClearBtn').onclick = () => {
       if (state.solMode === 'js') state.solJsCode = '';
