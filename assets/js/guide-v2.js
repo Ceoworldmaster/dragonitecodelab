@@ -176,35 +176,51 @@
   });
   renderZipLab('sinhtest');
 
-  // ---------- Dual Interactive Tours (Viết đề & Sinh test) ----------
+  // ---------- Triple Interactive Tours (Viết đề · Sinh test · Stress & Checker) ----------
   const TOURS = {
     exam: {
-      title: 'Tour Soạn Đề Thi',
+      title: 'Tour Soạn Đề Thi (v4)',
       liveUrl: '/?tour=1',
-      liveLabel: 'Mở Tour thực hành trên /',
+      liveLabel: 'Mở Tour thực hành (20 bước) trên /',
       steps: [
-        { poke: 25, h: '1. Tổ chức cây thư mục & đề thi', p: 'Thanh bên trái chứa cây Thư mục → Bài. Bấm + Thêm bài để tạo nhanh, kéo thả để sắp xếp thứ tự, và dùng ô tìm kiếm khi bộ đề có nhiều bài.', tip: 'Bấm nút ẩn bảng nhập ở góc phải header để căn giữa tờ A4 khi xem trước.' },
-        { poke: 149, h: '2. Meta, Logo & nén ảnh tự động', p: 'Điền tên kỳ thi, mã bài, tên file, giới hạn thời gian/bộ nhớ. Dán ảnh trực tiếp bằng Ctrl+V — hệ thống tự nén sang WebP (giảm 70–85% dung lượng).', tip: 'Ảnh nền trong suốt & GIF nhỏ vẫn được giữ nguyên.' },
-        { poke: 479, h: '3. Gõ nội dung & gợi ý LaTeX tức thì', p: 'Gõ dấu \\ trong ô Mô tả / Yêu cầu / Ràng buộc để mở bảng gợi ý nhanh (\\le, \\ge, \\sum, \\binom, ma trận...). Hoặc dùng thanh snippet nổi.', tip: 'Dùng phím ↑/↓ để chọn, Tab/Enter để chèn.' },
-        { poke: 151, h: '4. Nhập đề siêu tốc bằng Pokédex AI Studio', p: 'Chuyển sang tab Nhập AI (chọn 1 trong 3: AI Studio / Văn bản ### / File JSON). Dán ảnh chụp đề, PDF, DOCX hoặc đoạn chat thô để AI tự tách đủ trường, subtask, test mẫu và tag độ khó.', tip: 'Bấm Mở rộng để xem Chi tiết bài trượt sang phải — có tô màu JSON & KaTeX chuẩn.' },
-        { poke: 448, h: '5. Nhãn Độ khó, Thuật toán & Tag', p: 'Gắn mức độ (Dễ → Cực khó), tag thuật toán (DP, Graph, Greedy…) và bật/tắt hiển thị độc lập cho Bản màu, Thuần VB và Lời giải.', tip: 'Tag tự động đồng bộ sang sidebar, Canva Grid và link chia sẻ.' },
-        { poke: 94, h: '6. Trang bìa, Đầu đề & Tổng quan đề thi', p: 'Trong Cài đặt → Đầu đề thi & tổng quan, sắp xếp 4 ô trực quan (Trang bìa → Đầu đề → Tổng quan → Cốt truyện) hoặc chọn preset 1 chạm.', tip: 'Hỗ trợ chọn ngày tự động, số trang tự điền và chân đề -- HẾT --.' },
-        { poke: 384, h: '7. Hai chế độ in PDF chuẩn chỉnh', p: 'Bản màu rực rỡ cho CLB/giảng dạy; Bản thuần văn bản đen trắng chuẩn đề thi HSG với font Computer Modern, thụt đầu dòng 1.5em và dấu đầu dòng • ở Dữ liệu vào.', tip: 'Có thể trộn nhiều mã đề (101, 102, 103…) kèm mã QR nộp bài!' },
-        { poke: 133, h: '8. Chia sẻ an toàn (cô lập dữ liệu)', p: 'Link chia sẻ ?share=<id> nạp sẵn bài cần share trên phiên lưu trữ riêng biệt — người nhận thoải mái chỉnh sửa/xoá mà không ảnh hưởng bài gốc của bạn!', tip: 'Nhấn Ctrl+K bất cứ lúc nào để mở Bảng lệnh nhanh.' },
+        { poke: 25, h: '1. Tổ chức cây thư mục & mẫu PokéLab', p: 'Thanh bên trái chứa cây Thư mục → Bài (mẫu mới: Pikachu Sạc Năng Lượng Phòng Lab · PKL01). Bấm + Thêm bài, kéo thả sắp xếp, hoặc dùng bộ lọc Tag/Độ khó.', tip: 'Giao diện mở mặc định ở Dark Mode kèm nền Galaxy Neon 5 hệ Pokémon trong suốt vừa mắt.' },
+        { poke: 149, h: '2. Meta, Logo & nén ảnh tự động', p: 'Điền tiêu đề, mã bài (dùng đặt tên file & thư mục khi xuất .ZIP), tên file, giới hạn thời gian/bộ nhớ. Dán ảnh bằng Ctrl+V — tự nén sang WebP giảm 70–85% dung lượng.', tip: 'Đầu đề & cốt truyện trang bìa xuất chuẩn cả PDF lẫn Word (.docx).' },
+        { poke: 479, h: '3. Gõ nội dung & gợi ý LaTeX tức thì', p: 'Gõ dấu \\ trong ô Mô tả / Yêu cầu / Ràng buộc để mở bảng gợi ý nhanh (\\le, \\ge, \\sum, \\binom, ma trận...). Hỗ trợ dấu đầu dòng • ở Dữ liệu vào.', tip: 'Dùng phím ↑/↓ để chọn, Tab/Enter để chèn.' },
+        { poke: 151, h: '4. Nhập đề siêu tốc bằng Pokédex AI Studio', p: 'Tab Nhập AI hỗ trợ AI Studio / Văn bản ### / File JSON. Dán ảnh chụp đề, PDF, DOCX hoặc đoạn chat để AI tự tách đủ trường, subtask, test mẫu và tag độ khó.', tip: 'Cả 3 tab Xem trước bài · JSON · So sánh đều đồng bộ Dark Mode sắc nét.' },
+        { poke: 448, h: '5. Nhãn Độ khó, Thuật toán & Tag', p: 'Gắn mức độ (Dễ → HSG QG), chọn 24 tag dạng bài (DP, Graph, Greedy…) và bật/tắt hiển thị độc lập cho Bản màu, Thuần VB và Lời giải.', tip: 'Tag tự động đồng bộ sang sidebar, Canva Grid và link chia sẻ.' },
+        { poke: 94, h: '6. Trang bìa, Đầu đề & QR PokéLab Thanks', p: 'Sắp xếp trực quan Trang bìa → Đầu đề → Tổng quan → Cốt truyện. Đuôi đề ◆ HẾT ◆ điền sẵn link QR mặc định tới /pokelabstudiothanks.', tip: 'Có thể đổi sang link VNOJ / nộp bài riêng bất cứ lúc nào.' },
+        { poke: 384, h: '7. Preview Bản màu 80% khớp hệt khi in', p: 'Bản màu rực rỡ tự thu nhỏ tỷ lệ 80% ngay trên màn hình xem trước giống hệt file PDF xuất ra; Bản thuần đen trắng dùng font Computer Modern chuẩn HSG.', tip: 'Trộn nhiều mã đề (101, 102, 103…) kèm QR riêng từng đề!' },
+        { poke: 6, h: '8. Xuất Gói bài thi .ZIP 3 thư mục (1-click)', p: 'Bấm tải gói để gom tự động: 01_De_Thi/ (PDF màu 80% + PDF thuần + Word .docx căn giữa tiêu đề bảng), 02_Test_Va_Cham/ (test + cấu hình chấm) và 03_Code/ (C++ / Python / JS).', tip: 'PDF được xuất bằng Chrome Headless vector thật — giữ đủ KaTeX, QR và font tuỳ chỉnh!' },
+        { poke: 133, h: '9. Thanh Render toàn trang & Chia sẻ an toàn', p: 'Theo dõi trạng thái máy chủ Render ngay trên mọi trang (tự đánh thức khi bấm). Link chia sẻ ?share=<id> cô lập dữ liệu khỏi bài gốc của bạn.', tip: 'Nhấn Ctrl+K bất cứ lúc nào để mở Bảng lệnh nhanh.' },
+        { poke: 700, h: '10. Trang Cảm ơn & Ủng hộ', p: 'Bấm nút Ủng hộ ở góc màn hình để xem mã QR cố định (assets/img/qr.png). Chỉ riêng trang /pokelabstudiothanks mới bật lời nhắc nhẹ mỗi 60 giây.', tip: 'Đổi màu chủ đề Neon mượt theo 5 Pokémon: Dragonite, Pikachu, Lucario, Mew, Charizard.' },
       ],
     },
     testgen: {
-      title: 'Tour Sinh Bộ Test (PokéLab Studio)',
+      title: 'Tour Sinh Bộ Test (PokéLab Studio v2)',
       liveUrl: '/sinhtest-studio?tour=1',
-      liveLabel: 'Mở Tour thực hành trên /sinhtest-studio',
+      liveLabel: 'Mở Tour thực hành (12 bước) trên /sinhtest-studio',
       steps: [
-        { poke: 376, h: '1. Thanh cấu hình & cấu trúc .zip', p: 'Nhập Mã bài, Số test (1–200), Seed, Giới hạn (s) và chọn mẫu .zip (Chuẩn OI MABAI/TEST001, Themis Test01, Subtask, OJ phẳng) hoặc bấm nút tuỳ chỉnh riêng.', tip: 'Mọi thay đổi tự động lưu nháp vào trình duyệt.' },
-        { poke: 25, h: '2. Kho 12 khối input góc cạnh', p: 'Kéo thả hoặc bấm để thêm: Số nguyên, Số thực, Mảng, Hoán vị, Chuỗi (đối xứng / ngoặc đúng), Ma trận, Cặp (l, r), Truy vấn q, Điểm 2D, Cây, Đồ thị (DAG/liên thông), Lặp T lần.', tip: 'Kéo thẳng các khối vào trong khung Lặp T lần để tạo multi-test.' },
-        { poke: 448, h: '3. Kích thước ngẫu nhiên với nút Xúc xắc', p: 'Trên mọi ô độ dài (Mảng, Chuỗi, Ma trận, Cây, Đồ thị…), bấm nút xúc xắc để bật ngẫu nhiên [từ .. đến], hoặc gõ 3..10 / auto. Nếu chưa khai báo biến n phía trên, hệ thống tự hiện hộp fallback màu vàng!', tip: 'Chạy đúng cả ở Preview JS lẫn code gen.py (không lỗi NameError).' },
-        { poke: 150, h: '4. AI Test Architect & Tự chia Subtask', p: 'Bấm nút AI ráp khối (tự điền sẵn test mẫu từ trang chính!). Gemini hoặc bộ Phân tích nhanh (Offline) sẽ tự đọc .INP/.OUT, ráp đủ khối, tự chia % Subtask (tổng 100%) và gán riêng điều kiện (vd: n ≤ 1000, k = n).', tip: 'Hoàn tác mọi thay đổi bằng Ctrl+Z bất cứ lúc nào.' },
-        { poke: 94, h: '5. Chế độ Code Gen chỉnh trực tiếp', p: 'Chuyển sang Code Gen để xem & sửa trực tiếp cả 3 tab: JS, gen.py, gen.cpp (có tô màu cú pháp + đánh số dòng + phím Tab + Wrap). Bấm Từ khối để sinh lại từ các khối kéo thả.', tip: 'Kéo 2 thanh dọc giữa các cột để chỉnh bề ngang theo tỉ lệ (tự co giãn vừa khít màn hình).' },
-        { poke: 149, h: '6. Preview full test & cảnh báo trùng', p: 'Duyệt từng test #01..#N (dùng phím ↑/↓), lọc theo subtask S1/S2/S3, bấm Sinh xem hết để phát hiện test trùng. Dữ liệu lớn tự rút gọn như máy chủ (… byte).', tip: 'Bật Wrap để không phải cuộn ngang khi đọc mảng/chuỗi dài.' },
-        { poke: 54, h: '7. Chạy bài giải & Popup Psyduck', p: 'Nạp code C++ (g++), Python 3 hoặc JS Offline (chạy trong Web Worker có chống TLE). Nếu code bị lỗi biên dịch, popup Psyduck sẽ hiển thị log tô màu gọn gàng kèm nút Copy log 1 chạm!', tip: 'Xong xuôi bấm Tạo bộ test & tải .zip (Ctrl+Enter để sinh xem hết).' },
+        { poke: 376, h: '1. Thanh cấu hình & cấu trúc .zip', p: 'Nhập Mã bài, Số test (1–200), Seed, Giới hạn (s) và chọn mẫu .zip (Chuẩn OI, Themis, Subtask, OJ phẳng) hoặc tuỳ chỉnh riêng.', tip: 'Mọi thay đổi tự động lưu nháp vào trình duyệt.' },
+        { poke: 25, h: '2. Kho 12 khối input góc cạnh', p: 'Kéo thả hoặc bấm để thêm: Số nguyên, Số thực, Mảng, Hoán vị, Chuỗi, Ma trận, Cặp (l, r), Truy vấn q, Điểm 2D, Cây, Đồ thị, Lặp T lần.', tip: 'Kéo thẳng khối vào trong khung Lặp T lần để tạo multi-test.' },
+        { poke: 448, h: '3. Kích thước ngẫu nhiên với nút Xúc xắc', p: 'Trên mọi ô độ dài, bấm nút xúc xắc để bật ngẫu nhiên [từ .. đến], hoặc gõ 3..10 / auto. Thiếu biến phía trên sẽ hiện fallback màu vàng an toàn.', tip: 'Chạy đồng nhất ở cả Preview JS lẫn gen.py / gen.cpp.' },
+        { poke: 150, h: '4. AI Test Architect & Tự chia Subtask', p: 'AI đọc test mẫu từ trang chính, tự ráp đủ khối, tự chia % Subtask (tổng 100%) và gán điều kiện từng sub (n ≤ 1000, k = n…).', tip: 'Hoàn tác nhanh bằng Ctrl+Z bất cứ lúc nào.' },
+        { poke: 94, h: '5. Code Gen đủ 3 ngôn ngữ & AI chuyển đổi', p: 'Chỉnh trực tiếp JS, gen.py và gen.cpp (tô màu cú pháp, đánh số dòng, Wrap). Khi xuất gói .zip, hệ thống tự gom đủ 3 ngôn ngữ cho gen và solve!', tip: 'Kéo 2 thanh dọc giữa các cột để chỉnh tỉ lệ tuỳ ý.' },
+        { poke: 149, h: '6. Preview full test / Preview Stress', p: 'Bấm Sinh xem hết (Ctrl+Enter), duyệt bằng ↑/↓, lọc theo S1/S2/S3 và cảnh báo test trùng. Bật Stress thì cột preview tự đổi sang danh sách test Stress!', tip: 'Khung có độ đậm .66 rõ nét mà vẫn thoáng nhẹ nền neon.' },
+        { poke: 54, h: '7. Bài giải, Stress tích hợp & Popup Psyduck', p: 'Nạp C++ (g++), Python 3 hoặc JS Offline. Ô thứ 2 ngay dưới cột bài giải cho phép chạy Stress Test trực tiếp khi đang sinh test. Lỗi biên dịch hiện popup Psyduck rõ ràng.', tip: 'Bấm nút Copy log 1 chạm trong popup Psyduck để dán thẳng cho AI sửa.' },
+        { poke: 175, h: '8. Verify Samples & Custom Checker', p: 'Bấm nút Mẫu để tự kiểm tra #test1, #test2… trong đề bài. Bấm Checker để chọn 6 chế độ so sánh hoặc dùng AI tự sinh file Checker C++/Python/JS theo đề!', tip: 'Hoạt động đồng bộ ở cả Sinh test lẫn trang Stress Test.' },
+        { poke: 384, h: '9. Đóng gói 1-click Gói .ZIP 3 thư mục', p: 'Tự động gom: 01_De_Thi/ (PDF màu 80% + PDF thuần + Word .docx), 02_Test_Va_Cham/ (samples, tests, cấu hình chấm) và 03_Code/ (gen, solve, checker đủ C++/Py/JS).', tip: 'Không cần qua bảng tích chọn — bấm là tải ngay kèm thông báo tiến độ.' },
+      ],
+    },
+    stress: {
+      title: 'Tour Stress Arena & Checker',
+      liveUrl: '/stress-test',
+      liveLabel: 'Mở Stress Arena trên /stress-test',
+      steps: [
+        { poke: 448, h: '1. Bố cục IDE 4 cột kéo giãn tự do', p: 'Gồm: (1) Code sinh .INP (C++/Python/JS) · (2) Code chuẩn · (3) Code trâu · (4) Kết quả & Diff từng dòng. Mọi vạch chia dọc/ngang đều kéo giãn mượt mà.', tip: 'Cố định 100vh trên màn hình, không xuất hiện thanh cuộn tổng.' },
+        { poke: 25, h: '2. Sinh tới đâu — Chấm tới đó', p: 'Không cần sinh hết rồi mới kiểm tra! Từng test được sinh và so sánh nối tiếp để ngắt ngay khi gặp WA, tiết kiệm RAM và thời gian tối đa.', tip: 'Bật "Dừng ngay khi WA" để bắt bug test nhỏ nhất nhanh chóng.' },
+        { poke: 149, h: '3. Màu verdict chuẩn thi lập trình', p: 'Tự nhận diện và dừng khi quá thời gian nhập: AC (xanh lá) · WA (đỏ) · TLE (xám) · RTE (vàng) · MLE (cam) · CE (tím) kèm thanh tiến độ realtime.', tip: 'Bấm vào bất kỳ ô #test nào để xem lại Input & Diff đối chiếu chi tiết.' },
+        { poke: 282, h: '4. 6 chế độ so sánh & AI Custom Checker', p: 'Chọn nhanh bỏ khoảng trắng thừa, chính xác tuyệt đối, float 1e-6 / 1e-9, không phân biệt hoa/thường, không xét thứ tự — hoặc bấm nút Cân để AI tự sinh Custom Checker theo đề!', tip: 'Checker chạy được cả JS Offline lẫn C++/Python trên máy chủ Render.' },
+        { poke: 94, h: '5. Nạp nhanh từ Sinh test & Popup báo lỗi', p: 'Bấm nút đám mây để kéo code & bài giải trực tiếp từ bản nháp Sinh test. Mọi lỗi biên dịch / mạng đều hiện popup thông báo dễ đọc kèm Copy log.', tip: 'Tô màu code tự động đồng bộ theo Dark Mode & Light Mode.' },
       ],
     },
   };

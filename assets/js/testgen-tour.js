@@ -30,7 +30,7 @@
       sel: '#tgAiOpenBtn',
       poke: 150,
       title: '4. AI Test Architect & Tự chia Subtask',
-      body: 'Bấm nút này để mở AI đọc test mẫu (.INP/.OUT). Dữ liệu đề bài từ trang chính tự động điền sẵn — chọn Gemini hoặc Phân tích nhanh (Offline) để tự ráp khối và tự chia điểm Subtask!',
+      body: 'Mở AI đọc test mẫu (.INP/.OUT). Dữ liệu đề bài từ trang chính tự động điền sẵn — chọn Gemini hoặc Phân tích nhanh (Offline) để tự ráp khối và tự chia điểm Subtask!',
     },
     {
       sel: '#tgCanvas',
@@ -41,26 +41,44 @@
     {
       sel: '#tgModeSwitch',
       poke: 94,
-      title: '6. Chế độ Code Gen (3 ngôn ngữ)',
-      body: 'Chuyển sang Code Gen để xem & chỉnh sửa trực tiếp cả JS, gen.py và gen.cpp (có tô màu cú pháp, Wrap, phím Tab). Bấm Từ khối bất cứ lúc nào để sinh lại từ các khối kéo thả.',
+      title: '6. Chế độ Code Gen (đủ 3 ngôn ngữ)',
+      body: 'Chuyển sang Code Gen để xem & sửa trực tiếp JS, gen.py và gen.cpp (có tô màu cú pháp, Wrap, phím Tab). Khi xuất gói .zip, AI/bộ chuyển đổi sẽ tự gom đủ cả 3 ngôn ngữ cho gen/solve!',
     },
     {
       sel: '.tg-col-full',
       poke: 149,
-      title: '7. Preview full test & lọc Subtask',
-      body: 'Bấm Sinh xem hết (Ctrl+Enter) để duyệt từng test #01..#N (dùng phím ↑/↓), lọc theo S1/S2/S3, bật Wrap chống cuộn ngang và kiểm tra cảnh báo test trùng.',
+      title: '7. Preview full test (tự chuyển sang Stress)',
+      body: 'Bấm Sinh xem hết (Ctrl+Enter) để duyệt từng test #01..#N (dùng phím ↑/↓), lọc theo S1/S2/S3, bật Wrap và cảnh báo trùng. Khi chuyển sang chế độ Stress, cột này tự đổi sang Preview test Stress!',
     },
     {
       sel: '.tg-col-right',
       poke: 479,
-      title: '8. Bài giải tạo .OUT & Popup Psyduck',
-      body: 'Nạp code C++ (g++), Python 3 hoặc JS Offline (Web Worker chống TLE). Nếu code biên dịch lỗi, popup Psyduck sẽ hiển thị output.log rõ ràng kèm nút Copy log 1 chạm!',
+      title: '8. Bài giải tạo .OUT & Ô Stress tích hợp',
+      body: 'Nạp code C++ (g++), Python 3 hoặc JS Offline (Web Worker chống TLE). Ô thứ 2 của cột này là Stress Test trực tiếp để vừa sinh test vừa đối chiếu! Lỗi biên dịch sẽ hiện popup Psyduck kèm nút Copy log.',
     },
     {
-      sel: '#tgBuildBtn',
+      sel: '#tgStressBtn',
+      poke: 6,
+      title: '9. Stress Test (sinh tới đâu chấm tới đó)',
+      body: 'Chấm song song Code chuẩn ↔ Code trâu, sinh từng test một để dễ ngắt sớm khi gặp WA (tiết kiệm RAM). Đủ màu verdict chuẩn: AC xanh lá · WA đỏ · TLE xám · RTE vàng · MLE cam · CE tím!',
+    },
+    {
+      sel: '#tgVerifyBtn',
+      poke: 175,
+      title: '10. Tự kiểm tra test mẫu (Verify Samples)',
+      body: 'Bấm 1 nút để chạy code giải qua đúng #test1, #test2… đang viết trong đề bài — phát hiện ngay lỗi in nhầm output ví dụ trước khi phát đề thi!',
+    },
+    {
+      sel: '#tgCheckerBtn',
+      poke: 282,
+      title: '11. Custom Checker & AI sinh Checker',
+      body: 'Hỗ trợ 6 chế độ so sánh có sẵn (bỏ khoảng trắng, chính xác tuyệt đối, float 1e-6/1e-9, không hoa/thường, không xét thứ tự) + Custom Checker C++/Python/JS. Chưa có file? Bấm để AI tự sinh theo đề!',
+    },
+    {
+      sel: '#tgPkgBtn',
       poke: 384,
-      title: '9. Đóng gói & tải bộ test .zip',
-      body: 'Khi đã kiểm tra ổn định trên Preview, bấm nút cam này để sinh toàn bộ test #1..#N, chạy solution tạo .OUT và tải ngay tệp .zip chuẩn chấm thi!',
+      title: '12. Đóng gói 1-click Gói bài thi .ZIP',
+      body: 'Tải ngay file .zip đủ 3 thư mục theo mã bài: 01_De_Thi/ (PDF màu 80% + PDF thuần + Word .docx), 02_Test_Va_Cham/ (test mẫu, test sinh, cấu hình chấm) và 03_Code/ (gen/solve/checker đủ 3 ngôn ngữ).',
     },
   ];
 

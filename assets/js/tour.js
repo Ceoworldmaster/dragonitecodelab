@@ -1,26 +1,28 @@
 /* =====================================================================
- * Interactive Sci-Fi × Pokédex Spotlight Tour (v3)
- * - Auto-loads a complete sample Pokémon problem (WITH Tags, Difficulty
- *   & Algorithm!) into its own dedicated folder — never touches user data.
- * - 4 logical chapters · 18 accurate steps covering EVERY feature:
- *   Tags/Algo, AI Studio, Settings Hub, Live Render RAM, Sinh test,
- *   Canva Grid, Trộn mã đề, Share Link, Quick Hub, Preview & Print.
- * - 100% Font Awesome 6.5.2 icons, smart fallback targets, live demos.
- * - Exposes window.__pokeTour = { start, stop, goTo }.
+ * Interactive Sci-Fi × Pokédex Spotlight Tour (v4 — Full Suite)
+ * - Auto-loads a complete sample PokéLab Studio problem (WITH Tags,
+ *   Difficulty & Algorithm!) into its own dedicated folder — never
+ *   touches user data.
+ * - 4 logical chapters · 20 accurate steps covering EVERY feature:
+ *   Tags/Algo, AI Studio (Dark Mode synced), Settings Hub, Render Status,
+ *   Sinh test, Stress Test Arena, Custom Checker, Verify Samples,
+ *   1-Click 3-Folder ZIP (PDF 80% + Plain PDF + DOCX + 3-Lang Code),
+ *   QR Pokelabstudiothanks, Donate, Galaxy Neon FX, Preview & Print.
+ * - Exposes window.__pokeTour = { start, stop, goTo, version, stepCount }.
  * ===================================================================== */
 (function () {
   'use strict';
 
   const sprite = (id) => `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${id}.png`;
   const DEMO_FOLDER_NAME = 'Đề Mẫu Hướng Dẫn';
-  const TOUR_STATE_KEY = 'printpdf_tour_progress_v3';
+  const TOUR_STATE_KEY = 'printpdf_tour_progress_v4';
   let demoCreated = false;
 
   const CHAPTERS = [
     { id: 0, label: '1. Soạn & Tag', startIdx: 0 },
     { id: 1, label: '2. Test & Giải', startIdx: 6 },
     { id: 2, label: '3. Cài đặt', startIdx: 11 },
-    { id: 3, label: '4. Siêu ích', startIdx: 14 },
+    { id: 3, label: '4. Xuất & Ích', startIdx: 14 },
   ];
 
   function openFormPanel() {
@@ -61,11 +63,11 @@
   function buildSampleProblemState() {
     return {
       meta: {
-        'f-org': 'CLB TechAIFriends — Vòng loại Pokédex',
+        'f-org': 'PokéLab Studio — Vòng tuyển chọn Huấn luyện viên',
         'f-org-sub': 'Đề thi thử hướng dẫn (thư mục mẫu an toàn)',
-        'f-title': 'Dragonite Thu Hoạch Táo',
-        'f-file': 'APPLE.*',
-        'f-code': 'DRG01',
+        'f-title': 'Pikachu Sạc Năng Lượng Phòng Lab',
+        'f-file': 'POKELAB.*',
+        'f-code': 'PKL01',
         'f-time': '1 giây / test',
         'f-mem': '256 MB',
       },
@@ -81,18 +83,18 @@
         'f-desc-img': '',
         'f-desc-img-size': '250',
         'f-desc':
-          'Trong khu vườn của Dragonite có $n$ cây táo xếp thành một hàng, cây thứ $i$ có $a_i$ quả táo.\n\nDragonite muốn chọn ra **một đoạn liên tiếp** tối đa $k$ cây để hái sao cho ==tổng số táo là lớn nhất==.',
-        'f-requirement': 'Tính tổng số táo lớn nhất mà Dragonite có thể thu hoạch được.',
+          'Trong phòng thí nghiệm của **PokéLab Studio** có $n$ trạm sạc xếp thành một hàng, trạm thứ $i$ tích sẵn $a_i$ đơn vị năng lượng.\n\nPikachu muốn chọn ra **một đoạn liên tiếp** tối đa $k$ trạm để nạp sao cho ==tổng năng lượng là lớn nhất==.',
+        'f-requirement': 'Tính tổng năng lượng lớn nhất mà Pikachu có thể thu hoạch được.',
         'f-input-req':
           'Dòng đầu chứa hai số nguyên $n, k$.\nDòng thứ hai chứa $n$ số nguyên $a_1, a_2, \\dots, a_n$.',
-        'f-output-req': 'In ra một số nguyên duy nhất là tổng số táo lớn nhất.',
+        'f-output-req': 'In ra một số nguyên duy nhất là tổng năng lượng lớn nhất.',
         'f-gcons': '$1 \\le k \\le n \\le 10^5$\n$0 \\le a_i \\le 10^4$',
       },
       note: {
-        'f-note': 'Đoạn được chọn phải gồm các cây **liên tiếp** nhau. Chú ý tràn số nếu dùng số lớn.',
+        'f-note': 'Đoạn được chọn phải gồm các trạm **liên tiếp** nhau. Chú ý tràn số nếu dùng số lớn.',
       },
       wm: {
-        'f-watermark-text': 'DEMO',
+        'f-watermark-text': 'POKELAB',
         'f-watermark-opacity': '14',
         'f-watermark-img': '',
         'f-watermark-img-size': '120',
@@ -136,7 +138,7 @@
         outro: 'Tổng điểm tối đa là $100$.',
       },
       sol: {
-        head: 'Bài 1: Dragonite Thu Hoạch Táo',
+        head: 'Bài 1: Pikachu Sạc Năng Lượng Phòng Lab',
         note: '',
         noteTitle: '',
         subs: [
@@ -182,7 +184,7 @@
     if (!bridge || !bridge.addProblemsToNewFolder) return;
     try {
       bridge.addProblemsToNewFolder(
-        [{ name: 'Dragonite Thu Hoạch Táo', state: buildSampleProblemState() }],
+        [{ name: 'Pikachu Sạc Năng Lượng Phòng Lab', state: buildSampleProblemState() }],
         DEMO_FOLDER_NAME,
       );
       demoCreated = true;
@@ -196,23 +198,23 @@
     {
       chapter: 0,
       selector: '#navSidebar',
-      title: 'Tự động nạp đề mẫu + Tag thuật toán!',
-      pokeId: 149,
-      pokeName: 'Dragonite',
+      title: 'Tự động nạp đề mẫu PokéLab Studio!',
+      pokeId: 25,
+      pokeName: 'Pikachu',
       color: '#EA580C',
-      desc: 'Tour đã tạo riêng thư mục <b>“Đề Mẫu Hướng Dẫn”</b> chứa bài <b>Dragonite Thu Hoạch Táo</b> kèm sẵn <b>Độ khó, Tag dạng bài, Thuật toán, Test mẫu & Lời giải C++</b> — <b>không đụng tới bài cũ của bạn</b>.',
-      tip: 'Thanh lọc nhanh phía trên danh sách bài giúp bạn lọc tức thì theo <b>Độ khó</b> hoặc <b>Tag</b>!',
+      desc: 'Tour đã tạo riêng thư mục <b>“Đề Mẫu Hướng Dẫn”</b> chứa bài <b>Pikachu Sạc Năng Lượng Phòng Lab</b> (mã <code>PKL01</code>) kèm sẵn <b>Độ khó, Tag dạng bài, Thuật toán, Test mẫu & Lời giải C++</b> — <b>không đụng tới bài cũ của bạn</b>.',
+      tip: 'Thanh lọc nhanh phía trên danh sách bài giúp lọc tức thì theo <b>Độ khó</b> hoặc <b>Tag</b>!',
       beforeEnter: ensureSampleProblemLoaded,
     },
     {
       chapter: 0,
       selector: 'header.poke-topbar',
-      title: 'Thanh Topbar & Trạng thái Render RAM',
-      pokeId: 25,
-      pokeName: 'Pikachu',
+      title: 'Topbar · Render RAM · Dark Mode mặc định',
+      pokeId: 149,
+      pokeName: 'Dragonite',
       color: '#D97706',
-      desc: 'Theo dõi trực tiếp máy chủ <b>Online / Offline</b> cùng thanh màu <b>% RAM trống</b>, mở nhanh <b>Tìm lệnh (Ctrl+K)</b>, menu <b>Tiện ích</b>, <b>Sinh test</b> và đổi giao diện <b>Sáng / Tối</b>.',
-      tip: 'Bấm vào pill <b>Render / Local</b> bất cứ lúc nào để ping lại hoặc đánh thức máy chủ Render.',
+      desc: 'Theo dõi máy chủ <b>Render Online / Offline</b> (tự đánh thức khi bấm), mở nhanh <b>Tìm lệnh (Ctrl+K)</b>, <b>Sinh test</b>, <b>Stress Test</b>, menu <b>Tiện ích</b> và nút đổi <b>Dark / Light Mode</b>.',
+      tip: 'Web giờ mở sẵn <b>Dark Mode</b> làm giao diện chính kèm nền <b>Galaxy Neon 5 hệ Pokémon</b> tự chuyển màu mượt mà!',
     },
     {
       chapter: 0,
@@ -223,7 +225,7 @@
       pokeId: 479,
       pokeName: 'Rotom',
       color: '#EF4444',
-      desc: 'Gửi cùng lúc <b>chat, ảnh chụp (Ctrl+V), PDF hoặc DOCX</b>. AI tự chuẩn hóa thành JSON bài thi chuẩn, công thức KaTeX và test mẫu. Cửa sổ AI phóng to nằm giữa, trượt trái khi xem chi tiết bài.',
+      desc: 'Gửi cùng lúc <b>chat, ảnh chụp (Ctrl+V), PDF hoặc DOCX</b>. AI tự chuẩn hóa thành JSON bài thi, công thức KaTeX và test mẫu. Cả 3 tab <b>Xem trước bài · JSON · So sánh</b> đều đồng bộ chuẩn <b>Dark Mode</b>.',
       tip: 'Có đủ 3 chế độ nơi đặt bài: <b>Tự động thay thế</b>, <b>Thêm bài mới</b> và <b>Tạo thư mục mới</b>.',
       beforeEnter: () => {
         clickTab('import');
@@ -236,11 +238,11 @@
       chapter: 0,
       navTab: 'meta',
       selector: '#f-title',
-      title: 'Meta — Tiêu đề, Mã bài & Giới hạn',
+      title: 'Meta — Tiêu đề, Mã bài PKL01 & Giới hạn',
       pokeId: 133,
       pokeName: 'Eevee',
       color: '#B45309',
-      desc: 'Ô <b>Tiêu đề bài tập</b> đồng bộ ngay sang tab ở sidebar và tiêu đề lớn trên tờ A4. Bên dưới còn có <b>Tên file</b> (<code>APPLE.*</code>), <b>Ký hiệu bài</b>, <b>Thời gian</b>, <b>Bộ nhớ</b> và <b>Logo đầu đề</b>.',
+      desc: 'Ô <b>Tiêu đề bài tập</b> đồng bộ ngay sang sidebar và tờ A4. Bên dưới còn có <b>Tên file</b> (<code>POKELAB.*</code>), <b>Ký hiệu bài</b> (đặt tên cho cả thư mục khi xuất gói <code>.zip</code>), <b>Thời gian</b> và <b>Bộ nhớ</b>.',
       tip: 'Nhấn nút bên dưới để xem tiêu đề trên tờ đề A4 thay đổi theo thời gian thực!',
       demo: {
         icon: 'fa-solid fa-bolt',
@@ -248,7 +250,7 @@
         onClick: () => {
           const el = document.getElementById('f-title');
           if (!el) return;
-          fireInput('f-title', el.value.includes('Dragonite') ? 'Pikachu Săn Táo Vàng' : 'Dragonite Thu Hoạch Táo');
+          fireInput('f-title', el.value.includes('Pikachu') ? 'Dragonite Giao Hàng Siêu Tốc' : 'Pikachu Sạc Năng Lượng Phòng Lab');
         },
       },
       beforeEnter: () => clickTab('meta'),
@@ -394,12 +396,12 @@
       navTab: 'watermark',
       selector: '#efSettingsCard',
       fallbackSelector: '#formPanel [data-panel="watermark"]',
-      title: 'Đuôi đề — HẾT — & Mã QR nộp bài',
+      title: 'Đuôi đề ◆ HẾT ◆ & QR PokéLab Thanks',
       pokeId: 282,
       pokeName: 'Gardevoir',
       color: '#0D9488',
-      desc: 'Tự động điền <b>ngày thi</b>, <b>số trang</b>, kẻ đường <b>— HẾT —</b> thanh lịch, bật/tắt câu nhắc thí sinh và gắn <b>Mã QR</b> dẫn thẳng tới trang nộp bài (VNOJ / Dragonite Library).',
-      tip: 'Tự đồng bộ phông chữ <b>Computer Modern</b> và chống trùng lặp khi in gộp nhiều đề hoặc trộn mã đề.',
+      desc: 'Tự động điền <b>ngày thi</b>, <b>số trang</b>, đường kẻ <b>◆ HẾT ◆</b>, và gắn <b>Mã QR mặc định</b> trỏ về trang cảm ơn <code>pokelabstudio.vercel.app/pokelabstudiothanks</code> (có thể đổi sang link nộp bài riêng).',
+      tip: 'Khi xuất PDF trong gói <code>.zip</code>, web tự nhúng ảnh QR, toàn bộ font chữ và công thức KaTeX sắc nét!',
       beforeEnter: () => {
         clickTab('watermark');
         const el = document.getElementById('efSettingsCard');
@@ -407,16 +409,16 @@
       },
     },
 
-    // ---------- CHẶNG 4: SIÊU TIỆN ÍCH ----------
+    // ---------- CHẶNG 4: XUẤT GÓI & SIÊU TIỆN ÍCH ----------
     {
       chapter: 3,
       selector: '.v2-prevbar',
-      title: 'Thanh xem trước & In / Xuất 1 hàng',
+      title: 'Xem trước Bản màu 80% & Xuất Gói .ZIP',
       pokeId: 151,
       pokeName: 'Mew',
       color: '#EC4899',
-      desc: 'Chuyển nhanh <b>Bản màu</b> / <b>Thuần văn bản</b>, xem riêng <b>Đề / Lời giải / Đề + LG</b>, theo dõi số trang A4 và mở <b>In / Xuất ▾</b> để in 1 bài, xem nhiều bài cùng lúc hoặc in gộp cả thư mục.',
-      tip: 'Dùng phím tắt <b>Ctrl+Shift+P</b> để mở nhanh hộp thoại in thuần nhiều đề.',
+      desc: 'Bản màu preview giờ hiển thị <b>tỷ lệ 80% khớp hệt khi in</b>! Bấm <b>In / Xuất ▾</b> để tải ngay <b>Gói bài thi (.zip)</b> gồm đúng 3 thư mục: <code>01_De_Thi/</code> (PDF màu + PDF thuần + Word <code>.docx</code>), <code>02_Test_Va_Cham/</code> và <code>03_Code/</code> (đủ C++ / Python / JS).',
+      tip: 'Không còn modal tích chọn rườm rà — 1 bấm là tự đóng gói đầy đủ kèm thông báo tiến độ nổi!',
       demo: {
         icon: 'fa-solid fa-repeat',
         label: 'Thử đổi Bản màu / Thuần văn bản',
@@ -426,6 +428,17 @@
           if (btn) btn.click();
         },
       },
+    },
+    {
+      chapter: 3,
+      selector: '#btnOpenStress',
+      fallbackSelector: '#btnOpenSinhtest',
+      title: 'MỚI! Stress Arena & Custom Checker',
+      pokeId: 448,
+      pokeName: 'Lucario',
+      color: '#E11D48',
+      desc: 'Mở thẳng phòng <b>Stress Test</b> ngay cạnh nút Sinh test: chấm đối chiếu <b>Code chuẩn ↔ Code trâu</b> 4 cột có tô màu code, sinh tới đâu check tới đó, tự dừng khi gặp WA, đủ màu verdict (<b>AC / WA / TLE / RTE / MLE / CE</b>).',
+      tip: 'Tích hợp <b>Custom Checker</b> (6 chế độ so sánh + <b>AI sinh Checker theo đề</b>) cho cả Stress Test lẫn Sinh Test!',
     },
     {
       chapter: 3,
@@ -461,14 +474,25 @@
     },
     {
       chapter: 3,
+      selector: '#pokeDonateFab',
+      fallbackSelector: 'header.poke-topbar',
+      title: 'Ủng hộ & Trang Cảm ơn PokéLab',
+      pokeId: 384,
+      pokeName: 'Rayquaza',
+      color: '#F59E0B',
+      desc: 'Nút <b>Ủng hộ</b> mở nhanh mã QR cố định (<code>assets/img/qr.png</code>) và không bao giờ tự bật nhắc ở các trang soạn đề / sinh test / stress.',
+      tip: 'Bạn có thể mở trang <b>/pokelabstudiothanks</b> để xem màn hình cảm ơn Cyber-HUD neon đổi màu theo 5 Pokémon!',
+    },
+    {
+      chapter: 3,
       selector: '#aisFab',
       fallbackSelector: '#btnOpenSinhtest',
-      title: 'Hoàn tất! Đa nhiệm & Pokéball AI',
+      title: 'Hoàn tất! Nền Galaxy Neon & AI Studio',
       pokeId: 6,
       pokeName: 'Charizard',
       color: '#EA580C',
-      desc: 'Góc dưới phải có <b>nút Kết nối đa nhiệm</b> (Yuantiji, Dragonite Library, Codeforces, CSES, VNOJ…) và <b>Pokéball AI Studio</b> mở nhanh từ mọi tab. Chúc bạn soạn đề thật nhanh và đẹp!',
-      tip: 'Thư mục <b>“Đề Mẫu Hướng Dẫn”</b> vẫn nằm ở sidebar trái — bạn có thể thử nghịch tiếp hoặc xoá bất cứ lúc nào.',
+      desc: 'Toàn bộ web giờ có <b>nền sao băng rơi, 8 khối hình học, 3 dải chữ chạy nghiêng lệch</b> xuyên qua các khối kính mờ (45% trên trang chính, 66% trên Sinh test) cùng <b>Pokéball AI Studio</b> mở nhanh từ mọi tab!',
+      tip: 'Muốn xem nền tĩnh gọn gàng hoặc khi in đề? Bật <b>Lite Mode</b> hoặc bấm In — hiệu ứng tự ẩn 100%!',
     },
   ];
 
@@ -602,7 +626,7 @@
     t.className = 'pt-done-toast no-print';
     t.innerHTML =
       '<i class="fa-solid fa-circle-check"></i>' +
-      '<span>Đã hoàn tất Tour v3! Bạn có thể mở lại bất cứ lúc nào từ menu <b>Tiện ích</b> hoặc trang <b>?</b>.</span>';
+      '<span>Đã hoàn tất Tour v4 (20 bước)! Bạn có thể mở lại bất cứ lúc nào từ nút <b>Tour</b> hoặc trang <b>Hướng dẫn</b>.</span>';
     document.body.appendChild(t);
     setTimeout(() => t.remove(), 4200);
   }
@@ -727,7 +751,7 @@
     root.classList.add('hidden');
   }
 
-  window.__pokeTour = { start, stop, goTo, version: 3, stepCount: STEPS.length };
+  window.__pokeTour = { start, stop, goTo, version: 4, stepCount: STEPS.length };
 
   function mountTopbarTourButton() {
     if (document.getElementById('btnStartTour')) return;
@@ -737,7 +761,7 @@
     btn.type = 'button';
     btn.id = 'btnStartTour';
     btn.className = 'chip-btn pt-top-btn';
-    btn.title = 'Mở hướng dẫn từng bước (Tour v3)';
+    btn.title = 'Mở hướng dẫn đầy đủ (Tour v4 · 20 bước)';
     btn.setAttribute('aria-label', 'Hướng dẫn Tour');
     btn.innerHTML = '<i class="fa-regular fa-compass"></i><span>Tour</span>';
     btn.addEventListener('click', () => start(0));
