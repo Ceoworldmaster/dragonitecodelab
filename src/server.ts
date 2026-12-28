@@ -11,7 +11,7 @@ import {
   getGeminiConfig,
   type UploadedInputFile,
 } from './compile-service.js';
-import { mountSinhtestRoutes, stopSinhtestWorker } from './sinhtest-service.js';
+import { getSinhtestRuntimeInfo, mountSinhtestRoutes, stopSinhtestWorker } from './sinhtest-service.js';
 import { mountShareRoutes } from './share-service.js';
 import { generateTestSpecWithGemini } from './ai-testgen-service.js';
 import type { CompileErrorResponse, HistoryTurn } from './types.js';
@@ -298,6 +298,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
     configured,
     model,
     memory: readServerMemory(),
+    sinhtest: getSinhtestRuntimeInfo(),
     limits: {
       maxFiles: MAX_FILES,
       maxFileSizeMB: MAX_FILE_SIZE_MB,

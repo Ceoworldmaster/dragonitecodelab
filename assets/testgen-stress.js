@@ -71,7 +71,15 @@
         body: JSON.stringify(body || {}),
         signal: abortCtrl ? abortCtrl.signal : undefined,
       });
-      if (!r.ok) throw new Error((await r.text().catch(() => '')) || `HTTP ${r.status}`);
+      if (!r.ok) {
+        const rawTxt = await r.text().catch(() => '');
+        const pe = window.parseApiError ? window.parseApiError(rawTxt, r.status) : { message: rawTxt || `HTTP ${r.status}`, code: '' };
+        const e = new Error(pe.message);
+        e.apiCode = pe.code;
+        e.status = r.status;
+        e.raw = rawTxt;
+        throw e;
+      }
       return r;
     };
     const arrLiteral = JSON.stringify(inputs);
@@ -84,12 +92,14 @@
     let polling = true;
     const pollLoop = (async () => {
       while (polling) {
-        await new Promise((res) => setTimeout(res, 420));
+        await new Promise((res) => setTimeout(res, 1200));
         if (!polling) break;
         try {
           const pr = await (await post('progress', { job })).json();
           if (polling && pr && pr.total && onProg) onProg(pr.done || 0, pr.total);
-        } catch {}
+        } catch (pe) {
+          if (pe && (pe.status === 429 || /RATE_LIMITED/i.test(pe.apiCode || ''))) break;
+        }
       }
     })();
     try {
@@ -957,13 +967,21 @@
             const r = await fetch(`${apiBase}/api/sinhtest/${action}`, {
               method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Session': sid }, body: JSON.stringify(body || {}),
             });
-            if (!r.ok) throw new Error((await r.text().catch(() => '')) || `HTTP ${r.status}`);
+            if (!r.ok) {
+              const rawTxt = await r.text().catch(() => '');
+              const pe = window.parseApiError ? window.parseApiError(rawTxt, r.status) : { message: rawTxt || `HTTP ${r.status}`, code: '' };
+              const e = new Error(pe.message);
+              e.apiCode = pe.code;
+              e.status = r.status;
+              e.raw = rawTxt;
+              throw e;
+            }
             return r;
           };
           let polling = true;
           const pollLoop = (async () => {
             while (polling) {
-              await new Promise((res) => setTimeout(res, 420));
+              await new Promise((res) => setTimeout(res, 1200));
               if (!polling) break;
               try {
                 const pr = await (await post('progress', { job })).json();
@@ -971,7 +989,9 @@
                   fill.style.width = `${Math.round((pr.done / pr.total) * 28)}%`;
                   statusEl.textContent = `Sinh Input ${pr.done}/${pr.total} (${st.genLang.toUpperCase()}) · ${embElapsed()}`;
                 }
-              } catch {}
+              } catch (pe) {
+                if (pe && (pe.status === 429 || /RATE_LIMITED/i.test(pe.apiCode || ''))) break;
+              }
             }
           })();
           try {
@@ -1112,7 +1132,9 @@
           statusEl.textContent = `Đã dừng · AC ${ac}, WA ${wa}`;
         }
       } catch (err) {
-        const msg = err.message || String(err);
+        const parsed = window.parseApiError ? window.parseApiError(err.message || String(err), err.status) : { message: err.message || String(err), code: err.apiCode || '' };
+        const msg = parsed.message;
+        const errCode = err.apiCode || parsed.code || '';
         const v = classifyVerdict(msg);
         const failIdx = Math.min(rounds, embResults.length + 1);
         embResults.push({ idx: failIdx, status: v, stdInput: '', input: '', solOut: '', bruOut: '', err: msg });
@@ -1122,6 +1144,9 @@
         badge.classList.remove('hidden'); badge.classList.add('wa'); badge.textContent = VERDICT_LABEL[v];
         statusEl.className = `tg-emb-status ${v}`;
         statusEl.textContent = `${VERDICT_LABEL[v]}: ${msg.slice(0, 90)}`;
+        if (window.showPokeAlert) {
+          window.showPokeAlert(msg, { code: errCode, raw: err.raw || msg });
+        }
       } finally {
         fill.classList.remove('running');
         runBtn.disabled = false;

@@ -193,6 +193,10 @@ print(sum(d[1:1 + d[0]]))`;
   }
 
   function showPokeAlert(rawMsg, opts) {
+    if (window.showPokeAlert && window.showPokeAlert !== showPokeAlert) {
+      window.showPokeAlert(rawMsg, opts);
+      return;
+    }
     const existing = document.getElementById('tgPokeAlert');
     if (existing) existing.remove();
     const msg = String(rawMsg || 'Đã xảy ra lỗi không xác định.');
@@ -1034,24 +1038,47 @@ int main(int argc, char** argv) {
       headers: { 'Content-Type': 'application/json', 'X-Session': SID },
       body: JSON.stringify(body || {}),
     });
-    if (!r.ok) throw new Error((await r.text().catch(() => '')) || `HTTP ${r.status}`);
+    if (!r.ok) {
+      const rawTxt = await r.text().catch(() => '');
+      const pe = window.parseApiError ? window.parseApiError(rawTxt, r.status) : { message: rawTxt || `HTTP ${r.status}`, code: '' };
+      const e = new Error(pe.message);
+      e.apiCode = pe.code;
+      e.status = r.status;
+      e.raw = rawTxt;
+      throw e;
+    }
     return r;
   }
 
-  async function checkServerStatus() {
+  function applyServerHealth(st) {
     const pill = $('tgSrvPill'), txt = $('tgSrvTxt');
-    try {
-      const d = await (await fetch(`${apiBase}/api/sinhtest/status`, { cache: 'no-store' })).json();
-      state.serverOnline = Boolean(d && d.ok && d.ready);
-      state.cppSupported = Boolean(d && d.cppSupported);
+    state.serverOnline = Boolean(st && st.ready);
+    state.cppSupported = Boolean(st && st.cppSupported);
+    if (pill && txt) {
       pill.className = state.serverOnline ? 'tg-srv-pill ok' : 'tg-srv-pill err';
-      txt.textContent = state.serverOnline ? (state.cppSupported ? 'g++ Sẵn sàng' : 'Python Sẵn sàng') : 'Offline';
-    } catch {
-      state.serverOnline = false;
-      pill.className = 'tg-srv-pill err';
-      txt.textContent = 'Offline · JS/INP';
+      txt.textContent = state.serverOnline ? (state.cppSupported ? 'g++ Sẵn sàng' : 'Python Sẵn sàng') : 'Offline · JS/INP';
     }
   }
+
+  async function checkServerStatus() {
+    try {
+      if (window.__renderStatus && typeof window.__renderStatus.getHealth === 'function') {
+        const h = await window.__renderStatus.getHealth(false);
+        if (h && h.sinhtest) { applyServerHealth(h.sinhtest); return; }
+        if (h === null) { applyServerHealth(null); return; }
+      }
+      const d = await (await fetch(`${apiBase}/api/sinhtest/status`, { cache: 'no-store' })).json();
+      applyServerHealth(d && d.ok ? d : null);
+    } catch {
+      applyServerHealth(null);
+    }
+  }
+
+  window.addEventListener('render-status-update', (e) => {
+    const st = e.detail && e.detail.data && e.detail.data.sinhtest;
+    if (st) applyServerHealth(st);
+    else if (e.detail && e.detail.ok === false) applyServerHealth(null);
+  });
 
   // ---------- JS Worker & Pure-JS ZIP ----------
   function runJsSolution(code, inputs, timeLimitSec, onProgress) {
@@ -1768,12 +1795,14 @@ int main(int argc, char** argv) {
         let polling = true;
         const poll = (async () => {
           while (polling) {
-            await new Promise((r) => setTimeout(r, 300));
+            await new Promise((r) => setTimeout(r, 1200));
             if (!polling) break;
             try {
               const pr = await (await stPost('progress', { job })).json();
               if (polling && pr && pr.total) setP(12 + (pr.done / pr.total) * 74, `Đang biên dịch & sinh test ${pr.done}/${pr.total}…`);
-            } catch {}
+            } catch (pe) {
+              if (pe && (pe.status === 429 || /RATE_LIMITED/i.test(pe.apiCode || ''))) break;
+            }
           }
         })();
         try {

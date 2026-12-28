@@ -1632,12 +1632,18 @@
       }
     }
 
-    // ---------- Health check ----------
+    // ---------- Health check (reuses shared Render Manager to avoid duplicate pings) ----------
     async function checkHealth() {
       try {
-        const res = await fetch(apiUrl('/api/health'), { cache: 'no-store' });
-        if (!res.ok) throw new Error('bad status');
-        const data = await res.json();
+        let data = null;
+        if (window.__renderStatus && typeof window.__renderStatus.getHealth === 'function') {
+          data = await window.__renderStatus.getHealth(false);
+        } else {
+          const res = await fetch(apiUrl('/api/health'), { cache: 'no-store' });
+          if (!res.ok) throw new Error('bad status');
+          data = await res.json();
+        }
+        if (!data) throw new Error('offline');
         state.health = {
           checked: true,
           reachable: true,

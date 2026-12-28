@@ -239,7 +239,15 @@
         body: JSON.stringify(body || {}),
         signal: abortCtrl ? abortCtrl.signal : undefined,
       });
-      if (!r.ok) throw new Error((await r.text().catch(() => '')) || `HTTP ${r.status}`);
+      if (!r.ok) {
+        const rawTxt = await r.text().catch(() => '');
+        const pe = window.parseApiError ? window.parseApiError(rawTxt, r.status) : { message: rawTxt || `HTTP ${r.status}`, code: '' };
+        const e = new Error(pe.message);
+        e.apiCode = pe.code;
+        e.status = r.status;
+        e.raw = rawTxt;
+        throw e;
+      }
       return r;
     };
     const pyGen = `import sys, json\n_X = json.loads(${JSON.stringify(JSON.stringify(inputs))})\n_i = max(0, min(len(_X) - 1, (int(sys.argv[1]) - 1) if len(sys.argv) > 1 else 0))\nsys.stdout.write(_X[_i])\n`;
@@ -250,12 +258,14 @@
     let polling = true;
     const pollLoop = (async () => {
       while (polling) {
-        await new Promise((res) => setTimeout(res, 420));
+        await new Promise((res) => setTimeout(res, 1200));
         if (!polling) break;
         try {
           const pr = await (await post('progress', { job })).json();
           if (polling && pr && pr.total && onProg) onProg(pr.done || 0, pr.total);
-        } catch {}
+        } catch (pe) {
+          if (pe && (pe.status === 429 || /RATE_LIMITED/i.test(pe.apiCode || ''))) break;
+        }
       }
     })();
     try {
@@ -296,19 +306,29 @@
         headers: { 'Content-Type': 'application/json', 'X-Session': sid },
         body: JSON.stringify(body || {}),
       });
-      if (!r.ok) throw new Error((await r.text().catch(() => '')) || `HTTP ${r.status}`);
+      if (!r.ok) {
+        const rawTxt = await r.text().catch(() => '');
+        const pe = window.parseApiError ? window.parseApiError(rawTxt, r.status) : { message: rawTxt || `HTTP ${r.status}`, code: '' };
+        const e = new Error(pe.message);
+        e.apiCode = pe.code;
+        e.status = r.status;
+        e.raw = rawTxt;
+        throw e;
+      }
       return r;
     };
     const noopSolve = 'import sys\nsys.stdin.read()\nprint("0")\n';
     let polling = true;
     const pollLoop = (async () => {
       while (polling) {
-        await new Promise((res) => setTimeout(res, 420));
+        await new Promise((res) => setTimeout(res, 1200));
         if (!polling) break;
         try {
           const pr = await (await post('progress', { job })).json();
           if (polling && pr && pr.total && onProg) onProg(pr.done || 0, pr.total);
-        } catch {}
+        } catch (pe) {
+          if (pe && (pe.status === 429 || /RATE_LIMITED/i.test(pe.apiCode || ''))) break;
+        }
       }
     })();
     try {
@@ -674,7 +694,9 @@
       }
     } catch (err) {
       er++;
-      const msg = err.message || String(err);
+      const parsed = window.parseApiError ? window.parseApiError(err.message || String(err), err.status) : { message: err.message || String(err), code: err.apiCode || '' };
+      const msg = parsed.message;
+      const errCode = err.apiCode || parsed.code || '';
       const v = classifyVerdict(msg);
       const vLbl = VERDICT_LABEL[v] || 'ERR';
       $('stResTitle').textContent = `${vLbl} — Dừng`;
@@ -684,6 +706,9 @@
       state.results.push({ idx: state.results.length + 1, status: v, input: '', solOut: '', bruOut: '', err: msg });
       renderPills();
       renderResultAt(state.results.length - 1);
+      if (window.showPokeAlert) {
+        window.showPokeAlert(msg, { code: errCode, raw: err.raw || msg });
+      }
     } finally {
       clearInterval(clock);
       $('stProgFill').classList.remove('running');
@@ -693,19 +718,34 @@
     }
   }
 
-  async function checkServer() {
+  function applyServerHealth(st) {
     const pill = $('stSrvPill'), txt = $('stSrvTxt');
-    try {
-      const d = await (await fetch(`${apiBase}/api/sinhtest/status`, { cache: 'no-store' })).json();
-      state.serverOnline = Boolean(d && d.ok && d.ready);
+    state.serverOnline = Boolean(st && st.ready);
+    if (pill && txt) {
       pill.className = state.serverOnline ? 'st-srv-pill ok' : 'st-srv-pill err';
-      txt.textContent = state.serverOnline ? (d.cppSupported ? 'g++ Sẵn sàng' : 'Python Sẵn sàng') : 'Offline · JS';
-    } catch {
-      state.serverOnline = false;
-      pill.className = 'st-srv-pill err';
-      txt.textContent = 'Offline · JS';
+      txt.textContent = state.serverOnline ? (st.cppSupported ? 'g++ Sẵn sàng' : 'Python Sẵn sàng') : 'Offline · JS';
     }
   }
+
+  async function checkServer() {
+    try {
+      if (window.__renderStatus && typeof window.__renderStatus.getHealth === 'function') {
+        const h = await window.__renderStatus.getHealth(false);
+        if (h && h.sinhtest) { applyServerHealth(h.sinhtest); return; }
+        if (h === null) { applyServerHealth(null); return; }
+      }
+      const d = await (await fetch(`${apiBase}/api/sinhtest/status`, { cache: 'no-store' })).json();
+      applyServerHealth(d && d.ok ? d : null);
+    } catch {
+      applyServerHealth(null);
+    }
+  }
+
+  window.addEventListener('render-status-update', (e) => {
+    const st = e.detail && e.detail.data && e.detail.data.sinhtest;
+    if (st) applyServerHealth(st);
+    else if (e.detail && e.detail.ok === false) applyServerHealth(null);
+  });
 
   function init() {
     loadDraft();

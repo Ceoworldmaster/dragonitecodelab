@@ -21,7 +21,11 @@ const INTERNAL_TOKEN = crypto.randomBytes(16).toString('hex');
 const INTERNAL_ORIGIN = `http://127.0.0.1:${INTERNAL_PORT}`;
 
 const MAX_CONCURRENT_ADDS = Math.max(1, Number(process.env.SINHTEST_MAX_CONCURRENT) || 2);
+const ENV_CACHE_TTL_MS = 10 * 60_000;
+const IDLE_STOP_MS = Math.max(60_000, Number(process.env.SINHTEST_IDLE_STOP_MS) || 10 * 60_000);
 let activeAddJobs = 0;
+let lastActivityAt = 0;
+let cachedEnv: { value: ReturnType<typeof probeSinhtestEnv>; at: number } | null = null;
 
 let pyProc: ChildProcess | null = null;
 let startPromise: Promise<void> | null = null;
@@ -38,7 +42,7 @@ function findCommand(candidates: string[]): string | null {
   return null;
 }
 
-export function checkSinhtestEnv() {
+function probeSinhtestEnv() {
   const python = findCommand(process.platform === 'win32' ? ['python', 'python3', 'py'] : ['python3', 'python']);
   const gxx = findCommand(['g++']);
   const scriptPath = path.resolve(process.cwd(), 'sinhtest.py');
@@ -48,6 +52,29 @@ export function checkSinhtestEnv() {
     scriptExists: fs.existsSync(scriptPath),
     scriptPath,
     ready: Boolean(python && fs.existsSync(scriptPath)),
+  };
+}
+
+export function checkSinhtestEnv(forceRefresh = false) {
+  if (!forceRefresh && cachedEnv && Date.now() - cachedEnv.at < ENV_CACHE_TTL_MS) {
+    return cachedEnv.value;
+  }
+  const value = probeSinhtestEnv();
+  cachedEnv = { value, at: Date.now() };
+  return value;
+}
+
+export function getSinhtestRuntimeInfo() {
+  const env = checkSinhtestEnv();
+  const running = Boolean(pyProc && pyProc.exitCode === null);
+  return {
+    ready: env.ready,
+    python: env.python || null,
+    gxx: env.gxx || null,
+    cppSupported: Boolean(env.gxx),
+    running,
+    activeJobs: activeAddJobs,
+    idleSec: running && lastActivityAt ? Math.max(0, Math.floor((Date.now() - lastActivityAt) / 1000)) : 0,
   };
 }
 
@@ -161,17 +188,34 @@ export function stopSinhtestWorker() {
 export function mountSinhtestRoutes(app: Express) {
   process.once('exit', stopSinhtestWorker);
 
-  // Trạng thái môi trường python / g++ trên máy chủ (Render Linux / local)
+  // Auto-stop idle sinhtest.py worker after 10 minutes with zero jobs -> reclaims RAM on Render Free Tier
+  const idleTimer = setInterval(() => {
+    if (!pyProc || pyProc.exitCode !== null || activeAddJobs > 0) return;
+    if (lastActivityAt && Date.now() - lastActivityAt >= IDLE_STOP_MS) {
+      console.log('[sinhtest] Worker idle too long — stopping to free RAM.');
+      stopSinhtestWorker();
+    }
+  }, 60_000);
+  if (typeof idleTimer.unref === 'function') idleTimer.unref();
+
+  // Trạng thái môi trường python / g++ (đã cache — 0 subprocess spawn mỗi lần gọi!)
   app.get('/api/sinhtest/status', (_req: Request, res: Response) => {
-    const env = checkSinhtestEnv();
-    res.json({
-      ok: true,
-      ready: env.ready,
-      python: env.python || null,
-      gxx: env.gxx || null,
-      cppSupported: Boolean(env.gxx),
-      running: Boolean(pyProc && pyProc.exitCode === null),
-    });
+    res.json({ ok: true, ...getSinhtestRuntimeInfo() });
+  });
+
+  // Giải phóng RAM: dừng worker sinhtest.py đang rảnh
+  app.post('/api/sinhtest/gc', (_req: Request, res: Response) => {
+    if (activeAddJobs > 0) {
+      res.status(409).json({
+        ok: false,
+        code: 'WORKER_BUSY',
+        error: `Đang có ${activeAddJobs} tiến trình sinh test chạy — hãy đợi xong rồi giải phóng RAM.`,
+      });
+      return;
+    }
+    const wasRunning = Boolean(pyProc && pyProc.exitCode === null);
+    if (wasRunning) stopSinhtestWorker();
+    res.json({ ok: true, freed: wasRunning, ...getSinhtestRuntimeInfo() });
   });
 
   // Giao diện web Phòng Sinh Test (dùng chính HTML của sinhtest.py, điều hướng API qua /api/sinhtest/*)
@@ -227,6 +271,7 @@ export function mountSinhtestRoutes(app: Express) {
     }
 
     if (action === 'add') activeAddJobs += 1;
+    lastActivityAt = Date.now();
     try {
       await ensureWorkerRunning();
       const sidHeader = String(req.headers['x-session'] || req.body?.sid || '').trim();

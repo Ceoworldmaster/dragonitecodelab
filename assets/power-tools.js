@@ -1360,7 +1360,8 @@
 
   // ---------- 13. Live Render Backend Status Pill on Topbar ----------
   function mountRenderStatusPill() {
-    if (document.getElementById('ptRenderPill')) return;
+    // Yield to the unified global Render Status Manager when loaded across all pages
+    if (window.__renderStatus || document.getElementById('rsGlobalPill') || document.getElementById('ptRenderPill')) return;
     const brandBlock = document.querySelector('header.poke-topbar .poke-title');
     const host = brandBlock && brandBlock.parentElement && brandBlock.parentElement.parentElement;
     if (!host) return;
