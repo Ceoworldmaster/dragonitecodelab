@@ -141,12 +141,25 @@
         menu.appendChild(b);
       };
       mkMenuItem('v2ExportDocx', 'fa-regular fa-file-word', 'Xuất Word (.docx)', () => {
-        if (window.__examExport && window.__examExport.openPackageModal) window.__examExport.openPackageModal('docx');
-        else if (window.__examExport && window.__examExport.downloadDocx) window.__examExport.downloadDocx();
+        if (window.__examExport && window.__examExport.downloadDocx) {
+          const scope = window.__examExport.readExportScope ? window.__examExport.readExportScope('folder') : null;
+          if (scope) {
+            window.__examExport.downloadDocx(scope.problems, {
+              docTitle: scope.title,
+              filename: scope.slug,
+              examMeta: scope.examMeta,
+              includeSolution: scope.problems.some((p) => p.hasSolution),
+              pageBreakEach: true,
+            });
+          } else {
+            window.__examExport.downloadDocx();
+          }
+        }
       });
       mkMenuItem('v2ExportPkgZip', 'fa-solid fa-box-archive', 'Gói bài thi (.zip)', () => {
-        if (window.__examExport && window.__examExport.openPackageModal) window.__examExport.openPackageModal('zip');
-        else if (window.__examExport && window.__examExport.downloadContestZip) window.__examExport.downloadContestZip({});
+        if (window.__examExport && window.__examExport.downloadContestZip) {
+          window.__examExport.downloadContestZip({ scope: 'folder', autoToast: true });
+        }
       });
       mkMenuItem('v2VerifySamples', 'fa-solid fa-clipboard-check', 'Kiểm tra test mẫu', () => {
         const qs = saveTestgenContext();

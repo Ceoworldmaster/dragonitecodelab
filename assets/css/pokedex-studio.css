@@ -993,3 +993,13 @@
     display: none !important;
   }
 }
+
+/* Live Color Preview matches exact 80% printed A4 PDF layout (992px * 0.8 = 793.6px ≈ 210mm A4!) */
+@media screen {
+  #v2Stage .poke-tablet-frame > #printSheet {
+    zoom: 0.8 !important;
+    width: 992px !important;
+    max-width: 992px !important;
+    box-sizing: border-box !important;
+  }
+}

@@ -2,10 +2,10 @@
     (function fontManager() {
       const LS = 'examBuilder_fonts_v1', DB = 'examBuilderFonts', ST = 'fonts';
       const ROLES = [
-        { k: 'ui', t: 'Giao diện ứng dụng', d: 'Nút, menu, ô nhập, thanh công cụ', vars: ['--font-ui', '--font-display'], fb: "'Fira Sans','Be Vietnam Pro',sans-serif", s: 'Trình soạn đề thi Tin học' },
-        { k: 'doc', t: 'Nội dung đề thi', d: 'Chữ trong tờ đề thi và bản in PDF', vars: ['--font-doc'], fb: "'Source Serif 4','Noto Serif','Times New Roman',Times,serif", s: 'Cho dãy số nguyên a₁, a₂, …, aₙ. Đếm số cặp (i, j) thoả mãn điều kiện.' },
-        { k: 'title', t: 'Tiêu đề đề thi', d: 'Tên đề, tiêu đề lớn trên tờ đề', vars: ['--font-title'], fb: "'Playfair Display','Source Serif 4','Times New Roman',serif", s: 'Dragonite Thu Hoạch Táo' },
-        { k: 'mono', t: 'Code / mã nguồn', d: 'Khung code, mã bài, tên tệp', vars: ['--font-mono'], fb: "'JetBrains Mono','Courier New',monospace", s: 'for (int i = 0; i < n; i++) cin >> a[i];' }
+        { k: 'ui', t: 'Giao diện ứng dụng', d: 'Nút, menu, ô nhập, thanh công cụ', vars: ['--font-ui', '--font-display'], fb: "'Fira Sans','Be Vietnam Pro',sans-serif", s: 'PokéLab Studio · Trình soạn đề thi Tin học' },
+        { k: 'doc', t: 'Nội dung đề thi', d: 'Chữ trong tờ đề thi và bản in PDF', vars: ['--font-doc'], fb: "'Source Serif 4','Noto Serif','Times New Roman',Times,serif", s: 'Có n viên pin mặt trời e₁, e₂, …, eₙ. Giúp Pikachu chọn đoạn con ≤ k có tổng năng lượng lớn nhất.' },
+        { k: 'title', t: 'Tiêu đề đề thi', d: 'Tên đề, tiêu đề lớn trên tờ đề', vars: ['--font-title'], fb: "'Playfair Display','Source Serif 4','Times New Roman',serif", s: 'Pikachu Sạc Năng Lượng Phòng Lab' },
+        { k: 'mono', t: 'Code / mã nguồn', d: 'Khung code, mã bài, tên tệp', vars: ['--font-mono'], fb: "'JetBrains Mono','Courier New',monospace", s: 'for (int i = 0; i < n; i++) cin >> e[i]; // PokéLab AC!' }
       ];
       const APP = ['Fira Sans', 'Be Vietnam Pro', 'Source Serif 4', 'Tinos', 'Montserrat', 'Playfair Display', 'JetBrains Mono', 'STIX Two Text', 'Baloo 2'];
       const COMMON = ['Arial', 'Arial Narrow', 'Times New Roman', 'Calibri', 'Cambria', 'Candara', 'Consolas', 'Constantia', 'Corbel', 'Courier New', 'Georgia', 'Segoe UI', 'Tahoma', 'Trebuchet MS', 'Verdana', 'Palatino Linotype', 'Book Antiqua', 'Bookman Old Style', 'Century Gothic', 'Garamond', 'Lucida Console', 'Comic Sans MS', 'Cascadia Code', 'Sitka Text', 'Nirmala UI', 'Helvetica', 'Helvetica Neue', 'Times', 'Courier', 'Menlo', 'Monaco', 'SF Pro Text', 'Roboto', 'Noto Sans', 'Noto Serif', 'Ubuntu', 'DejaVu Sans', 'DejaVu Serif', 'Liberation Sans', 'Liberation Serif'];

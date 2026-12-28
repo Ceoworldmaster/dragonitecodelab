@@ -204,6 +204,7 @@
         'tin học': 'Informatics',
         'không kể thời gian giao đề': 'excluding time for handing out the paper',
         'clb techaifriends — vòng loại online': 'TechAIFriends Club — Online Qualifying Round',
+        'pokélab studio — vòng tuyển chọn huấn luyện viên': 'PokéLab Studio — Trainer Selection Round',
         'tổng quan đề thi': 'Exam Overview',
         'tổng quan đề thi tự do': 'Exam Overview',
         'bảng chấm điểm': 'Scoring',
@@ -869,7 +870,7 @@
 
       // ---------- dynamic list state ----------
       let ioSamples = [
-        { input: "5 2\n3 7 2 9 4", output: "16", explain: "Chọn đoạn [7, 9] tương ứng cây thứ 2 và thứ 4? Không — đoạn phải liên tiếp. Đoạn liên tiếp dài nhất $\\le 2$ có tổng lớn nhất là $9+4=13$... (ví dụ minh hoạ, thay bằng test thật của bạn)." }
+        { input: "5 2\n3 7 2 9 4", output: "13", explain: "Các đoạn pin liên tiếp dài tối đa $2$ có tổng: $3+7=10$, $7+2=9$, $2+9=11$, $9+4=13$. Vậy tổng năng lượng lớn nhất là $13$." }
       ];
       let subtasks = [
         { desc: "Subtask 1 (30 điểm):", cond: "$n \\le 1000$" },
@@ -2863,21 +2864,21 @@
 
       const importText = document.getElementById('importText');
 
-      // ---------- tải file text mẫu (.txt) về máy ----------
+      // ---------- tải file text mẫu (.txt) về máy — chủ đề PokéLab Studio ----------
       const SAMPLE_TXT = `### Đơn vị
-CLB TechAIFriends — Vòng loại Online
+PokéLab Studio — Vòng tuyển chọn Huấn luyện viên
 
 ### Đơn vị phụ
-Đề thi thử số 1 — Vòng bảng
+Đề luyện tập thuật toán số 1 — Chủ đề Pokémon
 
 ### Tiêu đề
-Dragonite Thu Hoạch Táo
+Pikachu Sạc Năng Lượng Phòng Lab
 
 ### File
-APPLE.*
+POKELAB.*
 
 ### Mã bài
-DRB01
+PKL01
 
 ### Thời gian
 1 giây / test
@@ -2886,20 +2887,20 @@ DRB01
 256 MB
 
 ### Mô tả
-Trong khu vườn công nghệ của Dragonite có $n$ cây táo xếp thành một hàng, cây thứ $i$ có $a_i$ quả táo.
+Trong trung tâm nghiên cứu **PokéLab Studio**, có $n$ viên pin mặt trời xếp thẳng hàng, viên thứ $i$ đang tích trữ $a_i$ đơn vị điện năng.
 
-Dragonite muốn chọn ra **một đoạn liên tiếp** các cây để hái sao cho tổng số táo hái được là lớn nhất, đồng thời đoạn được chọn phải có độ dài ==không vượt quá== $k$ cây.
+Pikachu cần chọn ra **một dãy liên tiếp** các viên pin để nạp điện sao cho tổng điện năng thu được là lớn nhất, đồng thời số viên pin được chọn phải ==không vượt quá== $k$ viên để không làm quá tải mạch.
 
 ### Yêu cầu
-Hãy giúp Dragonite tính tổng số táo nhiều nhất có thể hái được:
-$$S = \\max_{1 \\le l \\le r \\le n,\\ r-l+1 \\le k} \\sum_{i=l}^{r} a_i$$
+Hãy giúp **PokéLab Studio** tính tổng năng lượng tối đa Pikachu có thể nạp:
+$$E = \\max_{1 \\le l \\le r \\le n,\\ r-l+1 \\le k} \\sum_{i=l}^{r} a_i$$
 
 ### Input
 Dòng đầu tiên chứa hai số nguyên $n$ và $k$.
-Dòng thứ hai chứa $n$ số nguyên $a_1, a_2, \\dots, a_n$ — số táo trên mỗi cây.
+Dòng thứ hai chứa $n$ số nguyên $a_1, a_2, \\dots, a_n$ — lượng điện của từng viên pin.
 
 ### Output
-In ra một số nguyên duy nhất là số táo nhiều nhất Dragonite có thể hái được.
+In ra một số nguyên duy nhất là năng lượng lớn nhất Pikachu nạp được.
 
 ### Ràng buộc chung
 $1 \\le k \\le n \\le 10^5$
@@ -2912,16 +2913,16 @@ $a_i \\le 100$
 #sub3: 40 điểm | Không có ràng buộc gì thêm
 
 ### Scoring
-title: Cách chấm điểm
+title: Cách chấm điểm (PokéLab Judge)
 position: after
 total: 100
-intro: Điểm của mỗi subtask chỉ được tính khi chương trình cho kết quả đúng trên **tất cả** các test của subtask đó.
+intro: Điểm của mỗi subtask chỉ được tính khi lời giải trả về **AC** trên tất cả các test trong subtask đó.
 | Subtask | Điều kiện | Điểm |
 |---|---|---|
 | 1 | $n \\le 1000$, $a_i \\le 100$ | 30 |
 | 2 | $k = n$ | 30 |
 | 3 | Không có ràng buộc gì thêm | 40 |
-outro: Tổng điểm của bài là $100$.
+outro: Tổng điểm của bài là $100$ (chúc bạn thật nhiều AC cùng PokéLab Studio!).
 
 ### Test mẫu
 #test1
@@ -4875,7 +4876,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         // items: [{ fi, pi }] — các bài sẽ in (có thể thuộc nhiều thư mục), đúng thứ tự in; ovMeta: examMeta của thư mục "nguồn" (đầu đề + ghi chú chung)
         const first = items[0];
         const firstMeta = ((folders[first.fi].problems[first.pi].state) || {}).meta || {};
-        const ovOrg = trVal(firstMeta['f-org'] || 'CLB TechAIFriends — Vòng loại Online');
+        const ovOrg = trVal(firstMeta['f-org'] || 'PokéLab Studio — Vòng tuyển chọn Huấn luyện viên');
         const ovOrgSub = trVal((firstMeta['f-org-sub'] || '').trim());
         const rows = items.map(({ fi, pi }, k) => {
           const p = folders[fi].problems[pi];
@@ -5211,7 +5212,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             row.innerHTML = `
               <span class="fov-idx">${i + 1}</span>
               <input class="fov-in" data-k="name" placeholder="Tên bài" value="${esc(r.name).replace(/"/g, '&quot;')}">
-              <div><input class="fov-in" data-k="code" placeholder="VD: DRB01" value="${esc(r.code).replace(/"/g, '&quot;')}"><div class="fov-auto">${autoText(r.code)}</div></div>
+              <div><input class="fov-in" data-k="code" placeholder="VD: PKL01" value="${esc(r.code).replace(/"/g, '&quot;')}"><div class="fov-auto">${autoText(r.code)}</div></div>
               <input class="fov-in" data-k="time" placeholder="1 giây" value="${esc(r.time).replace(/"/g, '&quot;')}">
               <input class="fov-in" data-k="mem" placeholder="256 MB" value="${esc(r.mem).replace(/"/g, '&quot;')}">
               <input class="fov-in" data-k="score" placeholder="điểm" value="${esc(r.score).replace(/"/g, '&quot;')}">
@@ -5456,7 +5457,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
       const PRINT_MODE_NAME = { single: 'In bài đang mở', all: 'In gộp đề', plain: 'In đề thuần văn bản', answer: 'Xuất PDF Đáp án' };
       const PRINT_BASE = { enabled: true, paper: 'A4', orient: 'portrait', mt: 21, mb: 22, ml: 16, mr: 16, scale: 100 };
       const PRINT_DEFAULT = {
-        single: Object.assign({}, PRINT_BASE), all: Object.assign({}, PRINT_BASE), answer: Object.assign({}, PRINT_BASE),
+        single: Object.assign({}, PRINT_BASE, { scale: 80 }), all: Object.assign({}, PRINT_BASE, { scale: 80 }), answer: Object.assign({}, PRINT_BASE, { scale: 80 }),
         plain: Object.assign({}, PRINT_BASE, { mt: 16, hdrOn: true, hdr: 'Ceoworldmaster & Ceodragonite', hdrFirst: false, ftrOn: true, ftr: 'Ceoworldmaster & Ceodragonite' })
       };
       function clampCfg(c) {
@@ -6730,11 +6731,11 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             };
 
             const existingIdx = folders.findIndex((x) => x && x.id === targetId);
-            const looksLikeDefaultSample =
-              folders.length === 1 &&
-              folders[0].problems &&
-              folders[0].problems.length === 1 &&
-              String((folders[0].problems[0].state && folders[0].problems[0].state.meta && folders[0].problems[0].state.meta['f-title']) || folders[0].problems[0].name || '').includes('Dragonite Thu Hoạch Táo');
+            const looksLikeDefaultSample = (() => {
+              if (!(folders.length === 1 && folders[0].problems && folders[0].problems.length === 1)) return false;
+              const titleTmp = String((folders[0].problems[0].state && folders[0].problems[0].state.meta && folders[0].problems[0].state.meta['f-title']) || folders[0].problems[0].name || '');
+              return titleTmp.includes('Dragonite Thu Hoạch Táo') || titleTmp.includes('Pikachu Sạc Năng Lượng');
+            })();
             if (__SHARE_PARAM_ID) {
               // Isolated share session: ALWAYS show only the shared exam & never touch main exams!
               folders.splice(0, folders.length, newFolder);
@@ -8045,7 +8046,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             rowsEl.innerHTML = '';
             data.rows.forEach((r, i) => {
               const row = document.createElement('div'); row.className = 'fov-grid fov-row';
-              row.innerHTML = `<span class="fov-idx">${i + 1}</span><input class="fov-in" data-k="name" placeholder="Tên bài" value="${ea(r.name)}"><div><input class="fov-in" data-k="code" placeholder="VD: DRB01" value="${ea(r.code)}"><div class="fov-auto">${autoText(r.code)}</div></div><input class="fov-in" data-k="time" placeholder="1 giây" value="${ea(r.time)}"><input class="fov-in" data-k="mem" placeholder="256 MB" value="${ea(r.mem)}"><input class="fov-in" data-k="score" placeholder="điểm" value="${ea(r.score)}"><button type="button" class="fov-del" title="Xoá bài này">×</button>`;
+              row.innerHTML = `<span class="fov-idx">${i + 1}</span><input class="fov-in" data-k="name" placeholder="Tên bài" value="${ea(r.name)}"><div><input class="fov-in" data-k="code" placeholder="VD: PKL01" value="${ea(r.code)}"><div class="fov-auto">${autoText(r.code)}</div></div><input class="fov-in" data-k="time" placeholder="1 giây" value="${ea(r.time)}"><input class="fov-in" data-k="mem" placeholder="256 MB" value="${ea(r.mem)}"><input class="fov-in" data-k="score" placeholder="điểm" value="${ea(r.score)}"><button type="button" class="fov-del" title="Xoá bài này">×</button>`;
               row.querySelectorAll('[data-k]').forEach(inp => inp.addEventListener('input', () => {
                 r[inp.dataset.k] = inp.value;
                 if (inp.dataset.k === 'code') row.querySelector('.fov-auto').innerHTML = autoText(inp.value);
@@ -8317,8 +8318,9 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
               ).join('');
               // Strip print-hidden inline sections (otherwise .solution-hide-print leaks outside @media print!)
               container.querySelectorAll('.solution-hide-print, .print-sheet .no-print').forEach((el) => el.remove());
-              // Hide duplicate exam-headers after page 1
-              container.querySelectorAll('.exam-header').forEach((el, idx) => {
+              // Show exam-header on the very first sheet that contains .exam-header when examHeaderEnabled is ON!
+              const hdrEls = Array.from(container.querySelectorAll('.exam-header'));
+              hdrEls.forEach((el, idx) => {
                 const show = Boolean(srcMeta.examHeaderEnabled && idx === 0);
                 el.style.display = show ? 'block' : 'none';
                 if (show) {
@@ -8326,7 +8328,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
                   if (tb) tb.textContent = String(total).padStart(2, '0');
                 }
               });
-              // Remove floating/decorative shadow on cloned sheets for crisp PDF capture
+              // Remove floating/decorative shadow on cloned sheets (keep cover/story nicely centered!)
               container.querySelectorAll('.print-sheet').forEach((s) => {
                 s.style.boxShadow = 'none';
                 s.style.border = '0';
@@ -8338,13 +8340,28 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
                 s.style.color = '#000000';
                 s.style.padding = '8px 10px';
               });
+              container.querySelectorAll('.print-multi-page.cover-page, .print-multi-page.story-page').forEach((pg) => {
+                pg.style.display = 'flex';
+                pg.style.flexDirection = 'column';
+                pg.style.justifyContent = 'center';
+                pg.style.minHeight = mode === 'color' ? '115vh' : '96vh';
+              });
             }
 
-            // Wait briefly for KaTeX + images + fonts
+            // Wait briefly for KaTeX + images + fonts (supports all 4 LaTeX delimiters!)
+            if (!window.renderMathInElement) {
+              await new Promise((r) => setTimeout(r, 400));
+            }
             if (window.renderMathInElement) {
               try {
                 renderMathInElement(container, {
-                  delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+                  delimiters: [
+                    { left: '$$', right: '$$', display: true },
+                    { left: '$', right: '$', display: false },
+                    { left: '\\[', right: '\\]', display: true },
+                    { left: '\\(', right: '\\)', display: false },
+                  ],
+                  ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
                   throwOnError: false,
                 });
               } catch {}
@@ -8372,6 +8389,237 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         clearPrintContainer: () => {
           const c = document.getElementById('printAllContainer');
           if (c) { c.innerHTML = ''; c.removeAttribute('style'); }
+        },
+        // Build 100% standalone EXACT HTML using the real page CSS + JS print DOM (Color & Plain, identical to Chrome Ctrl+P!)
+        buildExactPrintHtml: async (opts) => {
+          const o = opts || {};
+          const mode = o.mode === 'plain' ? 'plain' : 'color';
+          const includeSolutions = Boolean(o.includeSolutions);
+          const scope = o.scope || 'folder';
+
+          if (!window.__pkExactCssCache) {
+            const cssFiles = [
+              'assets/css/print-base.css',
+              'assets/css/core.css',
+              'assets/css/cover-page.css',
+              'assets/css/solutions.css',
+              'assets/css/exam-footer.css',
+            ];
+            const parts = await Promise.all(cssFiles.map(async (u) => {
+              try {
+                const r = await fetch(u, { cache: 'force-cache' });
+                return r.ok ? `/* === ${u} === */\n` + await r.text() : '';
+              } catch { return ''; }
+            }));
+            window.__pkExactCssCache = parts.join('\n');
+          }
+
+          const res = await window.__aiStudioBridge.buildPrintContainer({
+            mode,
+            includeSolutions,
+            scope,
+            pageBreakEach: o.pageBreakEach !== false,
+          });
+          if (!res || !res.container) return null;
+
+          let innerHtml = '';
+          try {
+            const wrap = document.createElement('div');
+            wrap.innerHTML = res.container.innerHTML;
+            wrap.querySelectorAll('.solution-hide-print, .no-print').forEach((el) => el.remove());
+
+            // Always rebuild ◆ HẾT ◆ + Closing Note + QR Code directly from saved footer config (works for both Color & Plain!)
+            wrap.querySelectorAll('.ef-end-block').forEach((n) => n.remove());
+            let efCfg = { showEndMark: true, endText: 'HẾT', showEndNote: true, endNote: '- Thí sinh không được sử dụng tài liệu.\n- Giám thị không giải thích gì thêm.', showQr: false, qrUrl: '', qrLabel: '', qrSize: 76 };
+            try {
+              const savedEf = JSON.parse(localStorage.getItem('printpdf_exam_footer_v1') || '{}') || {};
+              efCfg = Object.assign(efCfg, savedEf);
+            } catch {}
+            const hasQr = Boolean(efCfg.showQr && String(efCfg.qrUrl || '').trim());
+            if (efCfg.showEndMark || efCfg.showEndNote || hasQr) {
+              const sz = Math.min(120, Math.max(52, Number(efCfg.qrSize) || 76));
+              const word = String(efCfg.endText || 'HẾT').trim() || 'HẾT';
+              const note = String(efCfg.endNote || '').trim();
+              const qrSrc = hasQr ? `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=4&data=${encodeURIComponent(String(efCfg.qrUrl).trim())}` : '';
+              const qrLbl = String(efCfg.qrLabel || '').trim();
+              const endDiv = document.createElement('div');
+              endDiv.className = 'ef-end-block';
+              endDiv.innerHTML =
+                (efCfg.showEndMark ? `<div class="ef-end-line"><span class="ef-end-word">${esc(word)}</span></div>` : '') +
+                (efCfg.showEndNote && note ? `<div class="ef-end-note">${esc(note)}</div>` : '') +
+                (hasQr ? `<div><div class="ef-qr-wrap" style="--ef-qr-sz:${sz}px"><img class="ef-qr-img" src="${esc(qrSrc)}" alt="QR" width="${sz}" height="${sz}">${qrLbl ? `<span class="ef-qr-lbl">${esc(qrLbl)}</span>` : ''}</div></div>` : '');
+              const target = wrap.querySelector('.plain-doc') || wrap.querySelector('.print-multi-page:last-of-type .print-sheet') || wrap;
+              target.appendChild(endDiv);
+            }
+
+            // Inline same-origin images + QR code images as data URIs so PDF works 100% identically offline & in Headless Chromium!
+            const imgs = Array.from(wrap.querySelectorAll('img'));
+            await Promise.all(imgs.map(async (im) => {
+              const rawSrc = im.getAttribute('src') || '';
+              if (!rawSrc || rawSrc.startsWith('data:')) return;
+              const isQr = im.classList.contains('ef-qr-img') || rawSrc.includes('api.qrserver.com');
+              const isExternal = /^https?:\/\//i.test(rawSrc);
+              if (isExternal && !isQr) return;
+              try {
+                const abs = isExternal ? rawSrc : new URL(rawSrc, window.location.href).href;
+                const ctrl = new AbortController();
+                const timer = setTimeout(() => ctrl.abort(), 4500);
+                const resp = await fetch(abs, { signal: ctrl.signal });
+                clearTimeout(timer);
+                if (!resp.ok) { im.setAttribute('src', abs); return; }
+                const blob = await resp.blob();
+                const dataUrl = await new Promise((resolve) => {
+                  const fr = new FileReader();
+                  fr.onload = () => resolve(String(fr.result || abs));
+                  fr.onerror = () => resolve(abs);
+                  fr.readAsDataURL(blob);
+                });
+                im.setAttribute('src', dataUrl);
+              } catch {
+                try { im.setAttribute('src', isExternal ? rawSrc : new URL(rawSrc, window.location.href).href); } catch {}
+              }
+            }));
+
+            innerHtml = wrap.innerHTML;
+          } finally {
+            window.__aiStudioBridge.clearPrintContainer();
+          }
+
+          // Gather dynamic page/font styles + computed font variables + user-uploaded IndexedDB fonts!
+          const rootCs = getComputedStyle(document.documentElement);
+          const fontVarCss = ['--font-ui', '--font-display', '--font-doc', '--font-title', '--font-mono']
+            .map((v) => { const val = rootCs.getPropertyValue(v).trim(); return val ? `${v}: ${val};` : ''; })
+            .filter(Boolean).join(' ');
+          const rootStyle = document.documentElement.getAttribute('style') || '';
+          const dynIds = ['plainPageStyle', 'printCfgStyle', 'pf-style', 'fontVarStyle', 'solPrintStyle'];
+          const dynStyles = dynIds.map((id) => {
+            const el = document.getElementById(id);
+            return el && el.textContent ? `/* #${id} */\n${el.textContent}` : '';
+          }).filter(Boolean).join('\n');
+
+          let customFontsCss = '';
+          try {
+            customFontsCss = await new Promise((resolve) => {
+              const req = indexedDB.open('examBuilderFonts', 1);
+              req.onerror = () => resolve('');
+              req.onsuccess = () => {
+                try {
+                  const db = req.result;
+                  if (!db.objectStoreNames.contains('fonts')) { db.close(); resolve(''); return; }
+                  const tx = db.transaction('fonts', 'readonly').objectStore('fonts').getAll();
+                  tx.onerror = () => { db.close(); resolve(''); };
+                  tx.onsuccess = () => {
+                    const recs = tx.result || [];
+                    db.close();
+                    if (!recs.length) { resolve(''); return; }
+                    const css = recs.map((r) => {
+                      const bytes = new Uint8Array(r.buf);
+                      let bin = '';
+                      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+                      const ext = /\.woff2$/i.test(r.name || '') ? 'woff2' : /\.woff$/i.test(r.name || '') ? 'woff' : /\.otf$/i.test(r.name || '') ? 'opentype' : 'truetype';
+                      const mime = ext === 'woff2' ? 'font/woff2' : ext === 'woff' ? 'font/woff' : ext === 'opentype' ? 'font/otf' : 'font/ttf';
+                      const fam = String(r.family || 'CustomFont').replace(/'/g, "\\'");
+                      return `@font-face{font-family:'${fam}';src:url(data:${mime};base64,${btoa(bin)}) format('${ext}');font-weight:${r.weight || 400};font-style:${r.style || 'normal'};font-display:swap;}`;
+                    }).join('\n');
+                    resolve(css);
+                  };
+                } catch { resolve(''); }
+              };
+            });
+          } catch {}
+
+          // Ensure plain @page header/footer exists even if user hasn't clicked Print Plain yet
+          let plainPageFallback = '';
+          if (mode === 'plain' && !document.getElementById('plainPageStyle')) {
+            let ftr = 'Ceoworldmaster & Ceodragonite';
+            try {
+              const pc = (JSON.parse(localStorage.getItem('examBuilder_printcfg_v1') || '{}') || {}).plain || {};
+              if (pc.ftrOn === false) ftr = '';
+              else if (pc.ftr != null) ftr = String(pc.ftr).trim();
+            } catch {}
+            const safeFtr = ftr.replace(/"/g, '\\"');
+            plainPageFallback = `@media print {
+              @page plainexam {
+                size: A4 portrait;
+                margin: 1.6cm 1.6cm 2.2cm;
+                @top-left { content: ""; background: linear-gradient(90deg, rgba(148,163,184,0), #94A3B8) 0 .5cm / 100% .6pt no-repeat; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                @top-right { content: ""; background: linear-gradient(270deg, rgba(148,163,184,0), #94A3B8) 0 .5cm / 100% .6pt no-repeat; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                @top-center { content: "${safeFtr}"; width: 7cm; font-family: 'Fira Sans','Be Vietnam Pro',sans-serif; font-size: 10.5px; color: #94A3B8; text-align: center; vertical-align: bottom; padding-bottom: .5cm; white-space: nowrap; }
+                @bottom-left { content: ""; background: linear-gradient(90deg, rgba(148,163,184,0), #94A3B8) 0 .78cm / 100% .6pt no-repeat; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                @bottom-right { content: ""; background: linear-gradient(270deg, rgba(148,163,184,0), #94A3B8) 0 .78cm / 100% .6pt no-repeat; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+                @bottom-center { content: "TRANG " counter(page) " / " counter(pages) "\\A ${safeFtr}"; white-space: pre; width: 6.5cm; font-family: 'Fira Sans','Be Vietnam Pro',sans-serif; font-size: 9.5px; font-weight: 700; letter-spacing: .06em; color: #0F172A; text-align: center; vertical-align: top; padding-top: .55cm; line-height: 1.5; }
+              }
+              @page plainexam:first {
+                @top-left { content: none; background: none; }
+                @top-right { content: none; background: none; }
+                @top-center { content: none; }
+              }
+            }`;
+          }
+
+          const titleText = String(o.title || (document.getElementById('f-title') || {}).value || 'Đề thi Tin học').replace(/[<>&]/g, '');
+          const bodyCls = mode === 'plain' ? 'printing-plain' : 'printing-all';
+
+          return `<!DOCTYPE html>
+<html lang="vi" data-theme="light" style="${rootStyle.replace(/"/g, '&quot;')}">
+<head>
+  <meta charset="UTF-8">
+  <title>${titleText}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/computer-modern@0.1.3/cmu-serif.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/computer-modern@0.1.3/cmu-typewriter-text.css">
+  <link href="https://fonts.googleapis.com/css2?family=Fira+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,500&family=Source+Serif+4:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400;1,500;1,600&family=Black+Ops+One&family=Coiny&family=Tinos:ital,wght@0,400;0,700;1,400;1,700&family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&family=Montserrat:wght@400;500;600;700;800&family=Playfair+Display:wght@700;800;900&family=JetBrains+Mono:wght@400;500;700&family=STIX+Two+Text:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Baloo+2:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <style>${customFontsCss}\n:root{${fontVarCss}}</style>
+  <style>${window.__pkExactCssCache}</style>
+  <style>${dynStyles}\n${plainPageFallback}</style>
+  <style>
+    html, body { background: #ffffff !important; background-image: none !important; color: #000000 !important; margin: 0 !important; padding: 0 !important; }
+    #printAllContainer { display: block !important; position: static !important; width: 100% !important; margin: 0 !important; padding: 0 !important; background: #ffffff !important; zoom: 1 !important; transform: none !important; }
+    .print-sheet { box-shadow: none !important; border: 0 !important; border-radius: 0 !important; max-width: 100% !important; width: 100% !important; margin: 0 !important; padding: 0 !important; background: #ffffff !important; }
+    .plain-doc { max-width: 100% !important; width: 100% !important; margin: 0 !important; padding: 0 !important; background: #ffffff !important; }
+    .print-multi-page.page-break { break-before: page; page-break-before: always; }
+    ${mode === 'color' ? 'body.printing-all #printAllContainer .print-multi-page { zoom: 0.8 !important; }' : ''}
+    .katex-mathml { position: absolute !important; clip: rect(1px,1px,1px,1px) !important; padding: 0 !important; border: 0 !important; height: 1px !important; width: 1px !important; overflow: hidden !important; }
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+    .no-print, .solution-hide-print { display: none !important; }
+    @media screen {
+      body { background: #eef4fc !important; padding: 20px !important; }
+      #printAllContainer { max-width: 794px !important; margin: 0 auto !important; background: #fff !important; padding: 28px 34px !important; border-radius: 12px !important; box-shadow: 0 18px 46px -22px rgba(15,42,102,.28) !important; }
+    }
+    @media print {
+      body { background: #fff !important; padding: 0 !important; }
+      #printAllContainer { max-width: none !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+    }
+  </style>
+</head>
+<body class="${bodyCls}">
+  <div id="printAllContainer">${innerHtml}</div>
+  <script>
+    (function () {
+      function run() {
+        if (typeof window.renderMathInElement === 'function') {
+          try {
+            window.renderMathInElement(document.body, {
+              delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+              ignoredTags: ['script','noscript','style','textarea','pre','code'],
+              throwOnError: false
+            });
+          } catch (e) {}
+        } else {
+          setTimeout(run, 80);
+        }
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
+      else run();
+    })();
+  </script>
+</body>
+</html>`;
         },
         getExportBundle: () => {
           try {

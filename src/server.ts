@@ -19,6 +19,7 @@ import {
   generateTestSpecWithGemini,
   type CodeLang,
 } from './ai-testgen-service.js';
+import { isPdfRenderAvailable, renderHtmlToPdf } from './pdf-service.js';
 import type { CompileErrorResponse, HistoryTurn } from './types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -359,6 +360,44 @@ app.post('/api/ai-checker', aiRateLimiter, async (req: Request, res: Response) =
   }
 });
 
+const pdfRateLimiter = createRateLimiter({
+  windowMs: 60_000,
+  max: 20,
+  code: 'PDF_RATE_LIMITED',
+  message: 'Bạn đã tạo quá nhiều file PDF trong 1 phút.',
+});
+
+// ---------- API xuất PDF vector A4 thật bằng Headless Chromium/Edge ----------
+app.post('/api/render-pdf', pdfRateLimiter, async (req: Request, res: Response) => {
+  try {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const html = String(body.html || '');
+    if (!html || html.length < 20) {
+      res.status(400).json({ ok: false, error: 'Thiếu nội dung HTML để xuất PDF.' });
+      return;
+    }
+    if (html.length > 4_800_000) {
+      res.status(413).json({ ok: false, error: 'Nội dung HTML quá lớn (tối đa ~4.8MB).' });
+      return;
+    }
+    const rawName = String(body.filename || 'exam.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');
+    const filename = rawName.toLowerCase().endsWith('.pdf') ? rawName : `${rawName}.pdf`;
+    const pdfBuf = await renderHtmlToPdf(html);
+    res.status(200);
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+    res.send(pdfBuf);
+  } catch (err) {
+    const e = err as Error & { status?: number; code?: string };
+    const status = e.status && e.status >= 400 && e.status < 600 ? e.status : 500;
+    res.status(status).json({
+      ok: false,
+      code: e.code || 'PDF_RENDER_FAILED',
+      error: e.message || 'Không thể kết xuất PDF vector.',
+    });
+  }
+});
+
 // ---------- API Health (không bao giờ trả API key!) ----------
 app.get('/api/health', (_req: Request, res: Response) => {
   const { apiKey, model } = getGeminiConfig();
@@ -367,6 +406,7 @@ app.get('/api/health', (_req: Request, res: Response) => {
     ok: true,
     configured,
     model,
+    pdfReady: isPdfRenderAvailable(),
     memory: readServerMemory(),
     sinhtest: getSinhtestRuntimeInfo(),
     limits: {
@@ -527,6 +567,8 @@ app.get('/sinhtest-studio', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'sin
 app.get('/stress-test', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'stress-test.html')));
 app.get('/sinh-test-trinh-duyet', (_req, res) => res.redirect(301, '/sinhtest-studio'));
 app.get('/trinh-soan-van-ban', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'trinh-soan-van-ban.html')));
+app.get('/pokelabstudiothanks', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'Pokelabstudiothanks.html')));
+app.get('/thanks', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'Pokelabstudiothanks.html')));
 
 // Tương thích ngược cho dữ liệu JSON / link chia sẻ cũ trỏ thẳng tới ảnh ở thư mục gốc
 for (const img of ['backround.jpg', 'Ceoworldmaster.png', 'daumoc.png', 'draco.webp', 'drain.png', 'dranote.png', 'draout.png', 'logo.png']) {

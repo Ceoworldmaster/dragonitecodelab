@@ -1,0 +1,124 @@
+/* =========================================================================
+ * PokéLab Studio — Global Living Galactic FX & Continuous Color Morph Layer
+ * Shared across: index.html, sinh-test-trinh-duyet.html, stress-test.html, huong-dan.html
+ * 100% disabled in @media print & body.ui-lite-mode!
+ * ========================================================================= */
+@property --plfx-1 { syntax: '<color>'; inherits: true; initial-value: #FF5500; }
+@property --plfx-2 { syntax: '<color>'; inherits: true; initial-value: #0099FF; }
+@property --plfx-3 { syntax: '<color>'; inherits: true; initial-value: #FFB700; }
+@property --plfx-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+
+:root {
+  --plfx-1: #FF5500;
+  --plfx-2: #0099FF;
+  --plfx-3: #FFB700;
+  transition:
+    --plfx-1 .85s cubic-bezier(.22, 1, .36, 1),
+    --plfx-2 .85s cubic-bezier(.22, 1, .36, 1),
+    --plfx-3 .85s cubic-bezier(.22, 1, .36, 1);
+}
+
+/* Fullscreen 60fps starfield + constellation + shooting star canvas */
+#plfxCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .72;
+}
+html[data-theme="dark"] #plfxCanvas { opacity: .92; }
+
+/* Continuous top neon energy rail sweeping across every page */
+.plfx-top-rail {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 9500;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--plfx-1), var(--plfx-3), var(--plfx-2), #FFFFFF, var(--plfx-1));
+  background-size: 240% 100%;
+  box-shadow: 0 0 12px var(--plfx-2), 0 0 8px var(--plfx-1);
+  animation: plfxRailRun 4.5s linear infinite;
+}
+@keyframes plfxRailRun {
+  from { background-position: 0% 50%; }
+  to { background-position: 240% 50%; }
+}
+
+/* Reactive glowing viewport corner brackets */
+.plfx-corner {
+  position: fixed;
+  width: 22px;
+  height: 22px;
+  z-index: 8800;
+  pointer-events: none;
+  opacity: .68;
+  border: 2.5px solid var(--plfx-2);
+  filter: drop-shadow(0 0 6px var(--plfx-2));
+  transition: border-color .7s ease, filter .7s ease;
+}
+.plfx-corner.tl { top: 8px; left: 8px; border-right: 0; border-bottom: 0; }
+.plfx-corner.tr { top: 8px; right: 8px; border-left: 0; border-bottom: 0; border-color: var(--plfx-1); filter: drop-shadow(0 0 6px var(--plfx-1)); }
+.plfx-corner.bl { bottom: 8px; left: 8px; border-right: 0; border-top: 0; border-color: var(--plfx-1); filter: drop-shadow(0 0 6px var(--plfx-1)); }
+.plfx-corner.br { bottom: 8px; right: 8px; border-left: 0; border-top: 0; }
+
+/* Ambient bottom aurora pulse */
+.plfx-glow {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 46% 36% at 10% 16%, color-mix(in srgb, var(--plfx-1) 18%, transparent), transparent 64%),
+    radial-gradient(ellipse 44% 34% at 92% 84%, color-mix(in srgb, var(--plfx-2) 18%, transparent), transparent 64%);
+}
+html[data-theme="light"] .plfx-glow {
+  background:
+    radial-gradient(ellipse 44% 34% at 8% 14%, color-mix(in srgb, var(--plfx-1) 12%, transparent), transparent 64%),
+    radial-gradient(ellipse 42% 32% at 92% 86%, color-mix(in srgb, var(--plfx-2) 12%, transparent), transparent 64%);
+}
+
+/* Sync subtle reactive accent glow onto the Donate button too! */
+#pokeDonateFab {
+  border-color: var(--plfx-3) !important;
+  box-shadow: 0 0 18px -4px color-mix(in srgb, var(--plfx-1) 55%, transparent) !important;
+}
+
+/* Neon burst shards on click accents */
+.plfx-shard {
+  position: fixed;
+  z-index: 99992;
+  pointer-events: none;
+  clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+  animation: plfxShard .75s cubic-bezier(.16, 1, .3, 1) forwards;
+}
+@keyframes plfxShard {
+  0% { transform: translate(0, 0) scale(1) rotate(0); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(.1) rotate(var(--rot)); opacity: 0; }
+}
+
+/* Zero distraction in Lite Mode, Reduced Motion, or Print! */
+body.ui-lite-mode #plfxCanvas,
+body.ui-lite-mode .plfx-top-rail,
+body.ui-lite-mode .plfx-corner,
+body.ui-lite-mode .plfx-glow { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .plfx-top-rail { animation: none !important; }
+  #plfxCanvas { display: none !important; }
+}
+
+@media print {
+  #plfxCanvas,
+  .plfx-top-rail,
+  .plfx-corner,
+  .plfx-glow,
+  .plfx-shard {
+    display: none !important;
+    opacity: 0 !important;
+  }
+}

@@ -16,14 +16,21 @@
     showEndNote: true,
     endNote: DEFAULT_NOTE,
     showQr: false,
-    qrUrl: 'https://dragonitelibrary.vercel.app/',
-    qrLabel: 'Quét để nộp bài / xem lời giải',
+    qrUrl: 'https://pokelabstudio.vercel.app/pokelabstudiothanks',
+    qrLabel: 'Cảm ơn bạn đã dùng PokéLab Studio!',
     qrSize: 76,
   };
 
   function getCfg() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+      // Auto-fill when empty or migrate untouched old default QR URL & label to PokéLab Studio Thanks page
+      if (!String(saved.qrUrl || '').trim() || saved.qrUrl === 'https://dragonitelibrary.vercel.app/' || saved.qrUrl === 'https://dragonitelibrary.vercel.app') {
+        saved.qrUrl = DEFAULTS.qrUrl;
+      }
+      if (!String(saved.qrLabel || '').trim() || saved.qrLabel === 'Quét để nộp bài / xem lời giải') {
+        saved.qrLabel = DEFAULTS.qrLabel;
+      }
       return Object.assign({}, DEFAULTS, saved);
     } catch {
       return Object.assign({}, DEFAULTS);
@@ -283,13 +290,13 @@
         </label>
         <div id="efQrWrap" style="display:flex;flex-direction:column;gap:.45rem;${cfg.showQr ? '' : 'opacity:.45;pointer-events:none;'}transition:opacity .15s">
           <label class="v2-f">
-            <span>Link đích (VNOJ, Dragonite Library, lời giải…)</span>
-            <input type="url" id="efQrUrl" value="${esc(cfg.qrUrl)}" placeholder="https://dragonitelibrary.vercel.app/">
+            <span>Link đích (Mặc định: PokéLab Studio Thanks, hoặc link nộp bài / lời giải…)</span>
+            <input type="url" id="efQrUrl" value="${esc(cfg.qrUrl)}" placeholder="https://pokelabstudio.vercel.app/pokelabstudiothanks">
           </label>
           <div style="display:grid;grid-template-columns:1fr 96px;gap:.45rem">
             <label class="v2-f">
               <span>Nhãn dưới mã QR</span>
-              <input type="text" id="efQrLabel" value="${esc(cfg.qrLabel)}" placeholder="Quét để nộp bài / xem lời giải">
+              <input type="text" id="efQrLabel" value="${esc(cfg.qrLabel)}" placeholder="Cảm ơn bạn đã dùng PokéLab Studio!">
             </label>
             <label class="v2-f">
               <span>Cỡ QR</span>
@@ -358,7 +365,12 @@
       updatePreview();
     });
     qrChk.addEventListener('change', () => {
-      saveCfg({ showQr: qrChk.checked });
+      const patch = { showQr: qrChk.checked };
+      if (qrChk.checked && !qrUrlInp.value.trim()) {
+        qrUrlInp.value = DEFAULTS.qrUrl;
+        patch.qrUrl = DEFAULTS.qrUrl;
+      }
+      saveCfg(patch);
       qrWrap.style.opacity = qrChk.checked ? '' : '.45';
       qrWrap.style.pointerEvents = qrChk.checked ? '' : 'none';
       updatePreview();

@@ -900,6 +900,71 @@
     return parts;
   }
 
+  function buildDocxExamHeader(em, list) {
+    const org = String(em.examHeaderOrg || list[0]?.org || '').trim();
+    const orgSub = String(em.examHeaderOrgSub || list[0]?.orgSub || '').trim();
+    const examType = String(em.examHeaderType || 'ĐỀ THI CHÍNH THỨC').trim();
+    const examName = String(em.examHeaderName || 'KỲ THI TIN HỌC POKÉLAB STUDIO').trim();
+    const examNameSub = String(em.examHeaderNameSub || '').trim();
+    const subj = String(em.examHeaderSubject || 'TIN HỌC').trim();
+    const dur = String(em.examHeaderDuration || '').trim();
+    const durNote = String(em.examHeaderDurationNote || 'không kể thời gian giao đề').trim();
+    const dayLbl = String(em.examHeaderDayLabel || 'Ngày thi').trim();
+    const day = String(em.examHeaderDay || '').trim();
+    const pages = String(em.examHeaderPages || '').trim();
+
+    const leftXml = [
+      org ? docxPara(org.toUpperCase(), { align: 'center', bold: true, size: 20, color: DOCX_THEME.navy, after: 15, line: 230 }) : '',
+      orgSub ? docxPara(orgSub, { align: 'center', size: 19, color: DOCX_THEME.ink, after: 25, line: 225 }) : '',
+      examType ? docxPara(examType.toUpperCase(), {
+        align: 'center', bold: true, size: 20, color: DOCX_THEME.navy, before: 20, after: 0, line: 230,
+        bottomBorder: { val: 'single', sz: 8, space: 3, color: DOCX_THEME.navy },
+      }) : '',
+    ].filter(Boolean).join('');
+
+    const rightXml = [
+      docxPara(examName.toUpperCase(), { align: 'center', bold: true, size: 21, color: DOCX_THEME.navy, after: 10, line: 235 }),
+      examNameSub ? docxPara(examNameSub.toUpperCase(), { align: 'center', bold: true, size: 20, color: DOCX_THEME.navy, after: 20, line: 230 }) : '',
+      subj ? docxPara(`Môn: ${subj}`, { align: 'center', bold: true, size: 20, color: DOCX_THEME.ink, after: 10, line: 225 }) : '',
+      dur ? docxPara(`Thời gian: ${dur} (${durNote})`, { align: 'center', italic: true, size: 19, color: DOCX_THEME.ink, after: 10, line: 225 }) : '',
+      day ? docxPara(`${dayLbl}: ${day}`, { align: 'center', size: 19, color: DOCX_THEME.ink, after: 10, line: 225 }) : '',
+      docxPara(`Đề thi gồm ${pages ? pages + ' trang, ' : ''}${String(list.length).padStart(2, '0')} bài`, {
+        align: 'center', italic: true, size: 19, color: DOCX_THEME.muted, after: 0, line: 225,
+      }),
+    ].filter(Boolean).join('');
+
+    const colW = [3800, 5946];
+    return `<w:tbl><w:tblPr><w:tblW w:w="${DOCX_TEXT_W}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblBorders><w:top w:val="none" w:sz="0" w:color="FFFFFF"/><w:left w:val="none" w:sz="0" w:color="FFFFFF"/><w:bottom w:val="single" w:sz="10" w:space="0" w:color="${DOCX_THEME.navy}"/><w:right w:val="none" w:sz="0" w:color="FFFFFF"/><w:insideH w:val="none" w:sz="0" w:color="FFFFFF"/><w:insideV w:val="none" w:sz="0" w:color="FFFFFF"/></w:tblBorders></w:tblPr><w:tblGrid><w:gridCol w:w="${colW[0]}"/><w:gridCol w:w="${colW[1]}"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr><w:tc><w:tcPr><w:tcW w:w="${colW[0]}" w:type="dxa"/><w:tcBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/></w:tcBorders><w:tcMar><w:top w:w="40" w:type="dxa"/><w:left w:w="40" w:type="dxa"/><w:bottom w:w="110" w:type="dxa"/><w:right w:w="120" w:type="dxa"/></w:tcMar><w:vAlign w:val="top"/></w:tcPr>${leftXml || docxPara('')}</w:tc><w:tc><w:tcPr><w:tcW w:w="${colW[1]}" w:type="dxa"/><w:tcBorders><w:top w:val="none"/><w:left w:val="none"/><w:bottom w:val="none"/><w:right w:val="none"/></w:tcBorders><w:tcMar><w:top w:w="40" w:type="dxa"/><w:left w:w="120" w:type="dxa"/><w:bottom w:w="110" w:type="dxa"/><w:right w:w="40" w:type="dxa"/></w:tcMar><w:vAlign w:val="top"/></w:tcPr>${rightXml || docxPara('')}</w:tc></w:tr></w:tbl>${docxPara('', { after: 110, line: 120 })}`;
+  }
+
+  function buildDocxStoryBlock(em) {
+    const title = String(em.storyTitle || '').trim();
+    const body = String(em.storyBody || '').trim();
+    const note = String(em.storyNote || '').trim();
+    if (!em.storyEnabled || (!title && !body)) return '';
+    const out = [];
+    if (title) {
+      out.push(docxPara(title, {
+        align: 'center', bold: true, size: 28, color: DOCX_THEME.navy,
+        before: 140, after: 70, line: 280, keepNext: true,
+        bottomBorder: { val: 'single', sz: 6, space: 4, color: DOCX_THEME.accentSoft },
+      }));
+    }
+    if (body) {
+      out.push(docxMultiParas(body, {
+        align: 'both', size: 22, color: DOCX_THEME.ink, line: 285, after: 65, indent: 360,
+        shade: DOCX_THEME.zebra, left: 200, right: 200,
+      }));
+    }
+    if (note) {
+      out.push(docxPara(note, {
+        align: 'right', italic: true, size: 20, color: DOCX_THEME.muted,
+        before: 35, after: 110, line: 240,
+      }));
+    }
+    return out.join('');
+  }
+
   // ---------- Build Genuine OOXML .docx Blob (1 OR Multiple Problems!) ----------
   function buildDocxBlob(problemsOrOne, opts) {
     const o = opts || {};
@@ -912,33 +977,69 @@
     const parts = [];
     const pageBreakXml = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
 
-    // Multi-problem Cover / Overview Table
+    // 1. Optional Cover Page (Trang bìa)
+    const hasCover = Boolean(em.coverEnabled && (String(em.coverTitle || '').trim() || String(em.coverOrg || '').trim() || String(em.coverNotes || '').trim()));
+    if (hasCover) {
+      const cvOrg = String(em.coverOrg || em.examHeaderOrg || '').trim();
+      const cvTitleLines = String(em.coverTitle || o.docTitle || 'ĐỀ THI TIN HỌC').split(/\n+/).map((l) => l.trim()).filter(Boolean);
+      const cvSub = [em.examHeaderSubject ? `Môn: ${em.examHeaderSubject}` : '', em.examHeaderDay ? `Ngày thi: ${em.examHeaderDay}` : ''].filter(Boolean).join('  —  ');
+      parts.push(docxPara('', { after: 600, line: 240 }));
+      if (cvOrg) parts.push(docxPara(cvOrg.toUpperCase(), { align: 'center', bold: true, size: 24, color: DOCX_THEME.accent, letterSpacing: 16, after: 160 }));
+      cvTitleLines.forEach((line) => {
+        parts.push(docxPara(line.toUpperCase(), { align: 'center', bold: true, size: 42, color: DOCX_THEME.navy, letterSpacing: 14, before: 40, after: 45, line: 340 }));
+      });
+      if (cvSub) parts.push(docxPara(cvSub, { align: 'center', italic: true, size: 23, color: DOCX_THEME.muted, before: 60, after: 180 }));
+      if (em.storyEnabled && em.storyPlacement === 'cover') parts.push(buildDocxStoryBlock(em));
+      if (String(em.coverNotes || '').trim()) {
+        if (em.coverNotesTitle) parts.push(docxSectionHeading(String(em.coverNotesTitle), { before: 180, after: 60 }));
+        String(em.coverNotes).split(/\n+/).map((l) => l.trim()).filter(Boolean).forEach((l) => {
+          parts.push(docxPara('• ' + l.replace(/^[-–—•*]\s+/, ''), { align: 'both', left: 420, hanging: 190, size: 22, color: DOCX_THEME.ink, line: 275, after: 40 }));
+        });
+      }
+      if (String(em.coverCm || '').trim()) {
+        parts.push(docxPara('', { after: 280 }));
+        if (em.coverCmTitle) parts.push(docxPara(String(em.coverCmTitle), { align: 'center', bold: true, size: 22, color: DOCX_THEME.navy, after: 35 }));
+        String(em.coverCm).split(/\n+/).map((l) => l.trim()).filter(Boolean).forEach((l) => {
+          parts.push(docxPara(l, { align: 'center', italic: true, size: 21, color: DOCX_THEME.muted, after: 25 }));
+        });
+      }
+      parts.push(pageBreakXml);
+    }
+
+    // 2. Optional Official 2-Column Exam Header (Đầu đề thi)
+    if (em.examHeaderEnabled) {
+      parts.push(buildDocxExamHeader(em, list));
+    }
+
+    // 3. Multi-problem Overview Table
     if (isMulti) {
       const org = String(em.examHeaderOrg || list[0].org || '').trim();
       const orgSub = String(em.examHeaderOrgSub || list[0].orgSub || '').trim();
       const examTitle = String(o.docTitle || em.examHeaderName || 'ĐỀ THI TIN HỌC').trim();
-      if (org) {
+      if (!em.examHeaderEnabled && org) {
         parts.push(docxPara(org.toUpperCase(), {
           align: 'center', bold: true, size: 22, color: DOCX_THEME.accent,
           letterSpacing: 16, before: 0, after: orgSub ? 15 : 40, line: 240, keepNext: true,
         }));
       }
-      if (orgSub) {
+      if (!em.examHeaderEnabled && orgSub) {
         parts.push(docxPara(orgSub, {
           align: 'center', italic: true, size: 19, color: DOCX_THEME.muted,
           before: 0, after: 55, line: 230, keepNext: true,
         }));
       }
-      parts.push(docxPara(examTitle.toUpperCase(), {
-        align: 'center', bold: true, size: 34, color: DOCX_THEME.navy,
-        letterSpacing: 12, before: 40, after: 45, line: 280, keepNext: true,
-      }));
+      if (!em.examHeaderEnabled) {
+        parts.push(docxPara(examTitle.toUpperCase(), {
+          align: 'center', bold: true, size: 34, color: DOCX_THEME.navy,
+          letterSpacing: 12, before: 40, after: 45, line: 280, keepNext: true,
+        }));
+      }
       const subParts = [];
       if (em.examHeaderSubject) subParts.push(`Môn: ${em.examHeaderSubject}`);
       if (em.examHeaderDuration) subParts.push(`Thời gian: ${em.examHeaderDuration}`);
       if (em.examHeaderDay) subParts.push(`Ngày thi: ${em.examHeaderDay}`);
       if (o.includeSolution) subParts.push('KÈM LỜI GIẢI & CODE MẪU');
-      if (subParts.length) {
+      if (subParts.length && !em.examHeaderEnabled) {
         parts.push(docxPara(subParts.join('  ·  '), {
           align: 'center', italic: true, bold: Boolean(o.includeSolution), size: 20, color: DOCX_THEME.accent,
           before: 0, after: 140, line: 240, keepNext: true,
@@ -974,7 +1075,14 @@
           parts.push(docxPara('• ' + l.replace(/^[-•*]\s+/, ''), { align: 'both', left: 360, hanging: 180, size: 21, color: DOCX_THEME.muted, line: 265, after: 35 }));
         });
       }
+      if (em.storyEnabled && !(hasCover && em.storyPlacement === 'cover')) {
+        if (em.storySeparatePage) parts.push(pageBreakXml);
+        parts.push(buildDocxStoryBlock(em));
+      }
       parts.push(pageBreakXml);
+    } else if (em.storyEnabled && !(hasCover && em.storyPlacement === 'cover')) {
+      parts.push(buildDocxStoryBlock(em));
+      if (em.storySeparatePage) parts.push(pageBreakXml);
     }
 
     list.forEach((prob, idx) => {
@@ -1308,7 +1416,7 @@
       .sol-box h3{color:#5B21B6;border-bottom-color:#DDD6FE;margin-top:0}
       .sol-cap{font-size:12px;font-style:italic;color:#64748B;margin:6px 0 2px}
       .code-box{background:#0F172A;color:#E2E8F0;padding:10px 12px;border-radius:8px;overflow:auto;font-family:'JetBrains Mono','Courier New',monospace;font-size:12px;line-height:1.5;margin:6px 0}
-      @media print{body{background:#fff;padding:0}.sheet{box-shadow:none;padding:0;border-radius:0}.code-box{background:#F8FAFC;color:#0F172A;border:1px solid #CBD5E1}}
+      @media print{body{background:#fff;padding:0}.sheet{box-shadow:none;padding:0;border-radius:0;zoom:0.8}.code-box{background:#F8FAFC;color:#0F172A;border:1px solid #CBD5E1}}
     `;
     const plainCss = `
       body{font-family:'Times New Roman',serif;color:#000;background:#fff;padding:24px;margin:0;line-height:1.52}
@@ -1361,6 +1469,20 @@ document.addEventListener('DOMContentLoaded', function () {
 });
 </script>`;
 
+    const endBlockHtml = (() => {
+      let ef = { showEndMark: true, endText: 'HẾT', showEndNote: true, endNote: '- Thí sinh không được sử dụng tài liệu.\n- Giám thị không giải thích gì thêm.', showQr: false, qrUrl: '', qrLabel: '', qrSize: 76 };
+      try { ef = Object.assign(ef, JSON.parse(localStorage.getItem('printpdf_exam_footer_v1') || '{}') || {}); } catch {}
+      const hasQr = Boolean(ef.showQr && String(ef.qrUrl || '').trim());
+      if (!ef.showEndMark && !ef.showEndNote && !hasQr) return '';
+      const sz = Math.min(120, Math.max(52, Number(ef.qrSize) || 76));
+      const qrSrc = hasQr ? `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=4&data=${encodeURIComponent(String(ef.qrUrl).trim())}` : '';
+      return `<div class="ef-end-block">` +
+        (ef.showEndMark ? `<div class="ef-end-line"><span class="ef-end-word">${escHtml(String(ef.endText || 'HẾT').trim() || 'HẾT')}</span></div>` : '') +
+        (ef.showEndNote && ef.endNote ? `<div class="ef-end-note">${escHtml(String(ef.endNote).trim())}</div>` : '') +
+        (hasQr ? `<div><div class="ef-qr-wrap" style="--ef-qr-sz:${sz}px"><img class="ef-qr-img" src="${escHtml(qrSrc)}" alt="QR" width="${sz}" height="${sz}">${ef.qrLabel ? `<span class="ef-qr-lbl">${escHtml(String(ef.qrLabel).trim())}</span>` : ''}</div></div>` : '') +
+        `</div>`;
+    })();
+
     return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(docTitle)}${includeSol ? ' — Đáp án' : ''}</title>${fontHead}${katexHead}
 <style>
   @page{size:A4;margin:16mm}
@@ -1369,7 +1491,16 @@ document.addEventListener('DOMContentLoaded', function () {
   pre{margin:0;font-family:'Courier New',monospace;white-space:pre-wrap;font-size:12.5px}
   ul{margin:4px 0 8px 1.4em;padding:0}li{margin-bottom:3px;font-size:13.5px}
   .katex-display{margin:.6em 0;overflow-x:auto;overflow-y:hidden}
-  .end{text-align:center;font-weight:700;margin-top:26px;letter-spacing:.12em}
+  .katex-mathml{position:absolute!important;clip:rect(1px,1px,1px,1px)!important;padding:0!important;border:0!important;height:1px!important;width:1px!important;overflow:hidden!important}
+  .ef-end-block{margin-top:26px;text-align:center;break-inside:avoid;page-break-inside:avoid}
+  .ef-end-line{display:flex;align-items:center;justify-content:center;gap:12px;max-width:420px;margin:0 auto}
+  .ef-end-line::before,.ef-end-line::after{content:"";flex:1;height:1.5px;background:linear-gradient(90deg,transparent,#94A3B8,#0F172A)}
+  .ef-end-line::after{background:linear-gradient(90deg,#0F172A,#94A3B8,transparent)}
+  .ef-end-word{font-weight:800;font-size:14px;letter-spacing:.2em;text-transform:uppercase}
+  .ef-end-note{margin-top:8px;font-size:13px;font-style:italic;white-space:pre-line;color:#1E293B}
+  .ef-qr-wrap{margin-top:12px;display:inline-flex;flex-direction:column;align-items:center;padding:6px;border:1px solid #CBD5E1;border-radius:8px;background:#fff}
+  .ef-qr-img{display:block;width:var(--ef-qr-sz,76px);height:var(--ef-qr-sz,76px);background:#fff}
+  .ef-qr-lbl{font-size:11px;font-weight:700;color:#334155;margin-top:4px}
   .page-break{page-break-before:always;break-before:page}
   .page-break-after{page-break-after:always;break-after:page}
   .no-p{max-width:820px;margin:0 auto 12px;text-align:right}
@@ -1377,7 +1508,7 @@ document.addEventListener('DOMContentLoaded', function () {
   @media print{.no-p{display:none!important}.katex-display{overflow:visible!important}}
 </style></head><body>
 <div class="no-p"><button onclick="window.print()">🖨 In / Lưu PDF (${isColor ? 'Bản màu' : 'Thuần đen trắng'}${includeSol ? ' + Lời giải' : ''})</button></div>
-<div class="sheet">${overviewHtml}${probHtml}<div class="end">— HẾT —</div></div>${katexBoot}</body></html>`;
+<div class="sheet">${overviewHtml}${probHtml}${endBlockHtml}</div>${katexBoot}</body></html>`;
   }
 
   function buildStatementHtml(p) {
@@ -1408,7 +1539,9 @@ document.addEventListener('DOMContentLoaded', function () {
       : readExportScope(o.scope || 'folder');
 
     const probs = bundle.problems.length ? bundle.problems : [readCurrentProblemFromPage()];
-    const pkgSlug = safeSlug(o.pkgName || bundle.slug, 'CONTEST').toUpperCase();
+    const firstCode = safeSlug(o.code || (probs[0] && probs[0].code), 'PROB').toUpperCase();
+    const pkgSlug = safeSlug(o.pkgName || (probs.length === 1 ? firstCode : bundle.slug), firstCode).toUpperCase();
+    const filePrefix = probs.length === 1 ? firstCode : pkgSlug;
     const hasAnySol = probs.some((pr) => pr.hasSolution) || Boolean(o.solutionCode && o.solutionCode.trim());
 
     const incColor = o.includeColor !== false;
@@ -1424,86 +1557,26 @@ document.addEventListener('DOMContentLoaded', function () {
     const files = [];
     const docOptsBase = { examMeta: bundle.examMeta, docTitle: bundle.title, pageBreakEach };
 
-    // 1. All 4 Print-Ready HTML Editions
-    if (incColor) {
-      files.push({ name: `${pkgSlug}/01_de_thi_in/01_DE_BAN_MAU.html`, data: renderEditionHtml(probs, Object.assign({}, docOptsBase, { theme: 'color', includeSolution: false })) });
-    }
-    if (incPlain) {
-      files.push({ name: `${pkgSlug}/01_de_thi_in/02_DE_THUAN_VAN_BAN.html`, data: renderEditionHtml(probs, Object.assign({}, docOptsBase, { theme: 'plain', includeSolution: false })) });
-    }
-    if (incColor && incSol) {
-      files.push({ name: `${pkgSlug}/01_de_thi_in/03_DE_BAN_MAU_VA_LOI_GIAI.html`, data: renderEditionHtml(probs, Object.assign({}, docOptsBase, { theme: 'color', includeSolution: true })) });
-    }
-    if (incPlain && incSol) {
-      files.push({ name: `${pkgSlug}/01_de_thi_in/04_DE_THUAN_VA_LOI_GIAI.html`, data: renderEditionHtml(probs, Object.assign({}, docOptsBase, { theme: 'plain', includeSolution: true })) });
-    }
-
-    // 2. Multi-Problem Word (.docx) Editions (store raw Uint8Array parts from buildDocxBlob -> note STORE zip works great!)
+    // 1. 01_De_Thi/ — Word (.docx) + real PDFs (added in downloadContestZip; NO HTML files bundled!)
     if (incDocx) {
       const docxMain = buildDocxBlob(probs, Object.assign({}, docOptsBase, { includeSolution: false }));
-      files.push({ name: `${pkgSlug}/02_word_docx/${pkgSlug}_DE_THI.docx`, data: docxMain });
+      files.push({ name: `${pkgSlug}/01_De_Thi/${filePrefix}_DE_THI.docx`, data: docxMain });
       if (incSol) {
         const docxSol = buildDocxBlob(probs, Object.assign({}, docOptsBase, { includeSolution: true }));
-        files.push({ name: `${pkgSlug}/02_word_docx/${pkgSlug}_DE_VA_LOI_GIAI.docx`, data: docxSol });
+        files.push({ name: `${pkgSlug}/01_De_Thi/${filePrefix}_DE_VA_LOI_GIAI.docx`, data: docxSol });
       }
     }
 
-    // 3. Web-Importable JSON (version: 2) + Machine-Readable manifest.json
-    if (incJson) {
-      const webJson = bundle.importJson || {
-        version: 2,
-        folders: [{
-          name: bundle.title || pkgSlug,
-          color: '#2563EB',
-          activeProblemIdx: 0,
-          examMeta: bundle.examMeta || {},
-          problems: probs.map((pr) => ({ name: pr.title, state: pr.rawState || null })),
-        }],
-      };
-      files.push({ name: `${pkgSlug}/03_nhap_lai_web/${pkgSlug}_IMPORT_WEB.json`, data: JSON.stringify(webJson, null, 2) });
-    }
-    files.push({
-      name: `${pkgSlug}/03_nhap_lai_web/manifest.json`,
-      data: JSON.stringify({
-        exportedAt: new Date().toISOString(),
-        generator: 'PokéLab Studio Export Kit v2',
-        packageName: pkgSlug,
-        title: bundle.title,
-        problemCount: probs.length,
-        hasSolutions: hasAnySol,
-        problems: probs.map((pr) => ({
-          code: pr.code,
-          title: pr.title,
-          timeLimitSec: parseTimeSec(pr.timeLimit),
-          memLimitMB: parseMemMb(pr.memLimit),
-          subtasks: (pr.subtasks || []).length,
-          samples: (pr.samples || []).length,
-          hasSolution: pr.hasSolution,
-          tags: pr.tags || [],
-          difficulty: pr.difficulty || '',
-        })),
-      }, null, 2),
-    });
-
-    // 4. OJ Markdown
-    if (incJudge) {
-      files.push({
-        name: `${pkgSlug}/04_oj_markdown/ALL_STATEMENTS.md`,
-        data: probs.map((pr) => buildStatementMd(pr, { includeSolution: incSol })).join('\n---\n\n'),
-      });
-    }
-
-    // 5. Per-problem configs, Markdown, code, samples
+    // 2. 02_Test_Va_Cham/ — Samples + Generated Tests + Judge Configs together!
+    const useChk = Boolean(o.useChecker || (window.PokeChecker && window.PokeChecker.loadState().enabled));
     probs.forEach((p) => {
       const code = safeSlug(p.code, 'PROB').toUpperCase();
       const tl = o.timeLimit || parseTimeSec(p.timeLimit);
       const ml = o.memLimit || parseMemMb(p.memLimit);
 
       if (incJudge) {
-        files.push({ name: `${pkgSlug}/04_oj_markdown/${code}.md`, data: buildStatementMd(p, { includeSolution: incSol }) });
-        const useChk = Boolean(o.useChecker || (window.PokeChecker && window.PokeChecker.loadState().enabled));
         files.push({
-          name: `${pkgSlug}/05_cau_hinh_cham/${code}/problem.yaml`,
+          name: `${pkgSlug}/02_Test_Va_Cham/${code}/problem.yaml`,
           data: [
             `code: "${code}"`,
             `title: "${String(p.title || code).replace(/"/g, '\\"')}"`,
@@ -1517,40 +1590,41 @@ document.addEventListener('DOMContentLoaded', function () {
           ].filter(Boolean).join('\n') + '\n',
         });
         files.push({
-          name: `${pkgSlug}/05_cau_hinh_cham/${code}/config.ini`,
+          name: `${pkgSlug}/02_Test_Va_Cham/${code}/config.ini`,
           data: `[Settings]\nTimeLimit=${tl}\nMemoryLimit=${ml}\nInputFile=${code}.INP\nOutputFile=${code}.OUT\nChecker=${useChk ? 'checker.exe' : 'ncmp'}\nUseStandardIO=0\n`,
         });
         files.push({
-          name: `${pkgSlug}/05_cau_hinh_cham/${code}/domjudge.ini`,
+          name: `${pkgSlug}/02_Test_Va_Cham/${code}/domjudge.ini`,
           data: `probid=${code}\nname='${String(p.title || code).replace(/'/g, '')}'\ntimelimit=${tl}\nmemlimit=${ml}\n${useChk ? 'special_run=checker\n' : ''}`,
         });
-      }
-
-      if (incCode) {
-        if (probs.length === 1 && o.solutionCode && o.solutionCode.trim()) {
-          const ext = o.solutionLang === 'py' ? 'py' : o.solutionLang === 'js' ? 'js' : 'cpp';
-          files.push({ name: `${pkgSlug}/06_code_va_sinh_test/${code}/solution.${ext}`, data: o.solutionCode });
-        } else if (p.solutionCode && p.solutionCode.trim()) {
-          const ext = p.solutionLang === 'py' ? 'py' : p.solutionLang === 'js' ? 'js' : p.solutionLang === 'pas' ? 'pas' : 'cpp';
-          files.push({ name: `${pkgSlug}/06_code_va_sinh_test/${code}/solution.${ext}`, data: p.solutionCode });
-        }
-        if (probs.length === 1 && o.genPy && o.genPy.trim()) {
-          files.push({ name: `${pkgSlug}/06_code_va_sinh_test/${code}/gen.py`, data: o.genPy });
-        }
       }
 
       if (incSamples) {
         (p.samples || []).forEach((t, i) => {
           const n = String(i + 1).padStart(2, '0');
-          files.push({ name: `${pkgSlug}/07_samples/${code}/sample${n}.inp`, data: (t.input || '') + '\n' });
-          files.push({ name: `${pkgSlug}/07_samples/${code}/sample${n}.out`, data: (t.output || '') + '\n' });
+          files.push({ name: `${pkgSlug}/02_Test_Va_Cham/samples/${code}/sample${n}.inp`, data: (t.input || '') + '\n' });
+          files.push({ name: `${pkgSlug}/02_Test_Va_Cham/samples/${code}/sample${n}.out`, data: (t.output || '') + '\n' });
         });
+      }
+
+      // 3. 03_Code/ — Initial solution/gen code (auto-completed to all 3 langs cpp/py/js in downloadContestZip!)
+      if (incCode) {
+        if (probs.length === 1 && o.solutionCode && o.solutionCode.trim()) {
+          const ext = o.solutionLang === 'py' ? 'py' : o.solutionLang === 'js' ? 'js' : 'cpp';
+          files.push({ name: `${pkgSlug}/03_Code/${code}/solve.${ext}`, data: o.solutionCode });
+        } else if (p.solutionCode && p.solutionCode.trim()) {
+          const ext = p.solutionLang === 'py' ? 'py' : p.solutionLang === 'js' ? 'js' : p.solutionLang === 'pas' ? 'pas' : 'cpp';
+          files.push({ name: `${pkgSlug}/03_Code/${code}/solve.${ext}`, data: p.solutionCode });
+        }
+        if (probs.length === 1 && o.genPy && o.genPy.trim()) {
+          files.push({ name: `${pkgSlug}/03_Code/${code}/gen.py`, data: o.genPy });
+        }
       }
     });
 
     if (incJudge) {
       files.push({
-        name: `${pkgSlug}/05_cau_hinh_cham/polygon_checklist.txt`,
+        name: `${pkgSlug}/02_Test_Va_Cham/polygon_checklist.txt`,
         data: [
           `CHECKLIST KIỂM TRA ĐỀ THI — ${pkgSlug}`,
           `Số bài: ${probs.length}`,
@@ -1567,12 +1641,12 @@ document.addEventListener('DOMContentLoaded', function () {
       const code = safeSlug(o.code || probs[0].code, 'PROB').toUpperCase();
       o.tests.forEach((t, i) => {
         const idx = String(i + 1).padStart(3, '0');
-        files.push({ name: `${pkgSlug}/tests/TEST${idx}/${code}.INP`, data: t.input || '' });
-        if (t.output != null) files.push({ name: `${pkgSlug}/tests/TEST${idx}/${code}.OUT`, data: t.output });
+        files.push({ name: `${pkgSlug}/02_Test_Va_Cham/tests/TEST${idx}/${code}.INP`, data: t.input || '' });
+        if (t.output != null) files.push({ name: `${pkgSlug}/02_Test_Va_Cham/tests/TEST${idx}/${code}.OUT`, data: t.output });
       });
     }
 
-    // Complete README guide
+    // Concise README guide matching exact 3-folder structure
     files.unshift({
       name: `${pkgSlug}/README.txt`,
       data: [
@@ -1580,20 +1654,14 @@ document.addEventListener('DOMContentLoaded', function () {
         `Xuất từ PokéLab Studio lúc: ${new Date().toLocaleString('vi-VN')}`,
         `Tổng số bài: ${probs.length}${hasAnySol ? ' (Có lời giải & code mẫu)' : ''}`,
         '',
-        'Cấu trúc thư mục:',
-        '- 01_pdf_in/            : File PDF thật chụp đúng giao diện khi bấm In ở trang chính (01_DE_BAN_MAU.pdf, 02_DE_THUAN_VAN_BAN.pdf, 03_DE_BAN_MAU_VA_LOI_GIAI.pdf, 04_DE_THUAN_VA_LOI_GIAI.pdf).',
-        '- 01_de_thi_in/         : 4 bản HTML dự phòng có sẵn KaTeX (mở offline hoặc Ctrl+P để xuất PDF dạng text vector).',
-        '- 02_word_docx/         : File Word (.docx) gộp toàn bộ bài (bản đề & bản kèm full lời giải nếu có).',
-        '- 03_nhap_lai_web/      : File *_IMPORT_WEB.json chuẩn version 2 để nhập ngược vào PokéLab Studio + manifest.json.',
-        '- 04_oj_markdown/       : Markdown dán trực tiếp lên VNOJ / DMOJ / Codeforces.',
-        '- 05_cau_hinh_cham/     : Cấu hình Themis (config.ini), CMS (problem.yaml), DOMjudge (domjudge.ini) & checklist.',
-        '- 06_code_va_sinh_test/ : Code chuẩn solution.<ext> & script sinh test gen.py (nếu có).',
-        '- 07_samples/           : Toàn bộ bộ test mẫu .inp / .out.',
-        '- tests/                : Bộ test chấm đầy đủ (khi xuất từ Sinh Test Studio).',
+        'Cấu trúc thư mục (3 phần gọn gàng):',
+        '- 01_De_Thi/        : Toàn bộ PDF chuẩn in (Bản màu 80%, Thuần đen trắng, kèm Lời giải nếu có) + file Word (.docx).',
+        '- 02_Test_Va_Cham/  : Test mẫu (samples/), test sinh (tests/), cấu hình Themis/CMS/DOMjudge & checklist.',
+        '- 03_Code/          : Code sinh test (gen.py / gen.cpp / gen.js), code giải (solve.cpp / solve.py / solve.js) & checker (nếu bật).',
       ].join('\n') + '\n',
     });
 
-    return { code: pkgSlug, files, problemCount: probs.length, hasAnySol };
+    return { code: pkgSlug, filePrefix, probs, files, problemCount: probs.length, hasAnySol };
   }
 
   // ---------- Lazy-load html2pdf.js & capture EXACT main-page print views as real PDFs ----------
@@ -1630,16 +1698,20 @@ document.addEventListener('DOMContentLoaded', function () {
     });
     if (!res || !res.container) return null;
     const container = res.container;
-    const prevCss = container.getAttribute('style') || '';
-    const prevClass = container.className || '';
-    // Render #printAllContainer at (0,0) behind the UI backdrop at exact A4 width (794px) so html2canvas never clips offscreen!
-    container.classList.remove('no-print');
-    container.style.cssText = 'display:block!important;position:absolute!important;left:0!important;top:0!important;width:794px!important;background:#ffffff!important;color:#000000!important;z-index:-9999!important;pointer-events:none!important;padding:0!important;margin:0!important;box-sizing:border-box!important;';
-    await new Promise((r) => setTimeout(r, 140));
+
+    // Build an isolated pure-white A4 capture node (794px = 210mm) so html2pdf NEVER inherits Dark Mode or cosmic stripes!
+    const stage = document.createElement('div');
+    stage.id = 'pkPdfCaptureStage';
+    stage.style.cssText = 'width:794px;min-height:100px;margin:0;padding:0 28px;background:#ffffff;color:#000000;box-sizing:border-box;font-size:inherit;line-height:inherit;position:relative;';
+    stage.innerHTML = container.innerHTML;
+    // Strip any print-hidden remnants inside cloned DOM
+    stage.querySelectorAll('.solution-hide-print, .no-print').forEach((el) => el.remove());
+
+    await new Promise((r) => setTimeout(r, 80));
     try {
       const pdfBuf = await html2pdf()
         .set({
-          margin: [8, 8, 8, 8],
+          margin: [8, 0, 8, 0],
           filename: cfg.filename || 'exam.pdf',
           image: { type: 'jpeg', quality: 0.95 },
           html2canvas: {
@@ -1647,20 +1719,85 @@ document.addEventListener('DOMContentLoaded', function () {
             useCORS: true,
             backgroundColor: '#ffffff',
             logging: false,
-            windowWidth: 794,
+            x: 0,
+            y: 0,
             scrollX: 0,
             scrollY: 0,
+            width: 794,
+            windowWidth: 794,
+            onclone: (clonedDoc) => {
+              clonedDoc.documentElement.setAttribute('data-theme', 'light');
+              clonedDoc.documentElement.classList.remove('dark');
+              const st = clonedDoc.createElement('style');
+              st.textContent = `
+                html, body {
+                  background: #ffffff !important;
+                  background-image: none !important;
+                  color: #000000 !important;
+                  margin: 0 !important;
+                  padding: 0 !important;
+                  width: 794px !important;
+                  height: auto !important;
+                  min-height: 0 !important;
+                  overflow: visible !important;
+                }
+                body::before, body::after,
+                .cfx-layer, .tg-amb, .pk-amb, .poke-ambient,
+                #pokeCursor, #pkExportModal, #renderStatusBar, .no-print {
+                  display: none !important;
+                  opacity: 0 !important;
+                }
+                body > :not(.html2pdf__overlay):not(#pkPdfCaptureStage):not(style):not(link) {
+                  display: none !important;
+                }
+                .html2pdf__overlay {
+                  position: static !important;
+                  inset: auto !important;
+                  width: 794px !important;
+                  height: auto !important;
+                  overflow: visible !important;
+                  background: #ffffff !important;
+                  opacity: 1 !important;
+                  z-index: 1 !important;
+                }
+                .html2pdf__container {
+                  position: static !important;
+                  width: 794px !important;
+                  height: auto !important;
+                  margin: 0 !important;
+                  padding: 0 !important;
+                  background: #ffffff !important;
+                  transform: none !important;
+                }
+                #pkPdfCaptureStage,
+                #pkPdfCaptureStage .print-multi-page,
+                #pkPdfCaptureStage .print-sheet,
+                #pkPdfCaptureStage .plain-doc {
+                  display: block !important;
+                  background: #ffffff !important;
+                  background-image: none !important;
+                  color: #000000 !important;
+                  box-shadow: none !important;
+                  border-color: #cbd5e1 !important;
+                  max-width: 100% !important;
+                  width: 100% !important;
+                  margin: 0 !important;
+                  zoom: 1 !important;
+                  transform: none !important;
+                }
+                #pkPdfCaptureStage .print-sheet { padding: 8px 4px !important; border: 0 !important; border-radius: 0 !important; }
+                #pkPdfCaptureStage .plain-doc { padding: 4px 4px !important; }
+              `;
+              clonedDoc.head.appendChild(st);
+            },
           },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
           pagebreak: { mode: ['css', 'legacy'] },
         })
-        .from(container)
+        .from(stage)
         .outputPdf('arraybuffer');
       return new Uint8Array(pdfBuf);
     } finally {
-      container.className = prevClass;
-      if (prevCss) container.setAttribute('style', prevCss);
-      else container.removeAttribute('style');
       if (typeof bridge.clearPrintContainer === 'function') bridge.clearPrintContainer();
     }
   }
@@ -1670,24 +1807,28 @@ document.addEventListener('DOMContentLoaded', function () {
     const html2pdf = await loadHtml2Pdf();
     const iframe = document.createElement('iframe');
     iframe.setAttribute('aria-hidden', 'true');
-    iframe.style.cssText = 'position:fixed;left:0;top:0;width:794px;height:1123px;border:0;z-index:-9999;pointer-events:none;background:#ffffff;opacity:0.01;';
+    iframe.style.cssText = 'position:fixed;left:0;top:0;width:794px;height:1123px;border:0;z-index:-9999;pointer-events:none;background:#ffffff;opacity:0;';
     document.body.appendChild(iframe);
     try {
       const doc = iframe.contentDocument;
       doc.open();
       doc.write(htmlContent);
       doc.close();
-      await new Promise((r) => setTimeout(r, 500));
-      if (iframe.contentWindow && iframe.contentWindow.document.fonts && iframe.contentWindow.document.fonts.ready) {
-        await Promise.race([iframe.contentWindow.document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
+      await new Promise((r) => setTimeout(r, 550));
+      if (doc.fonts && doc.fonts.ready) {
+        await Promise.race([doc.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
       }
-      const target = doc.body;
-      target.style.background = '#ffffff';
-      target.style.color = '#000000';
-      target.style.width = '794px';
+      const target = doc.getElementById('printAllContainer') || doc.body;
+      doc.documentElement.setAttribute('data-theme', 'light');
+      doc.body.style.cssText = 'margin:0;padding:0;width:794px;box-sizing:border-box;background:#ffffff;color:#000000;';
+      if (target !== doc.body) {
+        target.style.cssText = 'display:block;max-width:794px;width:794px;margin:0;padding:0 28px;box-sizing:border-box;background:#ffffff;color:#000000;box-shadow:none;border-radius:0;';
+      } else {
+        target.style.padding = '0 28px';
+      }
       const pdfBuf = await html2pdf()
         .set({
-          margin: [8, 8, 8, 8],
+          margin: [8, 0, 8, 0],
           filename: filename || 'exam.pdf',
           image: { type: 'jpeg', quality: 0.94 },
           html2canvas: {
@@ -1695,9 +1836,12 @@ document.addEventListener('DOMContentLoaded', function () {
             useCORS: true,
             backgroundColor: '#ffffff',
             logging: false,
-            windowWidth: 794,
+            x: 0,
+            y: 0,
             scrollX: 0,
             scrollY: 0,
+            width: 794,
+            windowWidth: 794,
           },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
           pagebreak: { mode: ['css', 'legacy'] },
@@ -1724,72 +1868,188 @@ document.addEventListener('DOMContentLoaded', function () {
     return out;
   }
 
+  // Try real Headless Chromium/Edge vector PDF endpoint first (100% identical to Chrome Ctrl+P!).
+  async function tryServerRenderPdf(htmlContent, filename) {
+    const apiBase = String(window.AI_STUDIO_API_BASE || window.__API_BASE__ || '').trim().replace(/\/+$/, '');
+    const r = await fetch(`${apiBase}/api/render-pdf`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ html: htmlContent, filename: filename || 'exam.pdf' }),
+    });
+    if (!r.ok) {
+      const errTxt = await r.text().catch(() => '');
+      throw new Error(errTxt || `HTTP ${r.status}`);
+    }
+    const ab = await r.arrayBuffer();
+    const bytes = new Uint8Array(ab);
+    if (bytes.length < 500 || bytes[0] !== 0x25 || bytes[1] !== 0x50 || bytes[2] !== 0x44 || bytes[3] !== 0x46) {
+      throw new Error('Server không trả về file PDF hợp lệ.');
+    }
+    return bytes;
+  }
+
+  // Compact floating progress pill for 1-click instant ZIP export (no checkbox modal!)
+  let zipToastEl = null, zipToastTimer = null;
+  function showZipToast(msg, state) {
+    if (!zipToastEl || !zipToastEl.parentElement) {
+      zipToastEl = document.createElement('div');
+      zipToastEl.id = 'pkZipToast';
+      zipToastEl.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:99999;display:inline-flex;align-items:center;gap:9px;padding:10px 15px;border-radius:12px;background:#0F172A;color:#F8FAFC;font-family:"Be Vietnam Pro",system-ui,sans-serif;font-size:12.5px;font-weight:700;box-shadow:0 16px 36px -12px rgba(15,23,42,.55);border:1.5px solid rgba(56,189,248,.45);max-width:92vw;';
+      document.body.appendChild(zipToastEl);
+    }
+    clearTimeout(zipToastTimer);
+    const ico = state === 'ok'
+      ? '<i class="fa-solid fa-circle-check" style="color:#34D399"></i>'
+      : state === 'err'
+        ? '<i class="fa-solid fa-circle-exclamation" style="color:#F87171"></i>'
+        : '<i class="fa-solid fa-spinner fa-spin" style="color:#38BDF8"></i>';
+    zipToastEl.style.borderColor = state === 'ok' ? '#10B981' : state === 'err' ? '#EF4444' : 'rgba(56,189,248,.45)';
+    zipToastEl.innerHTML = `${ico}<span>${escHtml(msg)}</span>`;
+    if (state === 'ok' || state === 'err') {
+      zipToastTimer = setTimeout(() => { if (zipToastEl) { zipToastEl.remove(); zipToastEl = null; } }, state === 'ok' ? 3600 : 6000);
+    }
+  }
+
+  async function autoConvertMissingLang(apiBase, code, fromLang, toLangs, role) {
+    if (!code || !String(code).trim() || !toLangs.length) return {};
+    try {
+      const r = await fetch(`${apiBase}/api/ai-convert-code`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, fromLang, toLangs, role }),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && d.ok && d.files) return d.files;
+    } catch {}
+    return {};
+  }
+
   async function downloadContestZip(opts) {
     const o = opts || {};
-    const onProg = typeof o.onProgress === 'function' ? o.onProgress : () => {};
-    const { code, files, problemCount, hasAnySol } = buildContestPackageFiles(o);
-    const hasMainBridge = Boolean(window.__aiStudioBridge && typeof window.__aiStudioBridge.buildPrintContainer === 'function');
-    const incPdf = o.includePdf !== false;
+    const autoToast = Boolean(o.autoToast);
+    const onProg = (msg) => {
+      if (typeof o.onProgress === 'function') o.onProgress(msg);
+      if (autoToast) showZipToast(msg, 'run');
+    };
+    const apiBase = String(window.AI_STUDIO_API_BASE || window.__API_BASE__ || '').trim().replace(/\/+$/, '');
+    const { code, filePrefix, probs, files, problemCount, hasAnySol } = buildContestPackageFiles(o);
+    const hasExactBuilder = Boolean(window.__aiStudioBridge && typeof window.__aiStudioBridge.buildExactPrintHtml === 'function');
     const incColor = o.includeColor !== false;
     const incPlain = o.includePlain !== false;
     const incSol = o.includeSolution !== false && hasAnySol;
     const scope = o.scope || 'folder';
     const pageBreakEach = o.pageBreakEach !== false;
 
+    const pfx = filePrefix || code;
     const pdfJobs = [];
-    if (incPdf) {
-      if (incColor) pdfJobs.push({ mode: 'color', includeSolutions: false, path: `${code}/01_pdf_in/01_DE_BAN_MAU.pdf`, htmlSuffix: '01_de_thi_in/01_DE_BAN_MAU.html', label: 'Bản màu' });
-      if (incPlain) pdfJobs.push({ mode: 'plain', includeSolutions: false, path: `${code}/01_pdf_in/02_DE_THUAN_VAN_BAN.pdf`, htmlSuffix: '01_de_thi_in/02_DE_THUAN_VAN_BAN.html', label: 'Bản thuần' });
-      if (incColor && incSol) pdfJobs.push({ mode: 'color', includeSolutions: true, path: `${code}/01_pdf_in/03_DE_BAN_MAU_VA_LOI_GIAI.pdf`, htmlSuffix: '01_de_thi_in/03_DE_BAN_MAU_VA_LOI_GIAI.html', label: 'Màu + Lời giải' });
-      if (incPlain && incSol) pdfJobs.push({ mode: 'plain', includeSolutions: true, path: `${code}/01_pdf_in/04_DE_THUAN_VA_LOI_GIAI.pdf`, htmlSuffix: '01_de_thi_in/04_DE_THUAN_VA_LOI_GIAI.html', label: 'Thuần + Lời giải' });
-    }
+    if (incColor) pdfJobs.push({ mode: 'color', includeSolutions: false, pdfPath: `${code}/01_De_Thi/${pfx}_BAN_MAU.pdf`, label: 'Bản màu' });
+    if (incPlain) pdfJobs.push({ mode: 'plain', includeSolutions: false, pdfPath: `${code}/01_De_Thi/${pfx}_THUAN_VAN_BAN.pdf`, label: 'Bản thuần' });
+    if (incColor && incSol) pdfJobs.push({ mode: 'color', includeSolutions: true, pdfPath: `${code}/01_De_Thi/${pfx}_BAN_MAU_VA_LOI_GIAI.pdf`, label: 'Màu + Lời giải' });
+    if (incPlain && incSol) pdfJobs.push({ mode: 'plain', includeSolutions: true, pdfPath: `${code}/01_De_Thi/${pfx}_THUAN_VA_LOI_GIAI.pdf`, label: 'Thuần + Lời giải' });
 
     const pdfErrors = [];
+    let pdfCount = 0;
     for (let i = 0; i < pdfJobs.length; i++) {
       const job = pdfJobs[i];
       onProg(`Tạo PDF ${i + 1}/${pdfJobs.length}: ${job.label}…`);
-      try {
-        let bytes = null;
-        if (hasMainBridge) {
-          bytes = await captureMainPagePdfBytes({
+      let htmlToPrint = '';
+      if (hasExactBuilder) {
+        try {
+          htmlToPrint = await window.__aiStudioBridge.buildExactPrintHtml({
             mode: job.mode,
             includeSolutions: job.includeSolutions,
             scope,
             pageBreakEach,
-            filename: job.path.split('/').pop(),
-          });
-        } else {
-          const htmlEntry = files.find((f) => f.name.endsWith(job.htmlSuffix));
-          if (htmlEntry && typeof htmlEntry.data === 'string') {
-            bytes = await captureHtmlEditionPdfBytes(htmlEntry.data, job.path.split('/').pop());
-          }
+            title: o.pkgName || code,
+          }) || '';
+        } catch {}
+      }
+      if (!htmlToPrint) {
+        htmlToPrint = renderEditionHtml(probs, {
+          examMeta: o.examMeta || (readExportScope(scope).examMeta || {}),
+          docTitle: o.pkgName || code,
+          pageBreakEach,
+          theme: job.mode,
+          includeSolution: job.includeSolutions,
+        });
+      }
+
+      let bytes = null;
+      try {
+        bytes = await tryServerRenderPdf(htmlToPrint, job.pdfPath.split('/').pop());
+      } catch (srvErr) {
+        try {
+          bytes = await captureHtmlEditionPdfBytes(htmlToPrint, job.pdfPath.split('/').pop());
+        } catch (cliErr) {
+          pdfErrors.push(`${job.label}: server (${srvErr.message || srvErr}) / client (${cliErr.message || cliErr})`);
         }
-        if (bytes && bytes.length > 500) {
-          files.push({ name: job.path, data: bytes });
-        } else {
-          pdfErrors.push(`${job.label}: không tạo được dữ liệu PDF (bytes rỗng).`);
-        }
-      } catch (err) {
-        pdfErrors.push(`${job.label}: ${err.message || err}`);
+      }
+
+      if (bytes && bytes.length > 500) {
+        files.push({ name: job.pdfPath, data: bytes });
+        pdfCount++;
+      } else if (!pdfErrors.some((e) => e.startsWith(job.label))) {
+        pdfErrors.push(`${job.label}: dữ liệu PDF rỗng.`);
       }
     }
     if (pdfErrors.length) {
       files.push({
-        name: `${code}/01_pdf_in/PDF_NOTE.txt`,
-        data: `Một số file PDF không chụp tự động được (thường do mất mạng không tải được html2pdf.js):\n- ${pdfErrors.join('\n- ')}\n\nBạn có thể mở các file HTML trong 01_de_thi_in/ rồi bấm Ctrl+P → Lưu PDF.`,
+        name: `${code}/01_De_Thi/PDF_NOTE.txt`,
+        data: `Một số file PDF không tạo tự động được:\n- ${pdfErrors.join('\n- ')}\n`,
       });
     }
 
-    // If Checker is enabled/checked, auto-include existing checker OR call AI to generate one per problem!
+    // 3. Ensure ALL 3 languages (gen.py/cpp/js + solve.cpp/py/js + checker) in 03_Code/<CODE>/!
+    const existingNames = new Set(files.map((f) => f.name));
+    const pushIfMissing = (path, content) => {
+      if (!content || !String(content).trim() || existingNames.has(path)) return;
+      existingNames.add(path);
+      files.push({ name: path, data: String(content).endsWith('\n') ? String(content) : String(content) + '\n' });
+    };
+
+    if (Array.isArray(o.extraCodeFiles) && o.extraCodeFiles.length) {
+      const targetCode = safeSlug(o.code || probs[0].code, 'PROB').toUpperCase();
+      o.extraCodeFiles.forEach((ef) => {
+        const baseName = String(ef.path || '').replace(/^source\//, '');
+        if (baseName) pushIfMissing(`${code}/03_Code/${targetCode}/${baseName}`, ef.content);
+      });
+    }
+
+    // Auto-fill missing solve.{cpp,py,js} & gen.{py,cpp,js} via AI for each problem that has at least 1 lang
+    for (const prob of probs) {
+      const pCode = safeSlug(prob.code, 'PROB').toUpperCase();
+      const folder = `${code}/03_Code/${pCode}`;
+      const solEntry = files.find((f) => new RegExp(`^${folder}/solve\\.(cpp|py|js)$`).test(f.name));
+      if (solEntry && typeof solEntry.data === 'string') {
+        const fromL = solEntry.name.endsWith('.py') ? 'py' : solEntry.name.endsWith('.js') ? 'js' : 'cpp';
+        const miss = ['cpp', 'py', 'js'].filter((l) => !existingNames.has(`${folder}/solve.${l}`));
+        if (miss.length) {
+          onProg(`Dịch ${pCode}/solve.${fromL} → ${miss.map((m) => '.' + m).join(', ')}…`);
+          const conv = await autoConvertMissingLang(apiBase, solEntry.data, fromL, miss, 'solve');
+          miss.forEach((m) => pushIfMissing(`${folder}/solve.${m}`, conv[m]));
+        }
+      }
+      const genEntry = files.find((f) => new RegExp(`^${folder}/gen\\.(py|cpp|js)$`).test(f.name));
+      if (genEntry && typeof genEntry.data === 'string') {
+        const fromL = genEntry.name.endsWith('.py') ? 'py' : genEntry.name.endsWith('.js') ? 'js' : 'cpp';
+        const miss = ['py', 'cpp', 'js'].filter((l) => !existingNames.has(`${folder}/gen.${l}`));
+        if (miss.length) {
+          onProg(`Dịch ${pCode}/gen.${fromL} → ${miss.map((m) => '.' + m).join(', ')}…`);
+          const conv = await autoConvertMissingLang(apiBase, genEntry.data, fromL, miss, 'gen');
+          miss.forEach((m) => pushIfMissing(`${folder}/gen.${m}`, conv[m]));
+        }
+      }
+    }
+
+    // Checker files in 03_Code/<CODE>/checker.{cpp,py,js} (auto-AI if enabled & empty!)
     const useChecker = Boolean(o.useChecker || (window.PokeChecker && window.PokeChecker.loadState().enabled));
     if (useChecker && window.PokeChecker) {
-      const scopeInfo = readExportScope(scope);
-      const checkerErrors = [];
-      for (const prob of scopeInfo.problems) {
+      for (const prob of probs) {
         const pCode = safeSlug(prob.code, 'PROB').toUpperCase();
+        if (existingNames.has(`${code}/03_Code/${pCode}/checker.cpp`)) continue;
         try {
           const chkRes = await window.PokeChecker.ensureCheckerFiles({
-            apiBase: String(window.AI_STUDIO_API_BASE || window.__API_BASE__ || '').trim().replace(/\/+$/, ''),
+            apiBase,
             problemCode: pCode,
             problemCtx: {
               problemTitle: prob.title || '',
@@ -1803,31 +2063,26 @@ document.addEventListener('DOMContentLoaded', function () {
               solutionCode: prob.solutionCode || '',
             },
           }, onProg);
-          ['cpp', 'py', 'js'].forEach((l) => {
-            if (chkRes.code[l] && chkRes.code[l].trim()) {
-              files.push({
-                name: `${code}/06_code_va_sinh_test/${pCode}/checker.${l}`,
-                data: chkRes.code[l].endsWith('\n') ? chkRes.code[l] : chkRes.code[l] + '\n',
-              });
-            }
-          });
+          ['cpp', 'py', 'js'].forEach((l) => pushIfMissing(`${code}/03_Code/${pCode}/checker.${l}`, chkRes.code[l]));
         } catch (err) {
-          checkerErrors.push(`${pCode}: ${err.message || err}`);
+          pushIfMissing(`${code}/03_Code/${pCode}/CHECKER_NOTE.txt`, `Chưa tự sinh được checker: ${err.message || err}\n`);
         }
-      }
-      if (checkerErrors.length) {
-        files.push({
-          name: `${code}/06_code_va_sinh_test/CHECKER_NOTE.txt`,
-          data: `Một số checker chưa tự sinh được bằng AI:\n- ${checkerErrors.join('\n- ')}\n`,
-        });
       }
     }
 
     onProg('Đang nén gói .ZIP…');
     const resolved = await resolveFilesForZip(files);
     const blob = buildZipBlob(resolved);
-    downloadBlob(blob, `${code}_FULL_PACKAGE.zip`);
-    return { code, fileCount: resolved.length, problemCount, hasAnySol, pdfCount: pdfJobs.length - pdfErrors.length, pdfErrors };
+    downloadBlob(blob, `${pfx}_FULL_PACKAGE.zip`);
+    if (autoToast) {
+      showZipToast(
+        pdfErrors.length
+          ? `Đã tải ${pfx}_FULL_PACKAGE.zip (${resolved.length} file, ${pdfCount} PDF · có lưu ý PDF_NOTE.txt)`
+          : `Đã tải ${pfx}_FULL_PACKAGE.zip (${resolved.length} file · ${pdfCount} PDF)`,
+        pdfErrors.length ? 'err' : 'ok',
+      );
+    }
+    return { code: pfx, fileCount: resolved.length, problemCount, hasAnySol, pdfCount, pdfErrors };
   }
 
   // ---------- Sleek PokéLab Export Studio Modal (ZIP + Multi-Problem DOCX!) ----------
@@ -1871,130 +2126,22 @@ document.addEventListener('DOMContentLoaded', function () {
     document.head.appendChild(s);
   }
 
+  // Direct 1-click export (no checkbox modal!)
   function openPackageModal(mode) {
-    ensureModalCss();
-    const old = document.getElementById('pkExportModal');
-    if (old) old.remove();
-
-    const curInfo = readExportScope('folder');
-    const allInfo = readExportScope('all');
-    const oneInfo = readExportScope('current');
-    let scope = curInfo.problems.length > 1 ? 'folder' : 'current';
-
-    const bd = document.createElement('div');
-    bd.id = 'pkExportModal';
-    bd.className = 'pke-bd';
-    bd.innerHTML = `
-      <div class="pke-card">
-        <div class="pke-top"></div>
-        <div class="pke-head">
-          <h3><i class="fa-solid fa-box-archive"></i> ${mode === 'docx' ? 'Xuất Word (.docx) chuẩn đề thi' : 'Xuất gói bài thi đầy đủ (.zip)'}</h3>
-          <button type="button" class="pke-x" data-close>✕</button>
-        </div>
-        <div class="pke-body">
-          <div>
-            <div class="pke-lbl">Phạm vi bài xuất</div>
-            <div class="pke-segs">
-              <button type="button" class="pke-seg ${scope === 'current' ? 'on' : ''}" data-sc="current">Bài đang mở (1)</button>
-              <button type="button" class="pke-seg ${scope === 'folder' ? 'on' : ''}" data-sc="folder">Cả thư mục (${curInfo.problems.length})</button>
-              <button type="button" class="pke-seg" data-sc="all">Tất cả (${allInfo.problems.length})</button>
-            </div>
-          </div>
-          <div>
-            <div class="pke-lbl">Tên gói / file</div>
-            <input id="pkeName" class="pke-in" type="text" value="${escHtml(scope === 'folder' ? curInfo.slug : oneInfo.slug)}">
-          </div>
-          <div>
-            <div class="pke-lbl">Nội dung đóng gói (tự động đầy đủ)</div>
-            <div class="pke-grid">
-              <label class="pke-chk"><input type="checkbox" id="pkePdf" checked> PDF thật (từ trang chính)</label>
-              <label class="pke-chk"><input type="checkbox" id="pkeColor" checked> Bản in màu (PDF + HTML)</label>
-              <label class="pke-chk"><input type="checkbox" id="pkePlain" checked> Bản in thuần (PDF + HTML)</label>
-              <label class="pke-chk"><input type="checkbox" id="pkeSol" checked> Kèm Full Lời giải (nếu có)</label>
-              <label class="pke-chk"><input type="checkbox" id="pkeDocx" checked> Word .docx (nhiều bài)</label>
-              <label class="pke-chk"><input type="checkbox" id="pkeJson" checked> JSON nhập lại Web (v2)</label>
-              <label class="pke-chk"><input type="checkbox" id="pkeJudge" checked> Themis / CMS / DOMjudge</label>
-              <label class="pke-chk"><input type="checkbox" id="pkeSamples" checked> Test mẫu &amp; Code chuẩn</label>
-              <label class="pke-chk"><input type="checkbox" id="pkeChecker" ${window.PokeChecker && window.PokeChecker.loadState().enabled ? 'checked' : ''}> Bài dùng Checker (tự AI)</label>
-              <label class="pke-chk"><input type="checkbox" id="pkeBreak" checked> Ngắt trang mỗi bài</label>
-            </div>
-          </div>
-        </div>
-        <div class="pke-foot">
-          <span class="pke-note" id="pkeSummary"></span>
-          <button type="button" class="pke-btn" id="pkeDoDocx"><i class="fa-regular fa-file-word"></i> Tải Word (.docx)</button>
-          <button type="button" class="pke-btn pri" id="pkeDoZip"><i class="fa-solid fa-download"></i> Tải gói .ZIP</button>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(bd);
-
-    const refreshSummary = () => {
-      const info = readExportScope(scope);
-      const solCnt = info.problems.filter((p) => p.hasSolution).length;
-      bd.querySelector('#pkeSummary').textContent = `${info.problems.length} bài · ${solCnt} bài có lời giải`;
-      const nameIn = bd.querySelector('#pkeName');
-      if (!nameIn.dataset.dirty) nameIn.value = info.slug;
-    };
-    bd.querySelector('#pkeName').addEventListener('input', (e) => { e.target.dataset.dirty = '1'; });
-    bd.querySelectorAll('.pke-seg').forEach((btn) => {
-      btn.onclick = () => {
-        scope = btn.dataset.sc;
-        bd.querySelectorAll('.pke-seg').forEach((x) => x.classList.toggle('on', x === btn));
-        bd.querySelector('#pkeName').dataset.dirty = '';
-        refreshSummary();
-      };
-    });
-    const close = () => bd.remove();
-    bd.addEventListener('click', (e) => { if (e.target === bd || e.target.closest('[data-close]')) close(); });
-
-    bd.querySelector('#pkeDoDocx').onclick = () => {
-      const info = readExportScope(scope);
-      const incSol = bd.querySelector('#pkeSol').checked && info.problems.some((p) => p.hasSolution);
-      const pageBreakEach = bd.querySelector('#pkeBreak').checked;
+    if (mode === 'docx') {
+      const info = readExportScope('folder');
       downloadDocx(info.problems, {
         docTitle: info.title,
-        filename: bd.querySelector('#pkeName').value.trim() || info.slug,
+        filename: info.problems.length === 1 ? info.problems[0].code : info.slug,
         examMeta: info.examMeta,
-        includeSolution: incSol,
-        pageBreakEach,
+        includeSolution: info.problems.some((p) => p.hasSolution),
+        pageBreakEach: true,
       });
-      close();
-    };
-    bd.querySelector('#pkeDoZip').onclick = async () => {
-      const btn = bd.querySelector('#pkeDoZip');
-      btn.disabled = true;
-      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang nén gói…';
-      try {
-        const res = await downloadContestZip({
-          scope,
-          pkgName: bd.querySelector('#pkeName').value.trim(),
-          includePdf: bd.querySelector('#pkePdf').checked,
-          includeColor: bd.querySelector('#pkeColor').checked,
-          includePlain: bd.querySelector('#pkePlain').checked,
-          includeSolution: bd.querySelector('#pkeSol').checked,
-          includeDocx: bd.querySelector('#pkeDocx').checked,
-          includeJson: bd.querySelector('#pkeJson').checked,
-          includeJudge: bd.querySelector('#pkeJudge').checked,
-          includeSamples: bd.querySelector('#pkeSamples').checked,
-          includeCode: bd.querySelector('#pkeSamples').checked,
-          useChecker: bd.querySelector('#pkeChecker').checked,
-          pageBreakEach: bd.querySelector('#pkeBreak').checked,
-          onProgress: (msg) => {
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ' + escHtml(msg);
-          },
-        });
-        if (res && Array.isArray(res.pdfErrors) && res.pdfErrors.length) {
-          alert('Đã tải gói .ZIP nhưng một số PDF không tạo tự động được:\n- ' + res.pdfErrors.join('\n- ') + '\n\nBạn có thể mở HTML trong 01_de_thi_in/ rồi bấm Ctrl+P → Lưu PDF.');
-        }
-        close();
-      } catch (err) {
-        btn.disabled = false;
-        btn.innerHTML = '<i class="fa-solid fa-download"></i> Tải gói .ZIP';
-        alert('Không tạo được gói .ZIP: ' + (err.message || err));
-      }
-    };
-    refreshSummary();
+      return;
+    }
+    downloadContestZip({ scope: 'folder', autoToast: true }).catch((err) => {
+      showZipToast('Không tạo được gói .ZIP: ' + (err.message || err), 'err');
+    });
   }
 
   window.__examExport = {

@@ -1446,6 +1446,7 @@ ${body || '    // Thêm khối input!'}
     }
     return extra;
   }
+  window.__tgCollectSourceFiles = (onProg) => collectSourceFilesForZip(typeof onProg === 'function' ? (_p, t) => onProg(t) : () => {});
 
   // ---------- Test Engine API ----------
   async function stPost(action, body) {

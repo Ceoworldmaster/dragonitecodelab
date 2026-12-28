@@ -88,6 +88,9 @@
   <!-- Global Unified Render Status Bar & Anti-Waste Manager -->
   <link rel="stylesheet" href="assets/css/render-status.css">
   <script defer src="assets/js/render-status.js"></script>
+  <script defer src="assets/js/poke-donate.js"></script>
+  <link rel="stylesheet" href="assets/css/poke-live-fx.css">
+  <script defer src="assets/js/poke-live-fx.js"></script>
   <!-- Global Pokédex Tooltip -->
   <link rel="stylesheet" href="assets/css/poke-tooltip.css">
   <script defer src="assets/js/poke-tooltip.js"></script>
@@ -605,7 +608,7 @@
           </div>
           <textarea id="importText" class="formula-input mt-3"
             style="line-height:1.6; min-height:38vh; font-size:.88rem;" placeholder="### Mô tả
-Trong khu vườn có $n$ cây táo...
+Trong phòng thí nghiệm PokéLab Studio có $n$ viên pin mặt trời...
 
 ### Yêu cầu
 Tính tổng lớn nhất có thể hái được...
@@ -731,16 +734,16 @@ Nhận xét về bài...
                 class="fa-solid fa-circle-info"></i></span>Meta</div>
           <div>
             <label class="field-label">Tiêu đề bài tập</label>
-            <input id="f-title" class="field-input mt-1.5" type="text" value="Dragonite Thu Hoạch Táo">
+            <input id="f-title" class="field-input mt-1.5" type="text" value="Pikachu Sạc Năng Lượng Phòng Lab">
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="field-label">Tên file</label>
-              <input id="f-file" class="field-input mt-1.5 font-mono" type="text" value="APPLE.*">
+              <input id="f-file" class="field-input mt-1.5 font-mono" type="text" value="POKELAB.*">
             </div>
             <div>
               <label class="field-label">Ký hiệu bài</label>
-              <input id="f-code" class="field-input mt-1.5 font-mono" type="text" value="DRB01">
+              <input id="f-code" class="field-input mt-1.5 font-mono" type="text" value="PKL01">
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
@@ -793,24 +796,24 @@ Nhận xét về bài...
               bảng/ảnh/khung code/căn lề bằng các nút bên trên)</label>
             <textarea id="f-desc" class="field-textarea mt-1.5 tool-target"
               data-tools="bold,math,highlight,align,table,image,code"
-              rows="12">Trong khu vườn công nghệ của Dragonite có $n$ cây táo xếp thành một hàng, cây thứ $i$ có $a_i$ quả táo.
+              rows="12">Trong trung tâm nghiên cứu **PokéLab Studio**, có $n$ viên pin mặt trời xếp thẳng hàng, viên thứ $i$ đang tích trữ $a_i$ đơn vị điện năng.
 
-Dragonite muốn chọn ra một đoạn liên tiếp các cây để hái sao cho tổng số táo hái được là lớn nhất, đồng thời đoạn được chọn phải có độ dài không vượt quá $k$ cây.</textarea>
+Pikachu cần chọn ra **một dãy liên tiếp** các viên pin để nạp điện sao cho tổng điện năng thu được là lớn nhất, đồng thời số viên pin được chọn phải không vượt quá $k$ viên để không làm quá tải mạch.</textarea>
           </div>
           <div>
             <label class="field-label">Yêu cầu (câu lệnh chính của bài toán)</label>
-            <textarea id="f-requirement" class="field-textarea mt-1.5 tool-target" data-tools="bold,math,code" rows="4">Hãy giúp Dragonite tính tổng số táo nhiều nhất có thể hái được:
-$$S = \max_{1 \le l \le r \le n,\ r-l+1 \le k} \sum_{i=l}^{r} a_i$$</textarea>
+            <textarea id="f-requirement" class="field-textarea mt-1.5 tool-target" data-tools="bold,math,code" rows="4">Hãy giúp **PokéLab Studio** tính tổng năng lượng tối đa Pikachu có thể nạp:
+$$E = \max_{1 \le l \le r \le n,\ r-l+1 \le k} \sum_{i=l}^{r} a_i$$</textarea>
           </div>
           <div>
             <label class="field-label">Input (định dạng dữ liệu vào)</label>
             <textarea id="f-input-req" class="field-textarea mt-1.5 tool-target" data-tools="bold,math,code" rows="6">Dòng đầu tiên chứa hai số nguyên $n$ và $k$.
-Dòng thứ hai chứa $n$ số nguyên $a_1, a_2, \dots, a_n$ — số táo trên mỗi cây.</textarea>
+Dòng thứ hai chứa $n$ số nguyên $a_1, a_2, \dots, a_n$ — lượng điện của từng viên pin.</textarea>
           </div>
           <div>
             <label class="field-label">Output (định dạng kết quả)</label>
             <textarea id="f-output-req" class="field-textarea mt-1.5 tool-target" data-tools="bold,math,code"
-              rows="5">In ra một số nguyên duy nhất là số táo nhiều nhất Dragonite có thể hái được.</textarea>
+              rows="5">In ra một số nguyên duy nhất là năng lượng lớn nhất Pikachu nạp được.</textarea>
           </div>
         </div>
 
@@ -964,7 +967,7 @@ Có thể giải bằng thuật toán hai con trỏ (two-pointer) hoặc hàng �
             <div class="space-y-3">
               <div>
                 <label class="field-label">Đơn vị / Kỳ thi</label>
-                <input id="f-org" class="field-input mt-1.5" type="text" value="CLB TechAIFriends — Vòng loại Online">
+                <input id="f-org" class="field-input mt-1.5" type="text" value="PokéLab Studio — Vòng tuyển chọn Huấn luyện viên">
               </div>
               <div>
                 <label class="field-label">Tiêu đề phụ (dòng nhỏ bên dưới, tuỳ chọn — để trống nếu không cần)</label>
@@ -1069,8 +1072,7 @@ Có thể giải bằng thuật toán hai con trỏ (two-pointer) hoặc hàng �
                 <div class="w-12 h-12 shrink-0" id="header-logo-slot"></div>
                 <div>
                   <p id="p-org" class="text-[12px] font-bold tracking-wide"
-                    style="color:var(--teal); font-family:'Coiny', 'Fira Sans', sans-serif; font-weight:400;">CLB TechAIFriends — Vòng loại
-                    Online</p>
+                    style="color:var(--teal); font-family:'Coiny', 'Fira Sans', sans-serif; font-weight:400;">PokéLab Studio — Vòng tuyển chọn Huấn luyện viên</p>
                   <p id="p-org-sub" class="text-[10.5px] text-stone-400 mt-0.5 hidden"
                     style="font-family:'Tinos', 'Times New Roman', serif;"></p>
                 </div>
@@ -1079,19 +1081,19 @@ Có thể giải bằng thuật toán hai con trỏ (two-pointer) hoặc hàng �
                 <p class="text-[9px] font-bold uppercase tracking-wider" style="color:var(--amber-deep);" data-i18n="problemCode">Mã bài</p>
                 <p id="p-code" class="text-base mt-0.5 px-2.5 py-1.5 rounded-lg"
                   style="color:#fff; background:linear-gradient(135deg, var(--amber-deep) 0%, #EA580C 100%); font-family:'Black Ops One', 'Fira Sans', sans-serif; font-weight:400; letter-spacing:1px;">
-                  DRB01</p>
+                  PKL01</p>
               </div>
             </div>
 
             <h1 id="p-title" data-cfs="title" class="text-[32px] sm:text-[38px] font-black leading-tight tracking-tight mb-3"
-              style="font-family:var(--font-title, 'Playfair Display', serif); font-weight:900; color:#0F172A;">Dragonite Thu Hoạch Táo
+              style="font-family:var(--font-title, 'Playfair Display', serif); font-weight:900; color:#0F172A;">Pikachu Sạc Năng Lượng Phòng Lab
             </h1>
 
             <!-- info box -->
             <div class="doc-info-box px-5 py-4 mb-5 grid grid-cols-3 gap-4">
               <div>
                 <p class="text-[10px] font-bold uppercase tracking-wider" style="color:var(--amber-deep);" data-i18n="programFile">Tệp chương trình</p>
-                <p id="p-file" class="font-bold text-sm mt-0.5">APPLE.*</p>
+                <p id="p-file" class="font-bold text-sm mt-0.5">POKELAB.*</p>
               </div>
               <div>
                 <p class="text-[10px] font-bold uppercase tracking-wider" style="color:var(--amber-deep);" data-i18n="timeLimit">Thời gian</p>
