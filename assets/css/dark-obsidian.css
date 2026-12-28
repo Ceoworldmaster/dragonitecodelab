@@ -79,8 +79,8 @@
     text-shadow: 0 0 24px rgba(56, 189, 248, 0.35) !important;
   }
   html[data-theme="dark"] #topbar-logo.poke-logo-ball {
-    border: 2.5px solid #E2E8F0 !important;
-    box-shadow: 0 0 14px rgba(56, 189, 248, 0.45) !important;
+    border: 0 !important;
+    box-shadow: none !important;
   }
   html[data-theme="dark"] header.poke-topbar p,
   html[data-theme="dark"] header.poke-topbar .text-stone-500,
@@ -718,7 +718,7 @@
       rgba(148, 163, 184, 0.22) 100%
     ) !important;
   }
-  html[data-theme="dark"] input[type="range"]:not(.hline)::-webkit-slider-runnable-track {
+  html[data-theme="dark"] input[type="range"]:not(.hline):not(.wm-range)::-webkit-slider-runnable-track {
     background: rgba(148, 163, 184, 0.28) !important;
   }
   html[data-theme="dark"] input[type="range"]::-webkit-slider-thumb,

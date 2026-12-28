@@ -182,7 +182,7 @@
     card.innerHTML = `
       <div class="ptg-head">
         <div class="ptg-head-title">
-          <span class="ptg-head-ico"><i class="fa-solid fa-tags"></i></span>
+          <span class="ptg-head-ico pk-poke-badge" style="--bc:#F59E0B" title="Eevee — #133"><img class="pk-poke-badge-img" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png" alt="Eevee" loading="lazy" onerror="this.remove();this.parentElement.innerHTML='<i class=&quot;fa-solid fa-tags&quot;></i>'"></span>
           <span>Tag, Độ khó &amp; Thuật toán</span>
         </div>
         <span class="ptg-count-badge">${total} mục</span>

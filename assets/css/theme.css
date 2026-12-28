@@ -1146,7 +1146,6 @@
     padding: 0 !important;
     border: 0 !important;
     border-radius: 9999px !important;
-    background: var(--ui-surface-3) !important;
     accent-color: #2563EB;
     cursor: pointer;
   }

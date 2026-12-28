@@ -255,6 +255,7 @@
   }
 
   function stop() {
+    try { localStorage.setItem('pokelab_seen_testgen_tour_v1', '1'); } catch { /* ignore */ }
     active = false;
     window.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', onResize);
@@ -271,8 +272,19 @@
   function init() {
     const btn = document.getElementById('tgTourBtn');
     if (btn) btn.addEventListener('click', () => start(0));
-    if (new URLSearchParams(window.location.search).get('tour') === '1') {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('tour') === '1') {
       setTimeout(() => start(0), 650);
+      return;
+    }
+    if (params.get('verify') === '1' || window.self !== window.top) return;
+    let seen = false;
+    try { seen = localStorage.getItem('pokelab_seen_testgen_tour_v1') === '1'; } catch { seen = true; }
+    if (!seen) {
+      setTimeout(() => {
+        try { localStorage.setItem('pokelab_seen_testgen_tour_v1', '1'); } catch { /* ignore */ }
+        start(0);
+      }, 850);
     }
   }
 

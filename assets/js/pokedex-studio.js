@@ -44,6 +44,7 @@
     dkFov: 'solov',
     // 5. Font & Watermark
     fontCard: 'style',
+    wmCtrlGrid: 'style',
     // 6. Hệ thống & Sao lưu
     sgCard: 'sys',
     pkSetQuickCard: 'sys',
@@ -285,7 +286,10 @@
     }
 
     function catOf(el) {
+      if (el.dataset && el.dataset.pkCat) return el.dataset.pkCat;
       if (el.id && ID_TO_CAT[el.id]) return ID_TO_CAT[el.id];
+      if (el.classList && el.classList.contains('wm-ctrl-grid')) return 'style';
+      if (el.querySelector && el.querySelector('[id^="f-watermark-"], #wmAngleDial')) return 'style';
       const txt = norm(el.textContent || '');
       if (txt.includes('watermark') || txt.includes('dau mo') || txt.includes('font') || txt.includes('phong chu')) return 'style';
       if (txt.includes('sao luu') || txt.includes('dung luong')) return 'sys';
@@ -558,14 +562,20 @@
     return Boolean(m && m.length % 2 === 1);
   }
 
-  function makeBanner(panelKey, title, sub, icon, color) {
+  function makeBanner(panelKey, title, sub, icon, color, pokeId, pokeName) {
     const el = document.createElement('div');
     el.className = 'pk-tab-banner';
     el.dataset.pkBanner = panelKey;
     el.style.setProperty('--bc', color);
+    const artUrl = pokeId
+      ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${pokeId}.png`
+      : '';
+    const badgeInner = artUrl
+      ? `<img class="pk-poke-badge-img" src="${artUrl}" alt="${pokeName || panelKey}" loading="lazy" onerror="this.remove();this.parentElement.innerHTML='<i class=&quot;${icon}&quot;></i>'">`
+      : `<i class="${icon}"></i>`;
     el.innerHTML = `
       <div class="pk-tab-banner-l">
-        <span class="pk-tab-banner-ico"><i class="${icon}"></i></span>
+        <span class="pk-tab-banner-ico pk-poke-badge" title="${pokeName || ''} — #${String(pokeId || 0).padStart(3, '0')}">${badgeInner}</span>
         <div style="min-width:0">
           <div class="pk-tab-banner-t">${title}</div>
           <div class="pk-tab-banner-s">${sub}</div>
@@ -581,17 +591,17 @@
     if (!fp) return;
 
     const specs = [
-      ['meta', 'Thông tin chung (Meta)', 'Tiêu đề, mã bài, tên file, giới hạn thời gian & bộ nhớ', 'fa-solid fa-id-card', '#0EA5E9'],
-      ['body', 'Nội dung đề bài', 'Hỗ trợ Markdown, LaTeX $...$ và thanh định dạng nhanh', 'fa-solid fa-file-lines', '#6366F1'],
-      ['io', 'Test mẫu (Input / Output)', 'Mỗi bộ nên có đủ Input, Output và giải thích ngắn gọn', 'fa-solid fa-vial', '#10B981'],
-      ['sub', 'Ràng buộc & Subtask', 'Phân bổ điểm rõ ràng — tổng nên đúng 100%', 'fa-solid fa-layer-group', '#F59E0B'],
-      ['solx', 'Lời giải & Code mẫu', 'Ý tưởng thuật toán, phân tích từng subtask và mã nguồn', 'fa-regular fa-lightbulb', '#EC4899'],
+      ['meta', 'Thông tin chung (Meta)', 'Tiêu đề, mã bài, tên file, giới hạn thời gian & bộ nhớ', 'fa-solid fa-id-card', '#0EA5E9', 25, 'Pikachu'],
+      ['body', 'Nội dung đề bài', 'Hỗ trợ Markdown, LaTeX $...$ và thanh định dạng nhanh', 'fa-solid fa-file-lines', '#6366F1', 448, 'Lucario'],
+      ['io', 'Test mẫu (Input / Output)', 'Mỗi bộ nên có đủ Input, Output và giải thích ngắn gọn', 'fa-solid fa-vial', '#10B981', 376, 'Metagross'],
+      ['sub', 'Ràng buộc & Subtask', 'Phân bổ điểm rõ ràng — tổng nên đúng 100%', 'fa-solid fa-layer-group', '#F59E0B', 149, 'Dragonite'],
+      ['solx', 'Lời giải & Code mẫu', 'Ý tưởng thuật toán, phân tích từng subtask và mã nguồn', 'fa-regular fa-lightbulb', '#EC4899', 151, 'Mew'],
     ];
 
-    specs.forEach(([key, title, sub, ico, color]) => {
+    specs.forEach(([key, title, sub, ico, color, pokeId, pokeName]) => {
       const panel = fp.querySelector(`[data-panel="${key}"]`);
       if (!panel || panel.querySelector(`[data-pk-banner="${key}"]`)) return;
-      panel.prepend(makeBanner(key, title, sub, ico, color));
+      panel.prepend(makeBanner(key, title, sub, ico, color, pokeId, pokeName));
     });
 
     // Special Quick-Jump Strip + live char/$ counter for "Nội dung" tab

@@ -211,8 +211,8 @@
     font-size: 10.5px !important;
   }
   html:not([data-theme="dark"]) #topbar-logo.poke-logo-ball {
-    border: 2.5px solid #0F172A !important;
-    box-shadow: 0 5px 14px -3px rgba(37, 99, 235, .44) !important;
+    border: 0 !important;
+    box-shadow: none !important;
   }
 
   /* Header pills — clean white glass, subtle slate-blue border */
@@ -878,7 +878,7 @@
       #E2E8F0 100%
     ) !important;
   }
-  html:not([data-theme="dark"]) input[type="range"]:not(.hline)::-webkit-slider-runnable-track {
+  html:not([data-theme="dark"]) input[type="range"]:not(.hline):not(.wm-range)::-webkit-slider-runnable-track {
     background: #CBD5E1 !important;
   }
   html:not([data-theme="dark"]) input[type="range"]::-webkit-slider-thumb,

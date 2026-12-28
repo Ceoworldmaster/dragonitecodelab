@@ -63,8 +63,8 @@
   function buildSampleProblemState() {
     return {
       meta: {
-        'f-org': 'PokéLab Studio — Vòng tuyển chọn Huấn luyện viên',
-        'f-org-sub': 'Đề thi thử hướng dẫn (thư mục mẫu an toàn)',
+        'f-org': 'PokéLab Studio',
+        'f-org-sub': 'Created with love by Ceoworldmaster',
         'f-title': 'Pikachu Sạc Năng Lượng Phòng Lab',
         'f-file': 'POKELAB.*',
         'f-code': 'PKL01',
@@ -742,6 +742,7 @@
 
   function stop(completed) {
     clearNavGlow();
+    try { localStorage.setItem('pokelab_seen_exam_tour_v1', '1'); } catch { /* ignore */ }
     if (completed) {
       try { localStorage.setItem(TOUR_STATE_KEY, 'done'); } catch { /* ignore */ }
       showCompletionToast();
@@ -771,8 +772,22 @@
   function wireHelpTrigger() {
     mountTopbarTourButton();
     setTimeout(mountTopbarTourButton, 260);
-    if (new URLSearchParams(window.location.search).get('tour') === '1') {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('tour') === '1') {
       setTimeout(() => start(0), 600);
+      return;
+    }
+    // Never auto-open inside hidden PDF export iframe (/?pkg_helper=1), embedded iframes, or ?share= links
+    if (params.get('pkg_helper') === '1' || params.has('share') || window.self !== window.top) return;
+    let seen = false;
+    try {
+      seen = localStorage.getItem('pokelab_seen_exam_tour_v1') === '1' || localStorage.getItem(TOUR_STATE_KEY) === 'done';
+    } catch { seen = true; }
+    if (!seen) {
+      setTimeout(() => {
+        try { localStorage.setItem('pokelab_seen_exam_tour_v1', '1'); } catch { /* ignore */ }
+        start(0);
+      }, 850);
     }
   }
 

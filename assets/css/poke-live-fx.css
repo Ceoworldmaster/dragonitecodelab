@@ -366,6 +366,8 @@ html:not([data-theme="dark"]) .plfx-tk-band { opacity: .58; }
   }
 
   /* Unified PokéLab Studio Main Logo (assets/img/logomain.png) replacing legacy CSS pokéballs */
+html[data-theme="dark"] #topbar-logo.poke-logo-ball,
+html:not([data-theme="dark"]) #topbar-logo.poke-logo-ball,
 #topbar-logo.poke-logo-ball,
 .tg-pokeball,
 .st-ball,
@@ -373,9 +375,10 @@ html:not([data-theme="dark"]) .plfx-tk-band { opacity: .58; }
 .mgp-tagline i {
   background: url('../img/logomain.png') center / contain no-repeat !important;
   border: 0 !important;
-  border-radius: 0 !important;
+  border-radius: 8px !important;
+  outline: 0 !important;
   box-shadow: none !important;
-  filter: drop-shadow(0 2px 7px color-mix(in srgb, var(--plfx-2) 45%, transparent)) !important;
+  filter: drop-shadow(0 2px 7px color-mix(in srgb, var(--plfx-2) 48%, transparent)) !important;
   width: 34px !important;
   height: 34px !important;
 }
@@ -396,6 +399,91 @@ html:not([data-theme="dark"]) .plfx-tk-band { opacity: .58; }
   display: none !important;
   content: none !important;
 }
+
+/* =========================================================================
+ * Signature Chamfered Pokémon Badges (replaces generic rounded AI-slop squares!)
+ * Applied on tab banners (.pk-tab-banner-ico), Tag card (.ptg-head-ico),
+ * and AI Studio preview cards (.ais-pv-badge).
+ * ========================================================================= */
+html[data-theme="dark"] #formPanel .pk-tab-banner-ico.pk-poke-badge,
+html:not([data-theme="dark"]) #formPanel .pk-tab-banner-ico.pk-poke-badge,
+.pk-poke-badge {
+  position: relative !important;
+  flex: 0 0 46px !important;
+  width: 46px !important;
+  height: 46px !important;
+  padding: 2px !important;
+  border-radius: 0 !important;
+  clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px)) !important;
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--bc, var(--plfx-2)) 38%, transparent), transparent 72%),
+    rgba(9, 17, 38, .72) !important;
+  border: 1.5px solid color-mix(in srgb, var(--bc, var(--plfx-2)) 78%, transparent) !important;
+  box-shadow:
+    0 0 16px -4px color-mix(in srgb, var(--bc, var(--plfx-2)) 70%, transparent),
+    inset 0 0 12px color-mix(in srgb, var(--bc, var(--plfx-2)) 22%, transparent) !important;
+  display: grid !important;
+  place-items: center !important;
+  overflow: hidden !important;
+  transition: transform .28s cubic-bezier(.34, 1.56, .64, 1), box-shadow .28s ease !important;
+}
+html:not([data-theme="dark"]) #formPanel .pk-tab-banner-ico.pk-poke-badge,
+html:not([data-theme="dark"]) .pk-poke-badge {
+  background:
+    radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--bc, var(--plfx-2)) 28%, transparent), transparent 72%),
+    rgba(255, 255, 255, .86) !important;
+}
+.ptg-head-ico.pk-poke-badge,
+.ais-pv-badge.pk-poke-badge {
+  flex: 0 0 38px !important;
+  width: 38px !important;
+  height: 38px !important;
+}
+.pk-poke-badge::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(120deg, transparent 35%, rgba(255, 255, 255, .42) 50%, transparent 65%);
+  transform: translateX(-100%) rotate(22deg);
+  animation: pkBadgeSheen 4.6s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes pkBadgeSheen {
+  0%, 62% { transform: translateX(-120%) rotate(22deg); opacity: 0; }
+  74% { opacity: 1; }
+  100% { transform: translateX(120%) rotate(22deg); opacity: 0; }
+}
+.pk-poke-badge-img {
+  position: relative;
+  z-index: 1;
+  width: 96% !important;
+  height: 96% !important;
+  object-fit: contain !important;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .42)) drop-shadow(0 0 8px color-mix(in srgb, var(--bc, var(--plfx-2)) 55%, transparent));
+  animation: pkBadgeFloat 3.4s ease-in-out infinite;
+  transition: transform .28s cubic-bezier(.34, 1.56, .64, 1);
+}
+@keyframes pkBadgeFloat {
+  0%, 100% { transform: translateY(1px) scale(1.02); }
+  50% { transform: translateY(-2.5px) scale(1.08); }
+}
+.pk-tab-banner:hover .pk-poke-badge,
+.ptg-card:hover .pk-poke-badge,
+.ais-pv-card:hover .pk-poke-badge,
+.pk-poke-badge:hover {
+  transform: scale(1.1) rotate(-3deg) !important;
+  box-shadow:
+    0 0 22px -2px color-mix(in srgb, var(--bc, var(--plfx-2)) 90%, transparent),
+    inset 0 0 14px color-mix(in srgb, var(--bc, var(--plfx-2)) 35%, transparent) !important;
+}
+.pk-tab-banner:hover .pk-poke-badge-img,
+.ptg-card:hover .pk-poke-badge-img,
+.ais-pv-card:hover .pk-poke-badge-img,
+.pk-poke-badge:hover .pk-poke-badge-img {
+  transform: scale(1.16) rotate(4deg) !important;
+}
+body.ui-lite-mode .pk-poke-badge::after,
+body.ui-lite-mode .pk-poke-badge-img { animation: none !important; }
 
 /* Guarantee printable A4 sheets stay 100% solid pure white */
   #printSheet,
@@ -429,22 +517,22 @@ html:not([data-theme="dark"]) .plfx-tk-band { opacity: .58; }
   to { background-position: 240% 50%; }
 }
 
-/* Reactive glowing viewport corner brackets */
+/* Reactive glowing viewport corner brackets (hug viewport edge, NEVER overlap topbar logo!) */
 .plfx-corner {
   position: fixed;
-  width: 24px;
-  height: 24px;
-  z-index: 8800;
+  width: 16px;
+  height: 16px;
+  z-index: 1;
   pointer-events: none;
-  opacity: .72;
-  border: 2.5px solid var(--plfx-2);
-  filter: drop-shadow(0 0 6px var(--plfx-2));
+  opacity: .52;
+  border: 2px solid var(--plfx-2);
+  filter: drop-shadow(0 0 5px var(--plfx-2));
   transition: border-color .7s ease, filter .7s ease;
 }
-.plfx-corner.tl { top: 8px; left: 8px; border-right: 0; border-bottom: 0; }
-.plfx-corner.tr { top: 8px; right: 8px; border-left: 0; border-bottom: 0; border-color: var(--plfx-1); filter: drop-shadow(0 0 6px var(--plfx-1)); }
-.plfx-corner.bl { bottom: 8px; left: 8px; border-right: 0; border-top: 0; border-color: var(--plfx-1); filter: drop-shadow(0 0 6px var(--plfx-1)); }
-.plfx-corner.br { bottom: 8px; right: 8px; border-left: 0; border-top: 0; }
+.plfx-corner.tl { top: 2px; left: 2px; border-right: 0; border-bottom: 0; }
+.plfx-corner.tr { top: 2px; right: 2px; border-left: 0; border-bottom: 0; border-color: var(--plfx-1); filter: drop-shadow(0 0 5px var(--plfx-1)); }
+.plfx-corner.bl { bottom: 2px; left: 2px; border-right: 0; border-top: 0; border-color: var(--plfx-1); filter: drop-shadow(0 0 5px var(--plfx-1)); }
+.plfx-corner.br { bottom: 2px; right: 2px; border-left: 0; border-top: 0; }
 
 /* Sync reactive accent glow onto the Donate button */
 #pokeDonateFab {

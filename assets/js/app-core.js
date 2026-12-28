@@ -930,7 +930,7 @@
       const META_IDS = ['f-org', 'f-org-sub', 'f-title', 'f-file', 'f-code', 'f-time', 'f-mem'];
       const BODY_IDS = ['f-desc-img', 'f-desc-img-size', 'f-desc', 'f-requirement', 'f-input-req', 'f-output-req', 'f-gcons'];
       const NOTE_IDS = ['f-note'];
-      const WM_IDS = ['f-watermark-text', 'f-watermark-opacity', 'f-watermark-img', 'f-watermark-img-size', 'f-watermark-skipfirst'];
+      const WM_IDS = ['f-watermark-text', 'f-watermark-opacity', 'f-watermark-img', 'f-watermark-img-size', 'f-watermark-skipfirst', 'f-watermark-pattern', 'f-watermark-angle', 'f-watermark-size', 'f-watermark-color'];
       const SOLUTION_IDS = ['f-sol-idea', 'f-sol-complexity', 'f-sol-lang', 'f-sol-code'];
       // when true, the solution/code block prints regardless of each problem's own
       // "showInPrint" checkbox — used only by the header "Xuất PDF Đáp án" export
@@ -977,19 +977,56 @@
         scoring = normalizeScore(state.score);
         const skipFirstEl = document.getElementById('f-watermark-skipfirst');
         if (skipFirstEl && !(state.wm && state.wm['f-watermark-skipfirst'])) skipFirstEl.value = '0';
+        const patEl = document.getElementById('f-watermark-pattern');
+        if (patEl && !(state.wm && state.wm['f-watermark-pattern'])) patEl.value = 'single';
+        const angEl = document.getElementById('f-watermark-angle');
+        if (angEl) {
+          if (!(state.wm && state.wm['f-watermark-angle'] !== undefined && state.wm['f-watermark-angle'] !== '')) angEl.value = '-45';
+          const ad = document.getElementById('watermark-angle-display');
+          if (ad) ad.textContent = `${angEl.value}°`;
+          const an = document.getElementById('f-watermark-angle-num');
+          if (an && document.activeElement !== an) an.value = angEl.value;
+          const nd = document.getElementById('wmDialNeedle');
+          if (nd) nd.style.transform = `rotate(${angEl.value}deg)`;
+          const dl = document.getElementById('wmAngleDial');
+          if (dl) dl.setAttribute('aria-valuenow', angEl.value);
+        }
+        const _syncRange = (el) => {
+          if (!el) return;
+          const mn = parseFloat(el.min) || 0, mx = parseFloat(el.max) || 100, v = parseFloat(el.value) || 0;
+          const f = Math.max(0, Math.min(1, (v - mn) / Math.max(1, mx - mn)));
+          el.style.setProperty('--p', `${(f * 100).toFixed(1)}%`);
+          el.style.setProperty('--pf', f.toFixed(4));
+        };
+        const szEl = document.getElementById('f-watermark-size');
+        if (szEl) {
+          if (!(state.wm && state.wm['f-watermark-size'])) szEl.value = '120';
+          const sd = document.getElementById('watermark-size-display');
+          if (sd) sd.textContent = `${szEl.value}px`;
+          _syncRange(szEl);
+        }
+        const colEl = document.getElementById('f-watermark-color');
+        if (colEl) {
+          if (!(state.wm && state.wm['f-watermark-color'])) colEl.value = '#94a3b8';
+          const cd = document.getElementById('watermark-color-display');
+          if (cd) cd.textContent = String(colEl.value || '#94a3b8').toUpperCase();
+        }
         const opacityDisplayEl = document.getElementById('watermark-opacity-display');
         const opacityEl = document.getElementById('f-watermark-opacity');
-        if (opacityDisplayEl && opacityEl) opacityDisplayEl.textContent = (opacityEl.value || '20') + '%';
+        if (opacityDisplayEl && opacityEl) {
+          opacityDisplayEl.textContent = (opacityEl.value || '20') + '%';
+          _syncRange(opacityEl);
+        }
         solHook.set(state);
         renderIOForm(); renderSubForm(); renderScoreForm(); renderPreview();
       }
 
       function blankState(orgValueToKeep, orgSubValueToKeep) {
         return {
-          meta: { 'f-org': orgValueToKeep || '', 'f-org-sub': orgSubValueToKeep || '', 'f-title': '', 'f-file': '', 'f-code': '', 'f-time': '1 giây / test', 'f-mem': '256 MB' },
+          meta: { 'f-org': orgValueToKeep !== undefined ? orgValueToKeep : 'PokéLab Studio', 'f-org-sub': orgSubValueToKeep !== undefined ? orgSubValueToKeep : 'Created with love by Ceoworldmaster', 'f-title': '', 'f-file': '', 'f-code': '', 'f-time': '1 giây / test', 'f-mem': '256 MB' },
           body: { 'f-desc-img': '', 'f-desc-img-size': '250', 'f-desc': '', 'f-requirement': '', 'f-input-req': '', 'f-output-req': '', 'f-gcons': '' },
           note: { 'f-note': '' },
-          wm: { 'f-watermark-text': '', 'f-watermark-opacity': '20', 'f-watermark-img': '', 'f-watermark-img-size': '120', 'f-watermark-skipfirst': '0' },
+          wm: { 'f-watermark-text': '', 'f-watermark-opacity': '20', 'f-watermark-img': '', 'f-watermark-img-size': '120', 'f-watermark-skipfirst': '0', 'f-watermark-pattern': 'single', 'f-watermark-angle': '-45', 'f-watermark-size': '120', 'f-watermark-color': '#94a3b8' },
           solution: { 'f-sol-idea': '', 'f-sol-complexity': '', 'f-sol-lang': 'cpp', 'f-sol-code': '', showInPrint: false },
           io: [{ input: '', output: '', explain: '' }],
           sub: [],
@@ -2866,10 +2903,10 @@
 
       // ---------- tải file text mẫu (.txt) về máy — chủ đề PokéLab Studio ----------
       const SAMPLE_TXT = `### Đơn vị
-PokéLab Studio — Vòng tuyển chọn Huấn luyện viên
+PokéLab Studio
 
 ### Đơn vị phụ
-Đề luyện tập thuật toán số 1 — Chủ đề Pokémon
+Created with love by Ceoworldmaster
 
 ### Tiêu đề
 Pikachu Sạc Năng Lượng Phòng Lab
@@ -4235,38 +4272,174 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           });
         }
 
+        // Unified Watermark builder: auto-detects text only / image only / BOTH alternating!
+        function buildWatermarkOverlay(cfg) {
+          const rawText = String(cfg['f-watermark-text'] || '').trim();
+          const rawImg = String(cfg['f-watermark-img'] || '').trim();
+          const useText = Boolean(rawText);
+          const useImg = Boolean(rawImg);
+          if (!useText && !useImg) return null;
+          const effMix = (useText && useImg) ? 'alternate' : (useText ? 'text' : 'img');
+
+          const opRaw = parseFloat(cfg['f-watermark-opacity']);
+          const op = String(Math.max(0, Math.min(100, Number.isFinite(opRaw) ? opRaw : 20)) / 100);
+          const pat = String(cfg['f-watermark-pattern'] || 'single');
+          const ang = parseFloat(cfg['f-watermark-angle']);
+          const angle = Number.isFinite(ang) ? ang : (pat === 'band' ? -25 : pat === 'corner-4' ? 0 : -45);
+          const rawSizeParsed = parseFloat(cfg['f-watermark-size']);
+          const rawSize = Number.isFinite(rawSizeParsed) && rawSizeParsed > 0 ? rawSizeParsed : 120;
+          const color = String(cfg['f-watermark-color'] || '#94A3B8');
+          const imgSizeParsed = parseFloat(cfg['f-watermark-img-size']);
+          const imgSize = Number.isFinite(imgSizeParsed) && imgSizeParsed > 0 ? Math.max(20, Math.min(2000, imgSizeParsed)) : 120;
+
+          const makeTxtEl = (cls) => {
+            const s = document.createElement('span');
+            s.className = cls;
+            s.style.opacity = op;
+            s.textContent = rawText;
+            return s;
+          };
+          const makeImgEl = (cls, wPx) => {
+            const im = document.createElement('img');
+            im.className = cls; im.alt = '';
+            if (wPx) im.style.width = `${wPx}px`;
+            im.style.opacity = op;
+            im.onerror = () => { im.style.display = 'none'; };
+            im.src = rawImg;
+            return im;
+          };
+          const makeBothTile = (cls, wPx) => {
+            const wrap = document.createElement('div');
+            wrap.className = `wm-tile-both ${cls || ''}`.trim();
+            wrap.appendChild(makeImgEl('wm-tile-img', wPx));
+            wrap.appendChild(makeTxtEl('wm-tile-txt'));
+            return wrap;
+          };
+
+          const wm = document.createElement('div');
+          wm.className = `wm-overlay wm-pat-${pat}`;
+          wm.setAttribute('aria-hidden', 'true');
+          wm.style.setProperty('--wm-angle', `${angle}deg`);
+          wm.style.setProperty('--wm-color', color);
+          if (String(cfg['f-watermark-skipfirst']) === '1') wm.dataset.skipFirst = '1';
+
+          if (pat === 'multi' || pat === 'multi-dense') {
+            const dense = pat === 'multi-dense';
+            const cols = dense ? 5 : 3;
+            const rows = dense ? 8 : 6;
+            const grid = document.createElement('div');
+            grid.className = `wm-grid${dense ? ' dense' : ''}`;
+            const tileFont = Math.max(10, Math.min(dense ? 82 : 110, Math.round(rawSize * (dense ? 0.25 : 0.36))));
+            const tileImgW = Math.max(16, Math.min(dense ? 300 : 480, Math.round(imgSize * (dense ? 0.52 : 0.72))));
+            wm.style.setProperty('--wm-size', `${tileFont}px`);
+            for (let r = 0; r < rows; r++) {
+              for (let c = 0; c < cols; c++) {
+                if (effMix === 'both') {
+                  grid.appendChild(makeBothTile('', Math.round(tileImgW * 0.78)));
+                } else if (effMix === 'alternate') {
+                  // Checkerboard alternation: text ↔ image across both rows & columns!
+                  grid.appendChild((r + c) % 2 === 0 ? makeTxtEl('wm-tile-txt') : makeImgEl('wm-tile-img', tileImgW));
+                } else if (effMix === 'text') {
+                  grid.appendChild(makeTxtEl('wm-tile-txt'));
+                } else {
+                  grid.appendChild(makeImgEl('wm-tile-img', tileImgW));
+                }
+              }
+            }
+            wm.appendChild(grid);
+          } else if (pat === 'corner-4') {
+            wm.classList.add('wm-corners');
+            const cFont = Math.max(10, Math.min(96, Math.round(rawSize * 0.30)));
+            const cImgW = Math.max(18, Math.min(360, Math.round(imgSize * 0.58)));
+            wm.style.setProperty('--wm-size', `${cFont}px`);
+            ['tl', 'tr', 'bl', 'br'].forEach((pos, idx) => {
+              if (effMix === 'both') {
+                wm.appendChild(makeBothTile(`wm-c-item ${pos}`, Math.round(cImgW * 0.8)));
+              } else if (effMix === 'alternate') {
+                // Diagonal symmetry: TL/BR text, TR/BL logo!
+                const isTxt = idx === 0 || idx === 3;
+                wm.appendChild(isTxt ? makeTxtEl(`wm-c-item ${pos}`) : makeImgEl(`wm-c-item ${pos}`, cImgW));
+              } else if (effMix === 'text') {
+                wm.appendChild(makeTxtEl(`wm-c-item ${pos}`));
+              } else {
+                wm.appendChild(makeImgEl(`wm-c-item ${pos}`, cImgW));
+              }
+            });
+          } else if (pat === 'band') {
+            const bFont = Math.max(12, Math.min(120, Math.round(rawSize * 0.40)));
+            const bImgH = Math.max(18, Math.min(260, Math.round(imgSize * 0.45)));
+            wm.style.setProperty('--wm-size', `${bFont}px`);
+            const band = document.createElement('div');
+            band.className = 'wm-band';
+            band.style.opacity = op;
+            const sep = () => { const sp = document.createElement('span'); sp.className = 'wm-band-sep'; sp.textContent = '◆'; return sp; };
+            const makeBandImg = () => {
+              const im = makeImgEl('wm-band-img', 0);
+              im.style.height = `${bImgH}px`;
+              im.style.width = 'auto';
+              return im;
+            };
+            for (let i = 0; i < 10; i++) {
+              if (i > 0) band.appendChild(sep());
+              if (effMix === 'alternate' || effMix === 'both') {
+                band.appendChild(i % 2 === 0 ? makeTxtEl('wm-band-txt') : makeBandImg());
+              } else if (effMix === 'text') {
+                band.appendChild(makeTxtEl('wm-band-txt'));
+              } else {
+                band.appendChild(makeBandImg());
+              }
+            }
+            // Strip redundant inner opacity on band children so opacity doesn't multiply twice!
+            band.querySelectorAll('.wm-band-txt, .wm-band-img').forEach((ch) => { ch.style.opacity = '1'; });
+            wm.appendChild(band);
+          } else {
+            // single (default)
+            wm.style.setProperty('--wm-size', `${rawSize}px`);
+            if (useText && useImg) {
+              const stack = document.createElement('div');
+              stack.className = 'wm-single-stack';
+              stack.appendChild(makeImgEl('wm-img', imgSize));
+              stack.appendChild(makeTxtEl('wm-text'));
+              wm.appendChild(stack);
+            } else if (useText) {
+              wm.appendChild(makeTxtEl('wm-text'));
+            } else if (useImg) {
+              wm.appendChild(makeImgEl('wm-img', imgSize));
+            }
+          }
+          return wm;
+        }
+        window.__buildWatermarkOverlay = buildWatermarkOverlay;
+
         // apply watermark — chèn lớp .wm-overlay thật vào tờ giấy (xem trước + in); in ra thì lặp ở mọi trang
         const printSheet = document.getElementById('printSheet');
-        const watermarkText = document.getElementById('f-watermark-text').value.trim();
-        const watermarkImg = document.getElementById('f-watermark-img').value.trim();
-        const watermarkOpacity = (parseFloat(document.getElementById('f-watermark-opacity').value) || 0) / 100;
         const oldWm = printSheet.querySelector(':scope > .wm-overlay, :scope > .wm-first-wrap');
         if (oldWm) oldWm.remove();
         const wmSkipFirst = (document.getElementById('f-watermark-skipfirst') || {}).value === '1';
-        if (watermarkText || watermarkImg) {
-          const wm = document.createElement('div');
-          wm.className = 'wm-overlay';
-          wm.setAttribute('aria-hidden', 'true');
-          if (wmSkipFirst) wm.dataset.skipFirst = '1';
-          if (watermarkText) {
-            const t = document.createElement('div');
-            t.className = 'wm-text';
-            t.style.opacity = String(watermarkOpacity);
-            t.textContent = watermarkText;
-            wm.appendChild(t);
+        const wmCfgNow = {
+          'f-watermark-text': (document.getElementById('f-watermark-text') || {}).value || '',
+          'f-watermark-img': (document.getElementById('f-watermark-img') || {}).value || '',
+          'f-watermark-img-size': (document.getElementById('f-watermark-img-size') || {}).value || '120',
+          'f-watermark-opacity': (document.getElementById('f-watermark-opacity') || {}).value ?? '20',
+          'f-watermark-skipfirst': wmSkipFirst ? '1' : '0',
+          'f-watermark-pattern': (document.getElementById('f-watermark-pattern') || {}).value || 'single',
+          'f-watermark-angle': (document.getElementById('f-watermark-angle') || {}).value ?? '-45',
+          'f-watermark-size': (document.getElementById('f-watermark-size') || {}).value || '120',
+          'f-watermark-color': (document.getElementById('f-watermark-color') || {}).value || '#94a3b8',
+        };
+        const wmBuilt = buildWatermarkOverlay(wmCfgNow);
+        if (wmBuilt) {
+          printSheet.insertBefore(wmSkipFirst ? wmWrapSkipFirst(wmBuilt) : wmBuilt, printSheet.firstChild);
+        }
+        // Keep watermark live on Plain Preview too when user switches to Văn bản thuần
+        const plainDocNow = document.querySelector('#plainPreview .plain-doc');
+        if (plainDocNow) {
+          plainDocNow.querySelectorAll(':scope > .wm-overlay, :scope > .wm-first-wrap').forEach(el => el.remove());
+          const wmPlain = buildWatermarkOverlay(wmCfgNow);
+          if (wmPlain) {
+            plainDocNow.style.position = 'relative';
+            plainDocNow.insertBefore(wmSkipFirst ? wmWrapSkipFirst(wmPlain) : wmPlain, plainDocNow.firstChild);
           }
-          if (watermarkImg) {
-            const logoSize = document.getElementById('f-watermark-img-size').value || '120';
-            const img = document.createElement('img');
-            img.className = 'wm-img';
-            img.alt = '';
-            img.style.width = logoSize + 'px';
-            img.style.opacity = String(watermarkOpacity);
-            img.onerror = () => { img.style.display = 'none'; };
-            img.src = watermarkImg;
-            wm.appendChild(img);
-          }
-          printSheet.insertBefore(wmSkipFirst ? wmWrapSkipFirst(wm) : wm, printSheet.firstChild);
         }
 
         if (document.getElementById('problemTabsRow')) renderProblemTabs();
@@ -4282,7 +4455,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
       });
 
       // bind all simple inputs
-      ['f-org', 'f-title', 'f-file', 'f-code', 'f-time', 'f-mem', 'f-desc', 'f-desc-img', 'f-requirement', 'f-input-req', 'f-output-req', 'f-gcons', 'f-note', 'f-watermark-text', 'f-watermark-img', 'f-watermark-skipfirst', 'f-sol-idea', 'f-sol-complexity', 'f-sol-code']
+      ['f-org', 'f-title', 'f-file', 'f-code', 'f-time', 'f-mem', 'f-desc', 'f-desc-img', 'f-requirement', 'f-input-req', 'f-output-req', 'f-gcons', 'f-note', 'f-watermark-text', 'f-watermark-img', 'f-watermark-skipfirst', 'f-watermark-pattern', 'f-watermark-color', 'f-sol-idea', 'f-sol-complexity', 'f-sol-code']
         .forEach(id => $(id).addEventListener('input', renderPreview));
 
       // bind solution language select + "show in print" checkbox
@@ -4469,13 +4642,135 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
       document.getElementById('btn-header-logo-reset').addEventListener('click', () => setHeaderLogo(''));
       applyHeaderLogo(currentHeaderLogo());
 
-      // ---------- watermark opacity slider ----------
+      // ---------- watermark sliders & interactive rotary angle dial ----------
+      const syncRangeFill = (el) => {
+        if (!el) return;
+        const mn = parseFloat(el.min) || 0, mx = parseFloat(el.max) || 100, v = parseFloat(el.value) || 0;
+        const f = Math.max(0, Math.min(1, (v - mn) / Math.max(1, mx - mn)));
+        el.style.setProperty('--p', `${(f * 100).toFixed(1)}%`);
+        el.style.setProperty('--pf', f.toFixed(4));
+      };
       const opacitySlider = document.getElementById('f-watermark-opacity');
       const opacityDisplay = document.getElementById('watermark-opacity-display');
-      opacitySlider.addEventListener('input', () => {
-        opacityDisplay.textContent = opacitySlider.value + '%';
+      if (opacitySlider) {
+        const onOpChange = () => {
+          if (opacityDisplay) opacityDisplay.textContent = opacitySlider.value + '%';
+          syncRangeFill(opacitySlider);
+          renderPreview();
+        };
+        syncRangeFill(opacitySlider);
+        opacitySlider.addEventListener('input', onOpChange);
+        opacitySlider.addEventListener('change', onOpChange);
+      }
+      const wmSizeEl = document.getElementById('f-watermark-size');
+      if (wmSizeEl) {
+        const onSzChange = () => {
+          const sd = document.getElementById('watermark-size-display');
+          if (sd) sd.textContent = `${wmSizeEl.value}px`;
+          syncRangeFill(wmSizeEl);
+          renderPreview();
+        };
+        syncRangeFill(wmSizeEl);
+        wmSizeEl.addEventListener('input', onSzChange);
+        wmSizeEl.addEventListener('change', onSzChange);
+      }
+      const wmColorEl = document.getElementById('f-watermark-color');
+      if (wmColorEl) {
+        wmColorEl.addEventListener('input', (e) => {
+          const cd = document.getElementById('watermark-color-display');
+          if (cd) cd.textContent = String(e.target.value || '#94a3b8').toUpperCase();
+          renderPreview();
+        });
+      }
+      const wmAngleEl = document.getElementById('f-watermark-angle');
+      const wmAngleNumEl = document.getElementById('f-watermark-angle-num');
+      const wmDial = document.getElementById('wmAngleDial');
+      const wmNeedle = document.getElementById('wmDialNeedle');
+      const setWmAngle = (deg, skipSnap) => {
+        let a = Math.round(Number(deg));
+        if (!Number.isFinite(a)) a = -45;
+        while (a > 180) a -= 360;
+        while (a < -180) a += 360;
+        // Snap gently near cardinal 0, ±45, ±90, ±135, ±180 within 3 degrees when dragging
+        if (!skipSnap) {
+          for (const s of [-180, -135, -90, -45, 0, 45, 90, 135, 180]) {
+            if (Math.abs(a - s) <= 3) { a = s; break; }
+          }
+        }
+        if (wmAngleEl) wmAngleEl.value = String(a);
+        if (wmAngleNumEl && document.activeElement !== wmAngleNumEl) wmAngleNumEl.value = String(a);
+        if (wmNeedle) wmNeedle.style.transform = `rotate(${a}deg)`;
+        if (wmDial) wmDial.setAttribute('aria-valuenow', String(a));
+        const ad = document.getElementById('watermark-angle-display');
+        if (ad) ad.textContent = `${a}°`;
         renderPreview();
-      });
+      };
+      if (wmAngleNumEl) {
+        const onAngInput = () => {
+          const raw = wmAngleNumEl.value.trim();
+          if (raw === '' || raw === '-') return;
+          const v = parseFloat(raw);
+          if (!Number.isFinite(v)) return;
+          setWmAngle(Math.max(-180, Math.min(180, v)), true);
+        };
+        wmAngleNumEl.addEventListener('input', onAngInput);
+        wmAngleNumEl.addEventListener('change', () => {
+          const v = parseFloat(wmAngleNumEl.value);
+          const clamped = Number.isFinite(v) ? Math.max(-180, Math.min(180, Math.round(v))) : -45;
+          wmAngleNumEl.value = String(clamped);
+          setWmAngle(clamped, true);
+        });
+      }
+      if (wmDial) {
+        let dragging = false;
+        const angleFromPtr = (e) => {
+          const r = wmDial.getBoundingClientRect();
+          const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+          return (Math.atan2(e.clientY - cy, e.clientX - cx) * 180) / Math.PI;
+        };
+        const onMove = (e) => {
+          if (!dragging) return;
+          setWmAngle(angleFromPtr(e), e.shiftKey);
+        };
+        const stopDrag = () => {
+          if (!dragging) return;
+          dragging = false;
+          wmDial.classList.remove('dragging');
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', stopDrag);
+          window.removeEventListener('pointercancel', stopDrag);
+        };
+        wmDial.addEventListener('pointerdown', (e) => {
+          if (e.button && e.button !== 0) return;
+          e.preventDefault();
+          dragging = true;
+          wmDial.classList.add('dragging');
+          try { wmDial.setPointerCapture(e.pointerId); } catch (_) { }
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', stopDrag);
+          window.addEventListener('pointercancel', stopDrag);
+          setWmAngle(angleFromPtr(e), e.shiftKey);
+        });
+        wmDial.addEventListener('wheel', (e) => {
+          e.preventDefault();
+          const cur = parseFloat((wmAngleEl && wmAngleEl.value) || '-45') || 0;
+          const step = e.shiftKey ? 1 : 5;
+          setWmAngle(cur + (e.deltaY < 0 ? step : -step), true);
+        }, { passive: false });
+        wmDial.addEventListener('dblclick', () => setWmAngle(-45, true));
+        wmDial.addEventListener('keydown', (e) => {
+          const cur = parseFloat((wmAngleEl && wmAngleEl.value) || '-45') || 0;
+          const step = e.shiftKey ? 1 : 5;
+          if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); setWmAngle(cur + step, true); }
+          else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); setWmAngle(cur - step, true); }
+          else if (e.key === 'Home') { e.preventDefault(); setWmAngle(0, true); }
+        });
+        // Sync initial needle position & input
+        const initA = parseFloat((wmAngleEl && wmAngleEl.value) || '-45');
+        const safeA = Number.isFinite(initA) ? initA : -45;
+        if (wmNeedle) wmNeedle.style.transform = `rotate(${safeA}deg)`;
+        if (wmAngleNumEl) wmAngleNumEl.value = String(safeA);
+      }
 
       // ---------- print (single active problem) ----------
       document.getElementById('btnPrint').addEventListener('click', async () => {
@@ -4876,8 +5171,8 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         // items: [{ fi, pi }] — các bài sẽ in (có thể thuộc nhiều thư mục), đúng thứ tự in; ovMeta: examMeta của thư mục "nguồn" (đầu đề + ghi chú chung)
         const first = items[0];
         const firstMeta = ((folders[first.fi].problems[first.pi].state) || {}).meta || {};
-        const ovOrg = trVal(firstMeta['f-org'] || 'PokéLab Studio — Vòng tuyển chọn Huấn luyện viên');
-        const ovOrgSub = trVal((firstMeta['f-org-sub'] || '').trim());
+        const ovOrg = trVal(firstMeta['f-org'] || 'PokéLab Studio');
+        const ovOrgSub = trVal((firstMeta['f-org-sub'] !== undefined ? firstMeta['f-org-sub'] : 'Created with love by Ceoworldmaster').trim());
         const rows = items.map(({ fi, pi }, k) => {
           const p = folders[fi].problems[pi];
           const st = p.state || {};
@@ -5381,7 +5676,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
               k++;
               const pageInfo = T('problemOf', k, total); // đánh số theo thứ tự in, khớp với bảng tổng quan
               let html = document.getElementById('printSheet').outerHTML.replace('id="printSheet"', `id="printSheet-clone-${fi}-${pi}"`);
-              html = html.replace('<span class="footer-page-count"></span>', `<span class="footer-page-count">${esc(pageInfo)}</span>`);
+              html = html.replace(/<div class="mt-10 pt-4 border-t border-stone-100[^"]*">\s*<span class="footer-page-count"><\/span>\s*<\/div>/, '');
               const label = `<div class="print-multi-page-label">${multiFolder ? esc(folderName) + ' · ' : ''}${esc(p.name)} — ${esc(pageInfo)}</div>`;
               parts.push({ html: `${label}${html}`, ov: false });
             });
@@ -5972,21 +6267,8 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         // watermark (chữ/logo mờ lặp ở mọi trang): lấy cấu hình của bài đầu tiên có watermark, đặt ngoài .plain-doc để giữ nguyên màu/độ mờ
         for (const { fi, pi } of items) {
           const w = ((folders[fi].problems[pi].state || {}).wm) || {};
-          const wText = (w['f-watermark-text'] || '').trim(), wImg = (w['f-watermark-img'] || '').trim();
-          if (!wText && !wImg) continue;
-          const op = String((parseFloat(w['f-watermark-opacity']) || 0) / 100);
-          const wm = document.createElement('div');
-          wm.className = 'wm-overlay';
-          wm.setAttribute('aria-hidden', 'true');
-          if (wText) { const tEl = document.createElement('div'); tEl.className = 'wm-text'; tEl.style.opacity = op; tEl.textContent = wText; wm.appendChild(tEl); }
-          if (wImg) {
-            const im = document.createElement('img');
-            im.className = 'wm-img'; im.alt = '';
-            im.style.width = (w['f-watermark-img-size'] || '120') + 'px'; im.style.opacity = op;
-            im.onerror = () => { im.style.display = 'none'; };
-            im.src = wImg;
-            wm.appendChild(im);
-          }
+          const wm = window.__buildWatermarkOverlay ? window.__buildWatermarkOverlay(w) : null;
+          if (!wm) continue;
           const pd = container.querySelector('.plain-doc');
           if (String(w['f-watermark-skipfirst']) === '1') { pd.style.position = 'relative'; pd.appendChild(wmWrapSkipFirst(wm)); }
           else pd.appendChild(wm);
@@ -6399,7 +6681,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
                   cloneNode.querySelectorAll('.ef-end-block').forEach((n) => n.remove());
                 }
                 const html = cloneNode.outerHTML
-                  .replace('<span class="footer-page-count"></span>', `<span class="footer-page-count">${esc(T('problemOf', i + 1, problems.length))}</span>`);
+                  .replace(/<div class="mt-10 pt-4 border-t border-stone-100[^"]*">\s*<span class="footer-page-count"><\/span>\s*<\/div>/, '');
                 chunks.push(`<div class="pt-cm-page">${html}</div>`);
               });
             } catch (e) {
@@ -6444,6 +6726,15 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
                 ? problems.map((pr, i) => buildPlainProblem(pr.state || collectState(), i + 1, { first: i === 0, flow: true, showLimits: true, expMode: pr.plainExpMode || 'col3', hideExp: pr.plainExpHide || [], pts: plainPtsOf(pr) })).join('<hr class="pl-sep" style="border:0;border-top:1px dashed #CBD5E1;margin:1.6rem 0">')
                 : buildPlainProblem(st, activeProblemIdx + 1, { first: true, flow: false, showLimits: true, expMode: cur.plainExpMode || 'col3', hideExp: cur.plainExpHide || [], pts: plainPtsOf(cur) });
               host.innerHTML = '<div class="plain-doc' + (getPlainFontCm() ? ' cm-all' : '') + (getPlainCodeColor() ? ' pl-cc' : '') + '"><div class="pl-zoom">' + pre + bodyHtml + '</div></div>';
+              {
+                const pd = host.querySelector('.plain-doc');
+                const wCfg = (st && st.wm) || {};
+                const wmPl = (pd && window.__buildWatermarkOverlay) ? window.__buildWatermarkOverlay(wCfg) : null;
+                if (wmPl && pd) {
+                  pd.style.position = 'relative';
+                  pd.insertBefore(String(wCfg['f-watermark-skipfirst']) === '1' ? wmWrapSkipFirst(wmPl) : wmPl, pd.firstChild);
+                }
+              }
               if (window.renderMathInElement) renderMathInElement(host, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
             } catch (e) { host.textContent = 'Không dựng được bản thuần văn bản: ' + e.message; }
           };
@@ -6826,7 +7117,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
                   cloneNode.querySelectorAll('.ef-end-block').forEach((n) => n.remove());
                 }
                 const cloned = cloneNode.outerHTML
-                  .replace('<span class="footer-page-count"></span>', `<span class="footer-page-count">${esc(T('problemOf', isFolder ? k + 1 : savedIdx + 1, list.length))}</span>`);
+                  .replace(/<div class="mt-10 pt-4 border-t border-stone-100[^"]*">\s*<span class="footer-page-count"><\/span>\s*<\/div>/, '');
                 parts.push(`<div class="${k > 0 ? 'page-break' : ''}">${cloned}</div>`);
               });
               htmlColor = absolutizeHtmlImages(parts.join(''));
@@ -8087,16 +8378,8 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           // watermark: lấy cấu hình của bài đầu tiên có watermark, đặt trong tài liệu lời giải (in ra lặp ở mọi trang)
           for (const { fi, pi } of items) {
             const w = ((folders[fi].problems[pi].state || {}).wm) || {};
-            const wText = (w['f-watermark-text'] || '').trim(), wImg = (w['f-watermark-img'] || '').trim();
-            if (!wText && !wImg) continue;
-            const op = String((parseFloat(w['f-watermark-opacity']) || 0) / 100);
-            const wm = document.createElement('div'); wm.className = 'wm-overlay'; wm.setAttribute('aria-hidden', 'true');
-            if (wText) { const tEl = document.createElement('div'); tEl.className = 'wm-text'; tEl.style.opacity = op; tEl.textContent = wText; wm.appendChild(tEl); }
-            if (wImg) {
-              const im = document.createElement('img'); im.className = 'wm-img'; im.alt = '';
-              im.style.width = (w['f-watermark-img-size'] || '120') + 'px'; im.style.opacity = op;
-              im.onerror = () => { im.style.display = 'none'; }; im.src = wImg; wm.appendChild(im);
-            }
+            const wm = window.__buildWatermarkOverlay ? window.__buildWatermarkOverlay(w) : null;
+            if (!wm) continue;
             const doc = container.querySelector('.sd-print');
             if (String(w['f-watermark-skipfirst']) === '1') {
               doc.style.position = 'relative';
@@ -8314,7 +8597,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
                   k++;
                   const pageInfo = T('problemOf', k, total);
                   let html = document.getElementById('printSheet').outerHTML.replace('id="printSheet"', `id="printSheet-exp-${fi}-${pi}"`);
-                  html = html.replace('<span class="footer-page-count"></span>', `<span class="footer-page-count">${esc(pageInfo)}</span>`);
+                  html = html.replace(/<div class="mt-10 pt-4 border-t border-stone-100[^"]*">\s*<span class="footer-page-count"><\/span>\s*<\/div>/, '');
                   parts.push({ html, ov: false });
                 });
                 solHook.n = 0;

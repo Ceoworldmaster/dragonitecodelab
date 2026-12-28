@@ -984,11 +984,11 @@ Có thể giải bằng thuật toán hai con trỏ (two-pointer) hoặc hàng �
             <div class="space-y-3">
               <div>
                 <label class="field-label">Đơn vị / Kỳ thi</label>
-                <input id="f-org" class="field-input mt-1.5" type="text" value="PokéLab Studio — Vòng tuyển chọn Huấn luyện viên">
+                <input id="f-org" class="field-input mt-1.5" type="text" value="PokéLab Studio">
               </div>
               <div>
                 <label class="field-label">Tiêu đề phụ (dòng nhỏ bên dưới, tuỳ chọn — để trống nếu không cần)</label>
-                <input id="f-org-sub" class="field-input mt-1.5" type="text" placeholder="VD: Đề thi thử số 1 — Vòng bảng">
+                <input id="f-org-sub" class="field-input mt-1.5" type="text" value="Created with love by Ceoworldmaster" placeholder="VD: Đề thi thử số 1 — Vòng bảng">
               </div>
               <div>
                 <label class="field-label">Logo đầu đề (để trống = dùng mặc định <span class="font-mono">draco.webp</span>)</label>
@@ -1011,13 +1011,61 @@ Có thể giải bằng thuật toán hai con trỏ (two-pointer) hoặc hàng �
           <div>
             <label class="field-label">Watermark Text</label>
             <input id="f-watermark-text" class="field-input mt-1.5" type="text"
-              placeholder="VD: DRAFT, CONFIDENTIAL, v.v.">
+              placeholder="VD: DRAFT, CONFIDENTIAL, POKELAB...">
           </div>
-          <div>
-            <label class="field-label">Watermark Opacity (0-100%)</label>
-            <input id="f-watermark-opacity" class="field-input mt-1.5" type="range" min="0" max="100" value="20"
-              style="width:100%;">
-            <p class="text-xs text-stone-500 mt-1" id="watermark-opacity-display">20%</p>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="field-label">Kiểu bố cục</label>
+              <select id="f-watermark-pattern" class="field-input mt-1.5">
+                <option value="single">Đơn (1 cái ở giữa)</option>
+                <option value="multi">Đa (lặp đều toàn trang)</option>
+                <option value="multi-dense">Đa dày (chống chụp lén)</option>
+                <option value="corner-4">4 góc trang</option>
+                <option value="band">Dải băng chéo/ngang</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label">Màu chữ watermark</label>
+              <div class="flex items-center gap-2 mt-1.5">
+                <input id="f-watermark-color" type="color" value="#94a3b8" class="field-input" style="width:48px;height:36px;padding:2px;cursor:pointer;">
+                <span class="text-xs text-stone-500" id="watermark-color-display">#94A3B8</span>
+              </div>
+            </div>
+          </div>
+          <div id="wmCtrlGrid" class="wm-ctrl-grid mt-1" data-pk-cat="style">
+            <div class="wm-dial-box">
+              <label class="field-label" style="text-align:center;display:block">Góc xoay</label>
+              <div id="wmAngleDial" class="wm-dial" role="slider" tabindex="0" aria-label="Góc xoay watermark" aria-valuemin="-180" aria-valuemax="180" aria-valuenow="-45" title="Kéo vòng tròn hoặc cuộn chuột để xoay (-180° đến 180°). Nhấp đúp để đặt lại -45°">
+                <span class="wm-dial-tick t0"></span>
+                <span class="wm-dial-tick t90"></span>
+                <span class="wm-dial-tick t180"></span>
+                <span class="wm-dial-tick tm90"></span>
+                <div id="wmDialNeedle" class="wm-dial-needle"></div>
+                <div class="wm-dial-center"><span id="watermark-angle-display">-45°</span></div>
+              </div>
+              <div class="wm-angle-row">
+                <input id="f-watermark-angle-num" class="wm-angle-input" type="number" min="-180" max="180" step="1" value="-45" aria-label="Nhập góc xoay watermark">
+                <span class="text-xs text-stone-500">°</span>
+              </div>
+              <input id="f-watermark-angle" type="hidden" value="-45">
+            </div>
+            <div class="flex flex-col justify-center gap-3">
+              <div>
+                <div class="flex items-center justify-between">
+                  <label class="field-label" style="margin:0">Độ mờ (Opacity)</label>
+                  <span class="text-xs font-bold text-stone-500" id="watermark-opacity-display">20%</span>
+                </div>
+                <input id="f-watermark-opacity" class="wm-range mt-1.5" type="range" min="0" max="100" value="20" style="width:100%;">
+              </div>
+              <div>
+                <div class="flex items-center justify-between">
+                  <label class="field-label" style="margin:0">Cỡ chữ</label>
+                  <span class="text-xs font-bold text-stone-500" id="watermark-size-display">120px</span>
+                </div>
+                <input id="f-watermark-size" class="wm-range mt-1.5" type="range" min="16" max="260" step="2" value="120" style="width:100%;">
+              </div>
+              <p class="text-[11px] text-stone-500" style="margin:0">Tự động hiển thị chữ, ảnh hoặc xen kẽ cả hai khi bạn nhập đủ cả chữ &amp; logo.</p>
+            </div>
           </div>
           <div>
             <label class="field-label">Trang hiện watermark (khi in)</label>
@@ -1089,7 +1137,7 @@ Có thể giải bằng thuật toán hai con trỏ (two-pointer) hoặc hàng �
                 <div class="w-12 h-12 shrink-0" id="header-logo-slot"></div>
                 <div>
                   <p id="p-org" class="text-[12px] font-bold tracking-wide"
-                    style="color:var(--teal); font-family:'Coiny', 'Fira Sans', sans-serif; font-weight:400;">PokéLab Studio — Vòng tuyển chọn Huấn luyện viên</p>
+                    style="color:var(--teal); font-family:'Coiny', 'Fira Sans', sans-serif; font-weight:400;">PokéLab Studio</p>
                   <p id="p-org-sub" class="text-[10.5px] text-stone-400 mt-0.5 hidden"
                     style="font-family:'Tinos', 'Times New Roman', serif;"></p>
                 </div>
