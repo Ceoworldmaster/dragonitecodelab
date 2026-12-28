@@ -15,7 +15,7 @@
     const b = $('gThemeBtn');
     if (b) b.innerHTML = dark ? '<i class="fa-solid fa-sun"></i>' : '<i class="fa-solid fa-moon"></i>';
   };
-  applyTheme(document.documentElement.dataset.theme || (localStorage.getItem(THEME_KEY) === 'dark' ? 'dark' : 'light'));
+  applyTheme(document.documentElement.dataset.theme || (localStorage.getItem(THEME_KEY) === 'light' ? 'light' : 'dark'));
   if ($('gThemeBtn')) {
     $('gThemeBtn').onclick = () => {
       const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';

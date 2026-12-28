@@ -133,7 +133,7 @@
       (window.__uiTheme && window.__uiTheme.get()) ||
       document.documentElement.dataset.theme ||
       localStorage.getItem(STORAGE_THEME_KEY) ||
-      'light';
+      'dark';
 
     // ---------- Local UI State ----------
     const state = {
