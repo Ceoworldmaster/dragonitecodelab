@@ -1,5 +1,5 @@
 /* PokéLab Studio Service Worker — Offline-ready static shell & CDN cache */
-const SW_VERSION = 'pokelab-v16';
+const SW_VERSION = 'pokelab-v18';
 const SHELL_CACHE = `pokelab-shell-${SW_VERSION}`;
 const RUNTIME_CACHE = `pokelab-runtime-${SW_VERSION}`;
 

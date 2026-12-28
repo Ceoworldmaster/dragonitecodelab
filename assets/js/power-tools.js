@@ -1766,7 +1766,7 @@
     mountTopbarButtons();
     mountQuickHub();
     mountLeftNavGridBtn();
-    mountRenderStatusPill();
+    // Legacy #ptRenderPill retired — unified #rsGlobalPill in render-status.js owns Render status across all pages
     setTimeout(mountTopbarButtons, 350);
     setTimeout(mountLeftNavGridBtn, 450);
     setTimeout(mountIntoPrintDropdown, 600);
