@@ -4414,7 +4414,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
 
 
       // ---------- logo đầu đề: thay draco.webp bằng ảnh tải lên / dán (mặc định draco.webp) ----------
-      const HL_KEY = 'techai_header_logo_v1', HL_DEFAULT = 'draco.webp';
+      const HL_KEY = 'techai_header_logo_v1', HL_DEFAULT = 'assets/img/draco.webp';
       function currentHeaderLogo() {
         try { return localStorage.getItem(HL_KEY) || HL_DEFAULT; } catch (e) { return HL_DEFAULT; }
       }
@@ -8212,10 +8212,35 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
       })();
 
-      // ---------- Cầu nối cho Google AI Studio Compiler (assets/ai-studio.js) ----------
+      // ---------- Cầu nối cho Google AI Studio Compiler (assets/js/ai-studio.js) ----------
       window.__aiStudioBridge = {
         getCurrentState: () => {
           try { return collectState(); } catch (e) { return null; }
+        },
+        getExportBundle: () => {
+          try {
+            if (problems[activeProblemIdx]) problems[activeProblemIdx].state = collectState();
+            syncCurrentIntoFolder();
+            const clone = (o) => JSON.parse(JSON.stringify(o));
+            const packFolder = (f) => ({
+              name: f.name,
+              color: f.color,
+              activeProblemIdx: f.activeProblemIdx || 0,
+              examMeta: f.examMeta ? clone(f.examMeta) : defaultExamMeta(),
+              solDoc: f.solDoc ? clone(f.solDoc) : null,
+              problems: (f.problems || []).map((pr) => ({
+                name: pr.name || 'Bài',
+                state: pr.state ? clone(pr.state) : null,
+              })),
+            });
+            return {
+              activeFolderIdx,
+              activeProblemIdx,
+              folders: folders.map(packFolder),
+            };
+          } catch (e) {
+            return null;
+          }
         },
         getOrgDefaults: () => ({
           org: (impEl('f-org') && impEl('f-org').value) || '',

@@ -458,6 +458,11 @@ app.get('/stress-test', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'stress-
 app.get('/sinh-test-trinh-duyet', (_req, res) => res.redirect(301, '/sinhtest-studio'));
 app.get('/trinh-soan-van-ban', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'trinh-soan-van-ban.html')));
 
+// Tương thích ngược cho dữ liệu JSON / link chia sẻ cũ trỏ thẳng tới ảnh ở thư mục gốc
+for (const img of ['backround.jpg', 'Ceoworldmaster.png', 'daumoc.png', 'draco.webp', 'drain.png', 'dranote.png', 'draout.png', 'logo.png']) {
+  app.get(`/${img}`, (_req, res) => res.sendFile(path.join(ROOT_DIR, 'assets', 'img', img)));
+}
+
 // Phục vụ các file tĩnh công khai
 app.use(
   express.static(ROOT_DIR, {

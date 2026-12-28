@@ -11,14 +11,6 @@ const PUBLIC_FILES = [
   'sinh-test-trinh-duyet.html',
   'stress-test.html',
   'trinh-soan-van-ban.html',
-  'backround.jpg',
-  'Ceoworldmaster.png',
-  'daumoc.png',
-  'draco.webp',
-  'drain.png',
-  'dranote.png',
-  'draout.png',
-  'logo.png',
 ];
 
 const PUBLIC_DIRS = ['assets'];
@@ -42,7 +34,7 @@ for (const dir of PUBLIC_DIRS) {
 
 // Generate runtime config so Vercel frontend can point to Render/Railway backend via BACKEND_API_URL
 const apiBase = (process.env.BACKEND_API_URL || '').trim().replace(/\/+$/, '');
-const assetsOut = path.join(OUT, 'assets');
+const assetsOut = path.join(OUT, 'assets', 'js');
 fs.mkdirSync(assetsOut, { recursive: true });
 fs.writeFileSync(
   path.join(assetsOut, 'runtime-config.js'),
@@ -53,10 +45,10 @@ fs.writeFileSync(
 const indexOutPath = path.join(OUT, 'index.html');
 if (fs.existsSync(indexOutPath)) {
   let html = fs.readFileSync(indexOutPath, 'utf8');
-  if (!html.includes('assets/runtime-config.js')) {
+  if (!html.includes('assets/js/runtime-config.js')) {
     html = html.replace(
-      '<script defer src="assets/ai-studio.js"></script>',
-      '<script defer src="assets/runtime-config.js"></script>\n  <script defer src="assets/ai-studio.js"></script>',
+      '<script defer src="assets/js/ai-studio.js"></script>',
+      '<script defer src="assets/js/runtime-config.js"></script>\n  <script defer src="assets/js/ai-studio.js"></script>',
     );
     fs.writeFileSync(indexOutPath, html, 'utf8');
   }

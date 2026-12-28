@@ -1,6 +1,6 @@
 /* =====================================================================
  * PokéLab Stress Test, Verify Samples & Full Contest Package (.zip)
- * Pairs with assets/testgen-stress.css & assets/exam-export-kit.js
+ * Pairs with assets/css/testgen-stress.css & assets/js/exam-export-kit.js
  * ===================================================================== */
 (function () {
   'use strict';

@@ -1,0 +1,1789 @@
+/* =====================================================================
+ * PokéLab Exam Export Kit (Zero-Dependency Client-Side)
+ *   • Valid OOXML Word (.docx) generator — opens cleanly in MS Word,
+ *     LibreOffice Writer & Google Docs with full Vietnamese Unicode.
+ *   • Full Contest Package (.zip) — bundles statement.html (A4 print),
+ *     statement.md (OJ), problem.yaml, config.ini (Themis), samples/,
+ *     solution.<ext>, gen.py and tests/.
+ * ===================================================================== */
+(function () {
+  'use strict';
+
+  const enc = new TextEncoder();
+
+  // ---------- Pure-JS PKZIP (STORE method, zero dependencies) ----------
+  let CRC_TBL = null;
+  function crc32(bytes) {
+    if (!CRC_TBL) {
+      CRC_TBL = new Uint32Array(256);
+      for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        CRC_TBL[n] = c >>> 0;
+      }
+    }
+    let c = -1;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TBL[(c ^ bytes[i]) & 255] ^ (c >>> 8);
+    return (c ^ -1) >>> 0;
+  }
+
+  function toBytes(v) {
+    if (v instanceof Uint8Array) return v;
+    return enc.encode(String(v == null ? '' : v));
+  }
+
+  function buildZipBlob(files) {
+    const parts = [];
+    const central = [];
+    let offset = 0;
+    const d = new Date();
+    const tm = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1);
+    const dt = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+
+    files.forEach((f) => {
+      const nameBytes = enc.encode(String(f.name || 'file.txt').replace(/^\/+/, ''));
+      const data = toBytes(f.data);
+      const crc = crc32(data);
+      const sz = data.length;
+
+      const lh = new DataView(new ArrayBuffer(30));
+      lh.setUint32(0, 0x04034b50, true);
+      lh.setUint16(4, 20, true);
+      lh.setUint16(6, 0x0800, true);
+      lh.setUint16(8, 0, true);
+      lh.setUint16(10, tm, true);
+      lh.setUint16(12, dt, true);
+      lh.setUint32(14, crc, true);
+      lh.setUint32(18, sz, true);
+      lh.setUint32(22, sz, true);
+      lh.setUint16(26, nameBytes.length, true);
+      lh.setUint16(28, 0, true);
+      parts.push(new Uint8Array(lh.buffer), nameBytes, data);
+
+      const ch = new DataView(new ArrayBuffer(46));
+      ch.setUint32(0, 0x02014b50, true);
+      ch.setUint16(4, 20, true);
+      ch.setUint16(6, 20, true);
+      ch.setUint16(8, 0x0800, true);
+      ch.setUint16(10, 0, true);
+      ch.setUint16(12, tm, true);
+      ch.setUint16(14, dt, true);
+      ch.setUint32(16, crc, true);
+      ch.setUint32(20, sz, true);
+      ch.setUint32(24, sz, true);
+      ch.setUint16(28, nameBytes.length, true);
+      ch.setUint32(42, offset, true);
+      central.push(new Uint8Array(ch.buffer), nameBytes);
+      offset += 30 + nameBytes.length + sz;
+    });
+
+    let cSize = 0;
+    central.forEach((x) => { cSize += x.length; });
+    const eocd = new DataView(new ArrayBuffer(22));
+    eocd.setUint32(0, 0x06054b50, true);
+    eocd.setUint16(8, files.length, true);
+    eocd.setUint16(10, files.length, true);
+    eocd.setUint32(12, cSize, true);
+    eocd.setUint32(16, offset, true);
+    return new Blob(parts.concat(central, [new Uint8Array(eocd.buffer)]), { type: 'application/zip' });
+  }
+
+  function downloadBlob(blob, filename) {
+    const u = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = u;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 2000);
+  }
+
+  function escXml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&apos;');
+  }
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function safeSlug(s, fallback) {
+    const out = String(s || '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd').replace(/Đ/g, 'D')
+      .replace(/[^A-Za-z0-9_-]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    return out || fallback || 'DE_THI';
+  }
+
+  // ---------- Math & Inline Markup Cleanup for Word (.docx) ----------
+  const DOCX_TEXT_W = 9746; // A4 (11906) - left (1080) - right (1080) ~ 172mm
+  const DOCX_THEME = {
+    navy: '0F2957',      // Deep royal navy — titles, headings, header ink
+    accent: '1E3A8A',    // Royal blue — structural rules, org, key labels
+    accentSoft: '3B82F6',// Soft blue — note left bar
+    headFill: 'E0EAFA',  // Soft refined blue — toner-friendly, B/W crisp
+    zebra: 'F8FAFC',     // Subtle alternating row tint
+    codeFill: 'F1F5F9',  // Subtle inline code & code block fill
+    border: '94A3B8',    // Inner gridlines
+    rule: 'CBD5E1',      // Hairline dividers
+    ink: '111827',       // Crisp body text
+    muted: '475569',     // Subtitles, footer, notes
+  };
+
+  const SUP_MAP = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '+': '⁺', '-': '⁻', '=': '⁼', '(': '⁽', ')': '⁾', 'n': 'ⁿ', 'i': 'ⁱ', 'k': 'ᵏ', 'j': 'ʲ', 'm': 'ᵐ', 'x': 'ˣ' };
+  const SUB_MAP = { '0': '₀', '1': '₁', '2': '₂', '3': '₃', '4': '₄', '5': '₅', '6': '₆', '7': '₇', '8': '₈', '9': '₉', '+': '₊', '-': '₋', '=': '₌', '(': '₍', ')': '₎', 'a': 'ₐ', 'e': 'ₑ', 'i': 'ᵢ', 'j': 'ⱼ', 'k': 'ₖ', 'l': 'ₗ', 'm': 'ₘ', 'n': 'ₙ', 'o': 'ₒ', 'p': 'ₚ', 'r': 'ᵣ', 's': 'ₛ', 't': 'ₜ', 'u': 'ᵤ', 'v': 'ᵥ', 'x': 'ₓ' };
+
+  function toScript(str, map) {
+    let out = '';
+    for (let i = 0; i < str.length; i++) out += map[str[i]] || str[i];
+    return out;
+  }
+
+  function docxMathToUnicode(raw) {
+    let s = String(raw || '').trim();
+    s = s
+      .replace(/\\(?:left|right|big|Big|bigg|Bigg)\b/g, '')
+      .replace(/\\text\{([^}]*)\}/g, '$1')
+      .replace(/\\mathrm\{([^}]*)\}/g, '$1')
+      .replace(/\\mathbf\{([^}]*)\}/g, '$1')
+      .replace(/\\mathit\{([^}]*)\}/g, '$1')
+      .replace(/\\frac\{([^{}]*)\}\{([^{}]*)\}/g, '($1/$2)')
+      .replace(/\\sqrt\{([^{}]*)\}/g, '√($1)')
+      .replace(/\\binom\{([^{}]*)\}\{([^{}]*)\}/g, 'C($1, $2)')
+      .replace(/\\leq?\b/g, '≤').replace(/\\geq?\b/g, '≥')
+      .replace(/\\neq?\b/g, '≠').replace(/\\approx\b/g, '≈').replace(/\\equiv\b/g, '≡')
+      .replace(/\\cdot\b/g, '·').replace(/\\times\b/g, '×').replace(/\\div\b/g, '÷')
+      .replace(/\\pm\b/g, '±').replace(/\\mp\b/g, '∓')
+      .replace(/\\(?:ldots|cdots|dots)\b/g, '…')
+      .replace(/\\infty\b/g, '∞')
+      .replace(/\\notin\b/g, '∉').replace(/\\in\b/g, '∈')
+      .replace(/\\subseteq\b/g, '⊆').replace(/\\subset\b/g, '⊂')
+      .replace(/\\cup\b/g, '∪').replace(/\\cap\b/g, '∩')
+      .replace(/\\emptyset\b/g, '∅')
+      .replace(/\\Leftrightarrow\b/g, '⇔').replace(/\\Rightarrow\b/g, '⇒').replace(/\\Leftarrow\b/g, '⇐')
+      .replace(/\\(?:to|rightarrow)\b/g, '→').replace(/\\leftarrow\b/g, '←')
+      .replace(/\\forall\b/g, '∀').replace(/\\exists\b/g, '∃')
+      .replace(/\\sum\b/g, '∑').replace(/\\prod\b/g, '∏')
+      .replace(/\\lfloor\b/g, '⌊').replace(/\\rfloor\b/g, '⌋')
+      .replace(/\\lceil\b/g, '⌈').replace(/\\rceil\b/g, '⌉')
+      .replace(/\\bmod\b/g, ' mod ').replace(/\\pmod\{([^}]*)\}/g, ' (mod $1)')
+      .replace(/\\(min|max|gcd|lcm|log|ln|sin|cos|tan|abs)\b/g, '$1')
+      .replace(/\\([{}%_])/g, '$1')
+      .replace(/\\[,;! ]/g, ' ')
+      .replace(/\\quad\b/g, '  ')
+      .replace(/\^\{([0-9+\-=()nijkxm]+)\}/g, (_, g) => toScript(g, SUP_MAP))
+      .replace(/\^([0-9nijkmx])/g, (_, g) => SUP_MAP[g] || ('^' + g))
+      .replace(/_\{([0-9+\-=()aeijklmnoprstuvx]+)\}/g, (_, g) => toScript(g, SUB_MAP))
+      .replace(/_([0-9aeijklmnoprstuvx])/g, (_, g) => SUB_MAP[g] || ('_' + g))
+      .replace(/[{}]/g, '')
+      .replace(/\\/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+    return s;
+  }
+
+  function cleanMarkupForDocx(raw) {
+    return String(raw || '')
+      .replace(/\r\n/g, '\n')
+      .replace(/\[img:[^\]]+\]/gi, '[Hình minh họa]')
+      .replace(/\[\/?(?:ul|ol|align[^\]]*|indent|hr)\]/gi, '')
+      .replace(/\[color=[^\]]+\]([\s\S]*?)\[\/color\]/gi, '$1')
+      .replace(/\[size=[^\]]+\]([\s\S]*?)\[\/size\]/gi, '$1')
+      .replace(/\[font=[^\]]+\]([\s\S]*?)\[\/font\]/gi, '$1')
+      .replace(/==(?:[a-z#0-9]+:)?([\s\S]*?)==/gi, '$1')
+      .replace(/\[u\]([\s\S]*?)\[\/u\]/gi, '$1')
+      .replace(/\[s\]([\s\S]*?)\[\/s\]/gi, '$1')
+      .replace(/\$\$([\s\S]*?)\$\$/g, (_, m) => docxMathToUnicode(m))
+      .replace(/\$([^$\n]+)\$/g, (_, m) => docxMathToUnicode(m))
+      .trim();
+  }
+
+  // Strict OOXML CT_RPr order: rFonts, b, i, color, spacing, sz, szCs, shd
+  function docxRunPr(opts, b, it, isCode) {
+    const o = opts || {};
+    const font = isCode ? 'Courier New' : (o.font || 'Times New Roman');
+    const size = isCode ? Math.max(18, (o.size || 23) - 2) : (o.size || 23);
+    const bold = (b || o.bold) ? '<w:b/>' : '';
+    const italic = (it || o.italic) ? '<w:i/>' : '';
+    const color = isCode ? `<w:color w:val="${DOCX_THEME.navy}"/>` : (o.color ? `<w:color w:val="${o.color}"/>` : '');
+    const track = o.letterSpacing ? `<w:spacing w:val="${o.letterSpacing}"/>` : '';
+    const shd = isCode ? `<w:shd w:val="clear" w:color="auto" w:fill="${DOCX_THEME.codeFill}"/>` : '';
+    return `<w:rPr><w:rFonts w:ascii="${font}" w:hAnsi="${font}" w:cs="${font}"/>${bold}${italic}${color}${track}<w:sz w:val="${size}"/><w:szCs w:val="${size}"/>${shd}</w:rPr>`;
+  }
+
+  function docxRunsFromText(line, opts) {
+    const parts = [];
+    const re = /(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|__[^_]+__|`[^`\n]+`)/g;
+    let last = 0, m;
+    const pushRun = (txt, b, it, isCode) => {
+      if (!txt) return;
+      parts.push(`<w:r>${docxRunPr(opts, b, it, isCode)}<w:t xml:space="preserve">${escXml(txt)}</w:t></w:r>`);
+    };
+    const src = String(line == null ? '' : line);
+    while ((m = re.exec(src)) !== null) {
+      if (m.index > last) pushRun(src.slice(last, m.index), false, false, false);
+      const tok = m[0];
+      if (tok.startsWith('***')) pushRun(tok.slice(3, -3), true, true, false);
+      else if (tok.startsWith('**')) pushRun(tok.slice(2, -2), true, false, false);
+      else if (tok.startsWith('__')) pushRun(tok.slice(2, -2), false, true, false);
+      else if (tok.startsWith('`')) pushRun(tok.slice(1, -1), false, false, true);
+      last = m.index + tok.length;
+    }
+    if (last < src.length) pushRun(src.slice(last), false, false, false);
+    if (!parts.length) pushRun('', false, false, false);
+    return parts.join('');
+  }
+
+  function docxBorderSide(tag, spec) {
+    if (!spec) return '';
+    return `<w:${tag} w:val="${spec.val || 'single'}" w:sz="${spec.sz || 4}" w:space="${spec.space != null ? spec.space : 4}" w:color="${spec.color || DOCX_THEME.rule}"/>`;
+  }
+
+  // Strict OOXML CT_PPr order: keepNext, keepLines, pBdr, shd, spacing, ind, jc
+  function docxPara(text, opts) {
+    const o = opts || {};
+    const keepNext = o.keepNext ? '<w:keepNext/>' : '';
+    const keepLines = o.keepLines ? '<w:keepLines/>' : '';
+    const bTop = docxBorderSide('top', o.topBorder);
+    const bBot = docxBorderSide('bottom', o.bottomBorder);
+    const bLeft = docxBorderSide('left', o.leftBorder);
+    const bRight = docxBorderSide('right', o.rightBorder);
+    const pBdr = (bTop || bBot || bLeft || bRight) ? `<w:pBdr>${bTop}${bLeft}${bBot}${bRight}</w:pBdr>` : '';
+    const shd = o.shade ? `<w:shd w:val="clear" w:color="auto" w:fill="${o.shade}"/>` : '';
+    const before = o.before != null ? o.before : 0;
+    const after = o.after != null ? o.after : 75;
+    const spacing = `<w:spacing w:before="${before}" w:after="${after}" w:line="${o.line || 288}" w:lineRule="auto"/>`;
+    let ind = '';
+    if (o.left != null) {
+      const attrs = [`w:left="${o.left}"`];
+      if (o.right != null) attrs.push(`w:right="${o.right}"`);
+      if (o.hanging != null) attrs.push(`w:hanging="${o.hanging}"`);
+      ind = `<w:ind ${attrs.join(' ')}/>`;
+    } else if (o.indent) {
+      ind = `<w:ind w:firstLine="${o.indent}"/>`;
+    } else if (o.right != null) {
+      ind = `<w:ind w:right="${o.right}"/>`;
+    }
+    const jc = `<w:jc w:val="${o.align || 'left'}"/>`;
+    return `<w:p><w:pPr>${keepNext}${keepLines}${pBdr}${shd}${spacing}${ind}${jc}</w:pPr>${docxRunsFromText(text, o)}</w:p>`;
+  }
+
+  function docxSectionHeading(title, opts) {
+    const o = opts || {};
+    return docxPara(title, {
+      bold: true,
+      size: o.size || 24,
+      color: o.color || DOCX_THEME.navy,
+      before: o.before != null ? o.before : 165,
+      after: o.after != null ? o.after : 65,
+      line: 260,
+      keepNext: true,
+      bottomBorder: { val: 'single', sz: 6, space: 2, color: DOCX_THEME.rule },
+    });
+  }
+
+  // Strict OOXML CT_TcPr order: tcW, tcBorders, shd, tcMar, vAlign
+  function docxCell(contentXml, opts) {
+    const o = opts || {};
+    const width = o.w ? `<w:tcW w:w="${o.w}" w:type="dxa"/>` : '';
+    const cbTop = docxBorderSide('top', o.bTop ? Object.assign({ space: 0 }, o.bTop) : null);
+    const cbLeft = docxBorderSide('left', o.bLeft ? Object.assign({ space: 0 }, o.bLeft) : null);
+    const cbBot = docxBorderSide('bottom', o.bBottom ? Object.assign({ space: 0 }, o.bBottom) : null);
+    const cbRight = docxBorderSide('right', o.bRight ? Object.assign({ space: 0 }, o.bRight) : null);
+    const tcBorders = (cbTop || cbLeft || cbBot || cbRight) ? `<w:tcBorders>${cbTop}${cbLeft}${cbBot}${cbRight}</w:tcBorders>` : '';
+    const shd = o.fill ? `<w:shd w:val="clear" w:color="auto" w:fill="${o.fill}"/>` : '';
+    const pt = o.padTop != null ? o.padTop : 90;
+    const pb = o.padBottom != null ? o.padBottom : 90;
+    const pl = o.padLeft != null ? o.padLeft : 125;
+    const pr = o.padRight != null ? o.padRight : 125;
+    const tcMar = `<w:tcMar><w:top w:w="${pt}" w:type="dxa"/><w:left w:w="${pl}" w:type="dxa"/><w:bottom w:w="${pb}" w:type="dxa"/><w:right w:w="${pr}" w:type="dxa"/></w:tcMar>`;
+    const vAlign = `<w:vAlign w:val="${o.vAlign || 'top'}"/>`;
+    return `<w:tc><w:tcPr>${width}${tcBorders}${shd}${tcMar}${vAlign}</w:tcPr>${contentXml}</w:tc>`;
+  }
+
+  // Every table header cell is ALWAYS centered horizontally AND vertically
+  function docxHeaderCell(text, opts) {
+    const o = opts || {};
+    const para = docxPara(text, {
+      align: 'center',
+      bold: true,
+      font: o.font || 'Times New Roman',
+      size: o.size || 20,
+      color: o.color || DOCX_THEME.navy,
+      after: 0,
+      line: 240,
+    });
+    return docxCell(para, {
+      w: o.w,
+      fill: o.fill || DOCX_THEME.headFill,
+      vAlign: 'center',
+      padTop: o.padTop != null ? o.padTop : 110,
+      padBottom: o.padBottom != null ? o.padBottom : 110,
+      padLeft: o.padLeft != null ? o.padLeft : 110,
+      padRight: o.padRight != null ? o.padRight : 110,
+      bBottom: { val: 'single', sz: 10, color: DOCX_THEME.accent },
+    });
+  }
+
+  // Strict OOXML CT_TrPrBase order: cantSplit, tblHeader
+  function docxRow(cellsXml, isHeader) {
+    const trPr = isHeader
+      ? '<w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>'
+      : '<w:trPr><w:cantSplit/></w:trPr>';
+    return `<w:tr>${trPr}${cellsXml.join('')}</w:tr>`;
+  }
+
+  // Strict OOXML CT_TblPr order: tblW, jc, tblBorders, tblLayout, tblCellMar
+  function docxTable(rowsXml, colWidths, opts) {
+    const o = opts || {};
+    const widths = Array.isArray(colWidths) && colWidths.length ? colWidths : [DOCX_TEXT_W];
+    const totalW = widths.reduce((a, b) => a + b, 0);
+    const outerColor = o.outerColor || DOCX_THEME.accent;
+    const innerColor = o.innerColor || DOCX_THEME.border;
+    const borders = `<w:tblBorders>
+      <w:top w:val="single" w:sz="8" w:space="0" w:color="${outerColor}"/>
+      <w:left w:val="single" w:sz="6" w:space="0" w:color="${outerColor}"/>
+      <w:bottom w:val="single" w:sz="8" w:space="0" w:color="${outerColor}"/>
+      <w:right w:val="single" w:sz="6" w:space="0" w:color="${outerColor}"/>
+      <w:insideH w:val="single" w:sz="4" w:space="0" w:color="${innerColor}"/>
+      <w:insideV w:val="single" w:sz="4" w:space="0" w:color="${innerColor}"/>
+    </w:tblBorders>`;
+    const tblGrid = `<w:tblGrid>${widths.map((w) => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`;
+    return `<w:tbl><w:tblPr><w:tblW w:w="${totalW}" w:type="dxa"/><w:jc w:val="center"/>${borders}<w:tblLayout w:type="fixed"/></w:tblPr>${tblGrid}${rowsXml.join('')}</w:tbl>`;
+  }
+
+  function docxCodeBlock(body) {
+    const lines = String(body || '').replace(/\r\n/g, '\n').replace(/^\n+|\n+$/g, '').split('\n');
+    if (!lines.length) return '';
+    return lines.map((line, i) => docxPara(line, {
+      font: 'Courier New',
+      size: 19,
+      color: DOCX_THEME.ink,
+      shade: DOCX_THEME.codeFill,
+      left: 220,
+      right: 120,
+      line: 240,
+      before: i === 0 ? 60 : 0,
+      after: i === lines.length - 1 ? 80 : 0,
+      keepLines: true,
+      leftBorder: { val: 'single', sz: 12, space: 8, color: DOCX_THEME.accent },
+    })).join('');
+  }
+
+  function parseCustomTableToDocx(attrStr, body) {
+    const rows = String(body || '').replace(/\r\n/g, '\n').split('\n').map((r) => r.trim()).filter(Boolean);
+    if (!rows.length) return '';
+    const cellRows = rows.map((r) => r.split('|').map((c) => cleanMarkupForDocx(c.trim())));
+    const colCount = cellRows.reduce((m, r) => Math.max(m, r.length), 1);
+    const attrs = {};
+    ((attrStr || '').match(/(\w+)=(\S+)/g) || []).forEach((pair) => {
+      const mm = pair.match(/(\w+)=(\S+)/);
+      if (mm) attrs[mm[1]] = mm[2];
+    });
+    const headerMode = ['row', 'col', 'both', 'none'].includes(attrs.header) ? attrs.header : 'row';
+    const ALIGN_MAP = { l: 'left', c: 'center', r: 'right', left: 'left', center: 'center', right: 'right' };
+    const aligns = attrs.align ? attrs.align.split(',').map((a) => ALIGN_MAP[a] || 'left') : [];
+    const useHeadRow = headerMode === 'row' || headerMode === 'both';
+    const useHeadCol = headerMode === 'col' || headerMode === 'both';
+
+    // Proportional column widths based on max text length, summing exactly to DOCX_TEXT_W
+    const weights = new Array(colCount).fill(8);
+    cellRows.forEach((r) => {
+      for (let i = 0; i < colCount; i++) {
+        weights[i] = Math.max(weights[i], Math.min(48, String(r[i] || '').length + 4));
+      }
+    });
+    const wSum = weights.reduce((a, b) => a + b, 0) || 1;
+    const colWidths = weights.map((w) => Math.max(900, Math.round((w / wSum) * DOCX_TEXT_W)));
+    const diff = DOCX_TEXT_W - colWidths.reduce((a, b) => a + b, 0);
+    colWidths[colWidths.length - 1] += diff;
+
+    const xmlRows = [];
+    let bodyRows = cellRows;
+    if (useHeadRow) {
+      const hCells = [];
+      for (let i = 0; i < colCount; i++) {
+        hCells.push(docxHeaderCell(cellRows[0][i] || '', { w: colWidths[i] }));
+      }
+      xmlRows.push(docxRow(hCells, true));
+      bodyRows = cellRows.slice(1);
+    }
+    bodyRows.forEach((r, ri) => {
+      const rowFill = ri % 2 === 1 ? DOCX_THEME.zebra : '';
+      const cells = [];
+      for (let i = 0; i < colCount; i++) {
+        const val = r[i] || '';
+        if (useHeadCol && i === 0) {
+          cells.push(docxHeaderCell(val, { w: colWidths[i] }));
+        } else {
+          cells.push(docxCell(
+            docxPara(val, { align: aligns[i] || 'left', size: 20, color: DOCX_THEME.ink, after: 0, line: 250 }),
+            { w: colWidths[i], fill: rowFill, vAlign: 'center', padTop: 80, padBottom: 80 }
+          ));
+        }
+      }
+      xmlRows.push(docxRow(cells, false));
+    });
+    return docxTable(xmlRows, colWidths) + docxPara('', { after: 60, line: 120 });
+  }
+
+  function docxMultiParas(raw, opts) {
+    const src = String(raw || '').replace(/\r\n/g, '\n');
+    if (!src.trim()) return '';
+    // Split out [table]...[/table] and [code]...[/code] blocks first so tables render as real Word tables
+    const tokenRe = /(\[table([^\]]*)\]([\s\S]*?)\[\/table\]|\[code(?::[\w+#.]+)?\]\n?([\s\S]*?)\n?\[\/code\]|\[align=(left|center|right)\]([\s\S]*?)\[\/align\])/gi;
+    const chunks = [];
+    let last = 0, m;
+    while ((m = tokenRe.exec(src)) !== null) {
+      if (m.index > last) chunks.push({ kind: 'text', text: src.slice(last, m.index) });
+      if (m[0].toLowerCase().startsWith('[table')) {
+        chunks.push({ kind: 'table', attr: m[2], body: m[3] });
+      } else if (m[0].toLowerCase().startsWith('[code')) {
+        chunks.push({ kind: 'code', body: m[4] });
+      } else {
+        chunks.push({ kind: 'align', align: m[5].toLowerCase(), body: m[6] });
+      }
+      last = m.index + m[0].length;
+    }
+    if (last < src.length) chunks.push({ kind: 'text', text: src.slice(last) });
+
+    return chunks.map((ch) => {
+      if (ch.kind === 'table') return parseCustomTableToDocx(ch.attr, ch.body);
+      if (ch.kind === 'code') return docxCodeBlock(ch.body);
+      if (ch.kind === 'align') return docxMultiParas(ch.body, Object.assign({}, opts, { align: ch.align, indent: 0 }));
+      const cleaned = cleanMarkupForDocx(ch.text);
+      if (!cleaned) return '';
+      return cleaned.split(/\n+/).map((l) => {
+        const s = l.trim();
+        if (!s) return '';
+        if (/^[-•*]\s+/.test(s)) {
+          return docxPara('• ' + s.replace(/^[-•*]\s+/, ''), Object.assign({}, opts, { left: 360, hanging: 180, indent: 0, after: 40 }));
+        }
+        return docxPara(s, opts);
+      }).join('');
+    }).join('');
+  }
+
+  // ---------- Normalize Problem State (supports sol.subs + legacy sol.items) ----------
+  function extractSolutionFromState(sol) {
+    const sections = [];
+    let firstCode = '';
+    let firstLang = 'cpp';
+    if (!sol || typeof sol !== 'object') return { sections, hasSolution: false, solutionText: '', solutionCode: '', solutionLang: 'cpp' };
+
+    const list = Array.isArray(sol.subs) ? sol.subs : (Array.isArray(sol.items) ? sol.items : []);
+    const textParts = [];
+    list.forEach((u) => {
+      const title = String(u.title || '').trim();
+      const blocks = [];
+      if (Array.isArray(u.blocks)) {
+        u.blocks.forEach((b) => {
+          const isCode = b.t === 'code' || b.type === 'code';
+          if (isCode && b.code && String(b.code).trim()) {
+            const lang = String(b.lang || 'cpp').toLowerCase();
+            if (!firstCode) { firstCode = String(b.code); firstLang = lang; }
+            blocks.push({ kind: 'code', lang, code: String(b.code), caption: String(b.caption || '') });
+            textParts.push(`\`\`\`${lang}\n${b.code}\n\`\`\``);
+          } else if (b.text && String(b.text).trim()) {
+            blocks.push({ kind: 'text', text: String(b.text) });
+            textParts.push(String(b.text));
+          }
+        });
+      }
+      if (title || blocks.length) {
+        sections.push({ title: title || (u.kind === 'note' ? 'Nhận xét' : 'Ý tưởng'), kind: u.kind || '', blocks });
+        if (title) textParts.unshift(`## ${title}`);
+      }
+    });
+
+    // Legacy fallback fields
+    if (!sections.length && (sol.idea || sol.code)) {
+      const blocks = [];
+      if (sol.idea) blocks.push({ kind: 'text', text: String(sol.idea) });
+      if (sol.code) {
+        firstCode = String(sol.code);
+        firstLang = String(sol.lang || 'cpp').toLowerCase();
+        blocks.push({ kind: 'code', lang: firstLang, code: firstCode, caption: '' });
+      }
+      sections.push({ title: 'Hướng dẫn giải', kind: '', blocks });
+    }
+
+    const mdLines = [];
+    sections.forEach((s) => {
+      mdLines.push(`### ${s.title}`);
+      s.blocks.forEach((b) => {
+        if (b.kind === 'code') mdLines.push(`\`\`\`${b.lang}\n${b.code}\n\`\`\``);
+        else mdLines.push(b.text);
+      });
+      mdLines.push('');
+    });
+
+    return {
+      sections,
+      hasSolution: sections.length > 0,
+      solutionText: mdLines.join('\n').trim(),
+      solutionCode: firstCode,
+      solutionLang: firstLang,
+    };
+  }
+
+  function normalizeProblemFromState(st, fallbackName, idx) {
+    const meta = (st && st.meta) || {};
+    const body = (st && st.body) || {};
+    const code = String(meta['f-code'] || `BAI${String((idx || 0) + 1).padStart(2, '0')}`).trim();
+    const title = String(meta['f-title'] || fallbackName || code).trim();
+    const subArr = (st && Array.isArray(st.sub)) ? st.sub : [];
+    const ioArr = (st && Array.isArray(st.io)) ? st.io : [];
+    const solInfo = extractSolutionFromState(st && st.sol);
+    const legacySolText = String(body['f-sol-idea'] || '').trim();
+    const legacySolCode = String(body['f-sol-code'] || '').trim();
+    if (!solInfo.hasSolution && (legacySolText || legacySolCode)) {
+      const blocks = [];
+      if (legacySolText) blocks.push({ kind: 'text', text: legacySolText });
+      if (legacySolCode) blocks.push({ kind: 'code', lang: String(body['f-sol-lang'] || 'cpp'), code: legacySolCode, caption: '' });
+      solInfo.sections.push({ title: 'Hướng dẫn giải', kind: '', blocks });
+      solInfo.hasSolution = true;
+      solInfo.solutionCode = legacySolCode;
+      solInfo.solutionLang = String(body['f-sol-lang'] || 'cpp');
+      solInfo.solutionText = [legacySolText, legacySolCode ? `\`\`\`${solInfo.solutionLang}\n${legacySolCode}\n\`\`\`` : ''].filter(Boolean).join('\n\n');
+    }
+    const metaTags = (st && st.metaTags && typeof st.metaTags === 'object') ? st.metaTags : {};
+
+    return {
+      org: String(meta['f-org'] || '').trim(),
+      orgSub: String(meta['f-org-sub'] || '').trim(),
+      title,
+      code,
+      file: String(meta['f-file'] || `${code}.*`).trim(),
+      timeLimit: String(meta['f-time'] || '1 giây / test').trim(),
+      memLimit: String(meta['f-mem'] || '256 MB').trim(),
+      desc: String(body['f-desc'] || ''),
+      req: String(body['f-req'] || ''),
+      inputSpec: String(body['f-input-req'] || ''),
+      outputSpec: String(body['f-output-req'] || ''),
+      constraints: String(body['f-gcons'] || ''),
+      subtasks: subArr,
+      subtasksText: subArr.map((s, i) => `${s.desc || `Subtask ${i + 1}`}: ${s.cond || ''}`).join('\n'),
+      samples: ioArr.filter((t) => (t.input || '').trim() || (t.output || '').trim()),
+      note: String(body['f-note'] || ''),
+      tags: Array.isArray(metaTags.tags) ? metaTags.tags : [],
+      difficulty: String(metaTags.difficulty || ''),
+      algo: String(metaTags.algo || ''),
+      solutionSections: solInfo.sections,
+      hasSolution: solInfo.hasSolution,
+      solutionText: solInfo.solutionText,
+      solutionCode: solInfo.solutionCode,
+      solutionLang: solInfo.solutionLang,
+      rawState: st || null,
+    };
+  }
+
+  function readCurrentProblemFromPage() {
+    const val = (id) => {
+      const el = document.getElementById(id);
+      return el ? String(el.value || '').trim() : '';
+    };
+    let st = null;
+    try {
+      st = window.__aiStudioBridge && typeof window.__aiStudioBridge.getCurrentState === 'function'
+        ? window.__aiStudioBridge.getCurrentState()
+        : null;
+    } catch {}
+    if (!st) {
+      try {
+        const ctx = JSON.parse(localStorage.getItem('pokelab_testgen_context_v1') || 'null');
+        if (ctx) {
+          const solCode = ctx.solutionCode || '';
+          const solText = ctx.solutionText || '';
+          return {
+            org: ctx.org || '',
+            orgSub: ctx.orgSub || '',
+            title: ctx.title || ctx.code || 'Bài toán',
+            code: ctx.code || 'PROB',
+            file: ctx.file || `${ctx.code || 'PROB'}.*`,
+            timeLimit: ctx.timeLimit || '1 giây / test',
+            memLimit: ctx.memLimit || '256 MB',
+            desc: ctx.desc || '',
+            req: ctx.req || '',
+            inputSpec: ctx.inputSpec || '',
+            outputSpec: ctx.outputSpec || '',
+            constraints: ctx.constraints || '',
+            subtasks: Array.isArray(ctx.subtaskList) ? ctx.subtaskList : [],
+            subtasksText: ctx.subtasks || '',
+            samples: Array.isArray(ctx.samples) && ctx.samples.length
+              ? ctx.samples
+              : (ctx.sampleInput || ctx.sampleOutput ? [{ input: ctx.sampleInput || '', output: ctx.sampleOutput || '', explain: '' }] : []),
+            note: ctx.note || '',
+            tags: [], difficulty: '', algo: '',
+            solutionSections: (solText || solCode) ? [{ title: 'Hướng dẫn giải', kind: '', blocks: [
+              ...(solText ? [{ kind: 'text', text: solText }] : []),
+              ...(solCode ? [{ kind: 'code', lang: ctx.solutionLang || 'cpp', code: solCode, caption: '' }] : []),
+            ] }] : [],
+            hasSolution: Boolean(solText || solCode),
+            solutionText: solText,
+            solutionCode: solCode,
+            solutionLang: ctx.solutionLang || 'cpp',
+            rawState: null,
+          };
+        }
+      } catch {}
+    }
+
+    const p = normalizeProblemFromState(st, val('f-title'), 0);
+    if (!p.org) p.org = val('f-org');
+    if (!p.orgSub) p.orgSub = val('f-org-sub');
+    if (!p.title) p.title = val('f-title') || p.code;
+    return p;
+  }
+
+  function readExportScope(scope) {
+    const bridge = window.__aiStudioBridge;
+    const bundle = bridge && typeof bridge.getExportBundle === 'function' ? bridge.getExportBundle() : null;
+    if (!bundle || !Array.isArray(bundle.folders) || !bundle.folders.length) {
+      const single = readCurrentProblemFromPage();
+      const singleJson = single.rawState ? {
+        version: 2,
+        folders: [{ name: single.title || single.code, color: '#2563EB', activeProblemIdx: 0, problems: [{ name: single.title, state: single.rawState }] }],
+      } : null;
+      return {
+        scope: 'current',
+        title: single.title || single.code,
+        slug: safeSlug(single.code || single.title, 'DE_THI').toUpperCase(),
+        examMeta: { examHeaderOrg: single.org, examHeaderOrgSub: single.orgSub, examHeaderName: single.title },
+        problems: [single],
+        importJson: singleJson,
+        folderCount: 1,
+      };
+    }
+
+    const activeF = bundle.folders[bundle.activeFolderIdx] || bundle.folders[0];
+    if (scope === 'current') {
+      const pr = (activeF.problems || [])[bundle.activeProblemIdx] || (activeF.problems || [])[0];
+      const norm = pr && pr.state ? normalizeProblemFromState(pr.state, pr.name, bundle.activeProblemIdx) : readCurrentProblemFromPage();
+      return {
+        scope: 'current',
+        title: norm.title || norm.code,
+        slug: safeSlug(norm.code || norm.title, 'DE_THI').toUpperCase(),
+        examMeta: activeF.examMeta || {},
+        problems: [norm],
+        importJson: {
+          version: 2,
+          folders: [{
+            name: activeF.name || norm.title,
+            color: activeF.color || '#2563EB',
+            activeProblemIdx: 0,
+            examMeta: activeF.examMeta || {},
+            problems: pr ? [pr] : [],
+          }],
+        },
+        folderCount: 1,
+      };
+    }
+
+    if (scope === 'all') {
+      const allProbs = [];
+      bundle.folders.forEach((f) => {
+        (f.problems || []).forEach((pr, pi) => {
+          if (pr && pr.state) {
+            const np = normalizeProblemFromState(pr.state, pr.name, allProbs.length);
+            np._folderName = f.name || '';
+            allProbs.push(np);
+          }
+        });
+      });
+      if (!allProbs.length) allProbs.push(readCurrentProblemFromPage());
+      return {
+        scope: 'all',
+        title: (activeF.examMeta && activeF.examMeta.examHeaderName) || 'TẤT CẢ ĐỀ THI',
+        slug: safeSlug(`BO_DE_${new Date().toISOString().slice(0, 10)}`, 'BO_DE').toUpperCase(),
+        examMeta: activeF.examMeta || {},
+        problems: allProbs,
+        importJson: { version: 2, folders: bundle.folders },
+        folderCount: bundle.folders.length,
+      };
+    }
+
+    // Default: 'folder' (all problems inside the currently open folder)
+    const fProbs = (activeF.problems || []).map((pr, pi) =>
+      pr && pr.state ? normalizeProblemFromState(pr.state, pr.name, pi) : readCurrentProblemFromPage()
+    );
+    if (!fProbs.length) fProbs.push(readCurrentProblemFromPage());
+    return {
+      scope: 'folder',
+      title: activeF.name || (activeF.examMeta && activeF.examMeta.examHeaderName) || fProbs[0].title,
+      slug: safeSlug(activeF.name || fProbs[0].code, 'DE_THI').toUpperCase(),
+      examMeta: activeF.examMeta || {},
+      problems: fProbs,
+      importJson: { version: 2, folders: [activeF] },
+      folderCount: 1,
+    };
+  }
+
+  // ---------- Helper: Render 1 Problem into OOXML paragraphs/tables ----------
+  function buildDocxProblemParts(prob, opts) {
+    const o = opts || {};
+    const parts = [];
+    const bodyOpts = { align: 'both', indent: 420, size: 23, color: DOCX_THEME.ink, line: 288, after: 75 };
+    const bulletOpts = { align: 'both', left: 360, hanging: 180, size: 23, color: DOCX_THEME.ink, line: 276, after: 40 };
+    const isMulti = Boolean(o.isMulti);
+    const numPrefix = isMulti && o.index != null ? `Bài ${o.index + 1}. ` : '';
+
+    // Masthead on single-problem document (multi-problem puts exam masthead on cover/summary page!)
+    if (!isMulti && o.showMasthead !== false) {
+      if (prob.org) {
+        parts.push(docxPara(prob.org.toUpperCase(), {
+          align: 'center', bold: true, size: 21, color: DOCX_THEME.accent,
+          letterSpacing: 16, before: 0, after: prob.orgSub ? 15 : 55, line: 240, keepNext: true,
+        }));
+      }
+      if (prob.orgSub) {
+        parts.push(docxPara(prob.orgSub, {
+          align: 'center', italic: true, size: 19, color: DOCX_THEME.muted,
+          before: 0, after: 60, line: 230, keepNext: true,
+        }));
+      }
+    }
+
+    // Problem Title + Accent Rule
+    parts.push(docxPara(`${numPrefix}${prob.title || prob.code}`, {
+      align: 'center', bold: true, size: isMulti ? 30 : 34, color: DOCX_THEME.navy,
+      letterSpacing: 8, before: (!isMulti && (prob.org || prob.orgSub)) ? 40 : 10, after: 30, line: 270, keepNext: true,
+    }));
+    parts.push(docxPara(`MÃ BÀI: ${String(prob.code || 'PROB').toUpperCase()}`, {
+      align: 'center', bold: true, size: 19, color: DOCX_THEME.accent,
+      letterSpacing: 22, before: 0, after: 140, line: 230, keepNext: true,
+      bottomBorder: { val: 'double', sz: 6, space: 6, color: DOCX_THEME.accent },
+    }));
+
+    // 1. Problem Info Table (5 columns totaling 9746 dxa, all headers centered H & V)
+    const metaW = [1950, 1950, 1950, 1948, 1948];
+    const metaRows = [
+      docxRow([
+        docxHeaderCell('Tên chương trình', { w: metaW[0] }),
+        docxHeaderCell('Dữ liệu vào', { w: metaW[1] }),
+        docxHeaderCell('Kết quả', { w: metaW[2] }),
+        docxHeaderCell('Thời gian', { w: metaW[3] }),
+        docxHeaderCell('Bộ nhớ', { w: metaW[4] }),
+      ], true),
+      docxRow([
+        docxCell(docxPara(prob.file || `${prob.code}.*`, { align: 'center', bold: true, font: 'Courier New', size: 20, color: DOCX_THEME.ink, after: 0, line: 240 }), { w: metaW[0], fill: DOCX_THEME.zebra, vAlign: 'center', padTop: 95, padBottom: 95 }),
+        docxCell(docxPara(`${prob.code}.INP`, { align: 'center', bold: true, font: 'Courier New', size: 20, color: DOCX_THEME.ink, after: 0, line: 240 }), { w: metaW[1], fill: DOCX_THEME.zebra, vAlign: 'center', padTop: 95, padBottom: 95 }),
+        docxCell(docxPara(`${prob.code}.OUT`, { align: 'center', bold: true, font: 'Courier New', size: 20, color: DOCX_THEME.ink, after: 0, line: 240 }), { w: metaW[2], fill: DOCX_THEME.zebra, vAlign: 'center', padTop: 95, padBottom: 95 }),
+        docxCell(docxPara(prob.timeLimit || '1 giây', { align: 'center', size: 20, color: DOCX_THEME.ink, after: 0, line: 240 }), { w: metaW[3], fill: DOCX_THEME.zebra, vAlign: 'center', padTop: 95, padBottom: 95 }),
+        docxCell(docxPara(prob.memLimit || '256 MB', { align: 'center', size: 20, color: DOCX_THEME.ink, after: 0, line: 240 }), { w: metaW[4], fill: DOCX_THEME.zebra, vAlign: 'center', padTop: 95, padBottom: 95 }),
+      ], false),
+    ];
+    parts.push(docxTable(metaRows, metaW));
+    parts.push(docxPara('', { after: 80, line: 120 }));
+
+    if (prob.desc) parts.push(docxMultiParas(prob.desc, bodyOpts));
+    if (prob.req) {
+      parts.push(docxSectionHeading('Yêu cầu'));
+      parts.push(docxMultiParas(prob.req, bodyOpts));
+    }
+    if (prob.inputSpec) {
+      parts.push(docxSectionHeading(`Dữ liệu (tệp ${prob.code}.INP)`));
+      if (/\[(?:table|code|align)/i.test(prob.inputSpec)) {
+        parts.push(docxMultiParas(prob.inputSpec, bulletOpts));
+      } else {
+        cleanMarkupForDocx(prob.inputSpec).split(/\n+/).map((l) => l.trim()).filter(Boolean).forEach((l) => {
+          parts.push(docxPara('• ' + l.replace(/^[-•*]\s+/, ''), bulletOpts));
+        });
+      }
+    }
+    if (prob.outputSpec) {
+      parts.push(docxSectionHeading(`Kết quả (tệp ${prob.code}.OUT)`));
+      parts.push(docxMultiParas(prob.outputSpec, bodyOpts));
+    }
+    if (prob.constraints) {
+      parts.push(docxSectionHeading('Ràng buộc chung'));
+      if (/\[(?:table|code|align)/i.test(prob.constraints)) {
+        parts.push(docxMultiParas(prob.constraints, bulletOpts));
+      } else {
+        cleanMarkupForDocx(prob.constraints).split(/\n+/).map((l) => l.trim()).filter(Boolean).forEach((l) => {
+          parts.push(docxPara('• ' + l.replace(/^[-•*]\s+/, ''), bulletOpts));
+        });
+      }
+    }
+    if (Array.isArray(prob.subtasks) && prob.subtasks.length) {
+      parts.push(docxSectionHeading('Subtask'));
+      const subW = [1650, 1700, 6396];
+      const sRows = [
+        docxRow([
+          docxHeaderCell('Subtask', { w: subW[0] }),
+          docxHeaderCell('Điểm / Tỉ lệ', { w: subW[1] }),
+          docxHeaderCell('Ràng buộc', { w: subW[2] }),
+        ], true),
+      ];
+      prob.subtasks.forEach((s, i) => {
+        const desc = cleanMarkupForDocx(s.desc || `Subtask ${i + 1}`);
+        const pts = s.pct != null ? `${s.pct}%` : (desc.match(/\d+\s*(?:%|điểm)/i)?.[0] || '');
+        const cond = cleanMarkupForDocx(s.cond || 'Không có ràng buộc gì thêm');
+        const fill = i % 2 === 1 ? DOCX_THEME.zebra : '';
+        sRows.push(docxRow([
+          docxCell(docxPara(`Subtask ${i + 1}`, { align: 'center', bold: true, size: 20, color: DOCX_THEME.navy, after: 0, line: 240 }), { w: subW[0], fill, vAlign: 'center', padTop: 85, padBottom: 85 }),
+          docxCell(docxPara(pts || '—', { align: 'center', bold: true, size: 20, color: DOCX_THEME.accent, after: 0, line: 240 }), { w: subW[1], fill, vAlign: 'center', padTop: 85, padBottom: 85 }),
+          docxCell(docxPara(cond, { size: 21, color: DOCX_THEME.ink, after: 0, line: 255 }), { w: subW[2], fill, vAlign: 'center', padTop: 85, padBottom: 85 }),
+        ], false));
+      });
+      parts.push(docxTable(sRows, subW));
+    }
+    if (Array.isArray(prob.samples) && prob.samples.length) {
+      parts.push(docxSectionHeading('Ví dụ'));
+      const exW = [2950, 2550, 4246];
+      const eRows = [
+        docxRow([
+          docxHeaderCell(`${prob.code}.INP`, { w: exW[0], font: 'Courier New' }),
+          docxHeaderCell(`${prob.code}.OUT`, { w: exW[1], font: 'Courier New' }),
+          docxHeaderCell('Giải thích', { w: exW[2] }),
+        ], true),
+      ];
+      prob.samples.forEach((t, i) => {
+        const fill = i % 2 === 1 ? DOCX_THEME.zebra : '';
+        const inpXml = String(t.input || '').replace(/\r\n/g, '\n').split('\n').map((l) => docxPara(l, { font: 'Courier New', size: 20, color: DOCX_THEME.ink, after: 0, line: 240 })).join('');
+        const outXml = String(t.output || '').replace(/\r\n/g, '\n').split('\n').map((l) => docxPara(l, { font: 'Courier New', size: 20, color: DOCX_THEME.ink, after: 0, line: 240 })).join('');
+        const expXml = docxMultiParas(t.explain || '', { size: 20, color: DOCX_THEME.ink, after: 25, line: 260, indent: 0 })
+          || docxPara('—', { align: 'center', color: DOCX_THEME.border, size: 20, after: 0, line: 240 });
+        eRows.push(docxRow([
+          docxCell(inpXml, { w: exW[0], fill, vAlign: 'top', padTop: 95, padBottom: 95, padLeft: 130, padRight: 120 }),
+          docxCell(outXml, { w: exW[1], fill, vAlign: 'top', padTop: 95, padBottom: 95, padLeft: 130, padRight: 120 }),
+          docxCell(expXml, { w: exW[2], fill, vAlign: 'top', padTop: 95, padBottom: 95, padLeft: 130, padRight: 130 }),
+        ], false));
+      });
+      parts.push(docxTable(eRows, exW));
+    }
+    if (prob.note) {
+      parts.push(docxPara('Ghi chú:', {
+        bold: true, italic: true, size: 21, color: DOCX_THEME.navy,
+        before: 130, after: 0, line: 250, keepNext: true,
+        shade: DOCX_THEME.zebra, left: 160, right: 120,
+        leftBorder: { val: 'single', sz: 12, space: 8, color: DOCX_THEME.accentSoft },
+      }));
+      parts.push(docxMultiParas(prob.note, {
+        italic: true, size: 21, color: DOCX_THEME.muted,
+        line: 265, after: 40, shade: DOCX_THEME.zebra, left: 160, right: 120, indent: 0,
+        leftBorder: { val: 'single', sz: 12, space: 8, color: DOCX_THEME.accentSoft },
+      }));
+    }
+
+    // Optional Full Solution & Code section
+    if (o.includeSolution && Array.isArray(prob.solutionSections) && prob.solutionSections.length) {
+      parts.push(docxSectionHeading(`Lời giải & Code mẫu — ${prob.code}`, { color: '6D28D9', before: 185, after: 75 }));
+      prob.solutionSections.forEach((sec) => {
+        if (sec.title) {
+          parts.push(docxPara(sec.title, {
+            bold: true, size: 22, color: DOCX_THEME.navy, before: 90, after: 35, line: 250, keepNext: true,
+          }));
+        }
+        (sec.blocks || []).forEach((b) => {
+          if (b.kind === 'code') {
+            if (b.caption) parts.push(docxPara(b.caption, { italic: true, size: 19, color: DOCX_THEME.muted, before: 40, after: 20, keepNext: true }));
+            parts.push(docxCodeBlock(b.code));
+          } else {
+            parts.push(docxMultiParas(b.text, { align: 'both', size: 22, color: DOCX_THEME.ink, line: 276, after: 55, indent: 0 }));
+          }
+        });
+      });
+    }
+
+    return parts;
+  }
+
+  // ---------- Build Genuine OOXML .docx Blob (1 OR Multiple Problems!) ----------
+  function buildDocxBlob(problemsOrOne, opts) {
+    const o = opts || {};
+    const list = Array.isArray(problemsOrOne)
+      ? problemsOrOne.filter(Boolean)
+      : [problemsOrOne || readCurrentProblemFromPage()];
+    const isMulti = list.length > 1;
+    const pageBreakEach = o.pageBreakEach !== false;
+    const em = o.examMeta || {};
+    const parts = [];
+    const pageBreakXml = '<w:p><w:r><w:br w:type="page"/></w:r></w:p>';
+
+    // Multi-problem Cover / Overview Table
+    if (isMulti) {
+      const org = String(em.examHeaderOrg || list[0].org || '').trim();
+      const orgSub = String(em.examHeaderOrgSub || list[0].orgSub || '').trim();
+      const examTitle = String(o.docTitle || em.examHeaderName || 'ĐỀ THI TIN HỌC').trim();
+      if (org) {
+        parts.push(docxPara(org.toUpperCase(), {
+          align: 'center', bold: true, size: 22, color: DOCX_THEME.accent,
+          letterSpacing: 16, before: 0, after: orgSub ? 15 : 40, line: 240, keepNext: true,
+        }));
+      }
+      if (orgSub) {
+        parts.push(docxPara(orgSub, {
+          align: 'center', italic: true, size: 19, color: DOCX_THEME.muted,
+          before: 0, after: 55, line: 230, keepNext: true,
+        }));
+      }
+      parts.push(docxPara(examTitle.toUpperCase(), {
+        align: 'center', bold: true, size: 34, color: DOCX_THEME.navy,
+        letterSpacing: 12, before: 40, after: 45, line: 280, keepNext: true,
+      }));
+      const subParts = [];
+      if (em.examHeaderSubject) subParts.push(`Môn: ${em.examHeaderSubject}`);
+      if (em.examHeaderDuration) subParts.push(`Thời gian: ${em.examHeaderDuration}`);
+      if (em.examHeaderDay) subParts.push(`Ngày thi: ${em.examHeaderDay}`);
+      if (o.includeSolution) subParts.push('KÈM LỜI GIẢI & CODE MẪU');
+      if (subParts.length) {
+        parts.push(docxPara(subParts.join('  ·  '), {
+          align: 'center', italic: true, bold: Boolean(o.includeSolution), size: 20, color: DOCX_THEME.accent,
+          before: 0, after: 140, line: 240, keepNext: true,
+          bottomBorder: { val: 'double', sz: 6, space: 6, color: DOCX_THEME.accent },
+        }));
+      }
+
+      parts.push(docxSectionHeading('TỔNG QUAN ĐỀ THI', { before: 80, after: 65 }));
+      const ovW = [850, 3400, 1950, 1800, 1746];
+      const ovRows = [
+        docxRow([
+          docxHeaderCell('STT', { w: ovW[0] }),
+          docxHeaderCell('Tên bài', { w: ovW[1] }),
+          docxHeaderCell('Mã / Tệp', { w: ovW[2] }),
+          docxHeaderCell('Thời gian', { w: ovW[3] }),
+          docxHeaderCell('Bộ nhớ', { w: ovW[4] }),
+        ], true),
+      ];
+      list.forEach((pr, idx) => {
+        const fill = idx % 2 === 1 ? DOCX_THEME.zebra : '';
+        ovRows.push(docxRow([
+          docxCell(docxPara(`Bài ${idx + 1}`, { align: 'center', bold: true, size: 20, color: DOCX_THEME.navy, after: 0, line: 240 }), { w: ovW[0], fill, vAlign: 'center', padTop: 85, padBottom: 85 }),
+          docxCell(docxPara(pr.title || pr.code, { bold: true, size: 20, color: DOCX_THEME.ink, after: 0, line: 240 }), { w: ovW[1], fill, vAlign: 'center', padTop: 85, padBottom: 85 }),
+          docxCell(docxPara(`${pr.code}.INP / .OUT`, { align: 'center', font: 'Courier New', size: 19, color: DOCX_THEME.ink, after: 0, line: 240 }), { w: ovW[2], fill, vAlign: 'center', padTop: 85, padBottom: 85 }),
+          docxCell(docxPara(pr.timeLimit || '1 giây', { align: 'center', size: 20, color: DOCX_THEME.ink, after: 0, line: 240 }), { w: ovW[3], fill, vAlign: 'center', padTop: 85, padBottom: 85 }),
+          docxCell(docxPara(pr.memLimit || '256 MB', { align: 'center', size: 20, color: DOCX_THEME.ink, after: 0, line: 240 }), { w: ovW[4], fill, vAlign: 'center', padTop: 85, padBottom: 85 }),
+        ], false));
+      });
+      parts.push(docxTable(ovRows, ovW));
+      if (em.overviewNotes) {
+        parts.push(docxSectionHeading('Lưu ý chung', { before: 140, after: 45 }));
+        String(em.overviewNotes).split(/\n+/).map((l) => l.trim()).filter(Boolean).forEach((l) => {
+          parts.push(docxPara('• ' + l.replace(/^[-•*]\s+/, ''), { align: 'both', left: 360, hanging: 180, size: 21, color: DOCX_THEME.muted, line: 265, after: 35 }));
+        });
+      }
+      parts.push(pageBreakXml);
+    }
+
+    list.forEach((prob, idx) => {
+      if (idx > 0) {
+        if (pageBreakEach) parts.push(pageBreakXml);
+        else parts.push(docxPara('', { after: 180 }));
+      }
+      parts.push(...buildDocxProblemParts(prob, {
+        isMulti,
+        index: idx,
+        includeSolution: Boolean(o.includeSolution),
+        showMasthead: o.showMasthead !== false,
+      }));
+    });
+
+    // Closing Divider
+    parts.push(docxPara('—  HẾT  —', {
+      align: 'center', bold: true, size: 21, color: DOCX_THEME.navy,
+      letterSpacing: 20, before: 280, after: 0, line: 240, keepLines: true,
+      topBorder: { val: 'single', sz: 4, space: 8, color: DOCX_THEME.rule },
+    }));
+
+    const documentXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <w:body>
+    ${parts.join('\n    ')}
+    <w:sectPr>
+      <w:footerReference w:type="default" r:id="rId2"/>
+      <w:pgSz w:w="11906" w:h="16838"/>
+      <w:pgMar w:top="960" w:right="1080" w:bottom="960" w:left="1080" w:header="520" w:footer="520" w:gutter="0"/>
+    </w:sectPr>
+  </w:body>
+</w:document>`;
+
+    const footerLabel = isMulti
+      ? `${String(o.docTitle || em.examHeaderName || 'ĐỀ THI TIN HỌC')} (${list.length} bài)`
+      : `${String(list[0].code || 'PROB').toUpperCase()}${list[0].title ? ' — ' + list[0].title : ''}`;
+    const footerXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:ftr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:p>
+    <w:pPr>
+      <w:pBdr><w:top w:val="single" w:sz="4" w:space="4" w:color="${DOCX_THEME.rule}"/></w:pBdr>
+      <w:tabs><w:tab w:val="right" w:pos="${DOCX_TEXT_W}"/></w:tabs>
+      <w:spacing w:before="40" w:after="0" w:line="220" w:lineRule="auto"/>
+    </w:pPr>
+    <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:i/><w:color w:val="${DOCX_THEME.muted}"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">${escXml(footerLabel)}</w:t></w:r>
+    <w:r><w:tab/></w:r>
+    <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:color w:val="${DOCX_THEME.muted}"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve">Trang </w:t></w:r>
+    <w:fldSimple w:instr=" PAGE "><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:b/><w:color w:val="${DOCX_THEME.navy}"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t>1</w:t></w:r></w:fldSimple>
+    <w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:color w:val="${DOCX_THEME.muted}"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t xml:space="preserve"> / </w:t></w:r>
+    <w:fldSimple w:instr=" NUMPAGES "><w:r><w:rPr><w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/><w:b/><w:color w:val="${DOCX_THEME.navy}"/><w:sz w:val="18"/><w:szCs w:val="18"/></w:rPr><w:t>1</w:t></w:r></w:fldSimple>
+  </w:p>
+</w:ftr>`;
+
+    const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+  <Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>
+  <Override PartName="/word/footer1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.footer+xml"/>
+</Types>`;
+
+    const rootRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+</Relationships>`;
+
+    const docRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/footer" Target="footer1.xml"/>
+</Relationships>`;
+
+    const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+  <w:docDefaults>
+    <w:rPrDefault>
+      <w:rPr>
+        <w:rFonts w:ascii="Times New Roman" w:hAnsi="Times New Roman" w:cs="Times New Roman"/>
+        <w:color w:val="${DOCX_THEME.ink}"/>
+        <w:sz w:val="23"/>
+        <w:szCs w:val="23"/>
+        <w:lang w:val="vi-VN"/>
+      </w:rPr>
+    </w:rPrDefault>
+    <w:pPrDefault>
+      <w:pPr><w:spacing w:after="75" w:line="288" w:lineRule="auto"/></w:pPr>
+    </w:pPrDefault>
+  </w:docDefaults>
+  <w:style w:type="paragraph" w:default="1" w:styleId="Normal">
+    <w:name w:val="Normal"/>
+    <w:qFormat/>
+  </w:style>
+</w:styles>`;
+
+    return buildZipBlob([
+      { name: '[Content_Types].xml', data: contentTypesXml },
+      { name: '_rels/.rels', data: rootRelsXml },
+      { name: 'word/document.xml', data: documentXml },
+      { name: 'word/styles.xml', data: stylesXml },
+      { name: 'word/footer1.xml', data: footerXml },
+      { name: 'word/_rels/document.xml.rels', data: docRelsXml },
+    ]);
+  }
+
+  function downloadDocx(probOrList, opts) {
+    const list = Array.isArray(probOrList) ? probOrList : [probOrList || readCurrentProblemFromPage()];
+    const blob = buildDocxBlob(list, opts);
+    const base = list.length > 1
+      ? safeSlug((opts && opts.filename) || (opts && opts.docTitle) || 'BO_DE_THI', 'BO_DE_THI')
+      : safeSlug(list[0].code || list[0].title, 'DE_THI');
+    const suffix = opts && opts.includeSolution ? '_VA_LOI_GIAI' : '';
+    downloadBlob(blob, `${base}${suffix}.docx`);
+    return true;
+  }
+
+  // ---------- Clean Statement Markdown (single or multi-problem) ----------
+  function buildStatementMd(p, opts) {
+    const includeSol = Boolean(opts && opts.includeSolution);
+    const lines = [`# ${p.title || p.code}`, ''];
+    lines.push(`- **Mã bài:** \`${p.code}\``);
+    lines.push(`- **Tệp dữ liệu:** \`${p.code}.INP\` / \`${p.code}.OUT\``);
+    lines.push(`- **Giới hạn thời gian:** ${p.timeLimit || '1 giây'}`);
+    lines.push(`- **Giới hạn bộ nhớ:** ${p.memLimit || '256 MB'}`);
+    if (p.difficulty) lines.push(`- **Độ khó:** ${p.difficulty}`);
+    if (p.tags && p.tags.length) lines.push(`- **Tags:** ${p.tags.join(', ')}`);
+    lines.push('');
+    if (p.desc) lines.push(p.desc, '');
+    if (p.req) lines.push('## Yêu cầu', p.req, '');
+    if (p.inputSpec) lines.push('## Dữ liệu vào', p.inputSpec, '');
+    if (p.outputSpec) lines.push('## Kết quả', p.outputSpec, '');
+    if (p.constraints) lines.push('## Ràng buộc chung', p.constraints, '');
+    if (p.subtasks && p.subtasks.length) {
+      lines.push('## Subtask');
+      p.subtasks.forEach((s, i) => lines.push(`- **Subtask ${i + 1}** (${s.pct != null ? s.pct + '%' : s.desc || ''}): ${s.cond || 'Không có ràng buộc thêm'}`));
+      lines.push('');
+    }
+    if (p.samples && p.samples.length) {
+      lines.push('## Ví dụ');
+      p.samples.forEach((t, i) => {
+        lines.push(`### Ví dụ ${i + 1}`);
+        lines.push('**Input:**', '```', (t.input || '').trim(), '```');
+        lines.push('**Output:**', '```', (t.output || '').trim(), '```');
+        if (t.explain) lines.push(`*Giải thích:* ${t.explain}`);
+        lines.push('');
+      });
+    }
+    if (p.note) lines.push('## Ghi chú', p.note, '');
+    if (includeSol && p.hasSolution && p.solutionText) {
+      lines.push('## Lời giải & Code mẫu', p.solutionText, '');
+    }
+    return lines.join('\n');
+  }
+
+  // ---------- Printable Static HTML Editions (with Full KaTeX / LaTeX Support!) ----------
+  function renderRichInlineHtml(raw) {
+    const math = [];
+    const stash = (html) => {
+      const id = math.length;
+      math.push(html);
+      return `\u0000M${id}\u0000`;
+    };
+    let s = String(raw || '')
+      .replace(/\r\n/g, '\n')
+      .replace(/\[color=[^\]]+\]([\s\S]*?)\[\/color\]/gi, '$1')
+      .replace(/\[size=[^\]]+\]([\s\S]*?)\[\/size\]/gi, '$1')
+      .replace(/\[font=[^\]]+\]([\s\S]*?)\[\/font\]/gi, '$1')
+      .replace(/==(?:[a-z#0-9]+:)?([\s\S]*?)==/gi, '$1')
+      .replace(/\[u\]([\s\S]*?)\[\/u\]/gi, '<u>$1</u>')
+      .replace(/\[s\]([\s\S]*?)\[\/s\]/gi, '<s>$1</s>')
+      // Protect display & inline LaTeX BEFORE escaping/markdown so KaTeX parses intact!
+      .replace(/\$\$[\s\S]+?\$\$/g, (m) => stash(escHtml(m)))
+      .replace(/\$(?:\\\$|[^$\n])+\$/g, (m) => stash(escHtml(m)))
+      .replace(/`([^`\n]+)`/g, (_, c) => stash(`<code class="inl-code">${escHtml(c)}</code>`));
+
+    s = escHtml(s)
+      .replace(/\*\*\*([^*\n]+)\*\*\*/g, '<b><i>$1</i></b>')
+      .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+      .replace(/__([^_\n]+)__/g, '<i>$1</i>')
+      .replace(/\n/g, '<br>');
+
+    return s.replace(/\u0000M(\d+)\u0000/g, (_, i) => math[Number(i)]);
+  }
+
+  function renderRichHtmlForStatic(raw) {
+    const src = String(raw || '').replace(/\r\n/g, '\n');
+    if (!src.trim()) return '';
+    const blocks = [];
+    const stashBlock = (html) => {
+      const id = blocks.length;
+      blocks.push(html);
+      return `\n\u0000B${id}\u0000\n`;
+    };
+
+    const body = src
+      .replace(/\[code(?::[\w+#.]+)?\]\n?([\s\S]*?)\n?\[\/code\]/gi, (_, code) =>
+        stashBlock(`<pre class="code-box">${escHtml(code)}</pre>`)
+      )
+      .replace(/\[table([^\]]*)\]([\s\S]*?)\[\/table\]/gi, (_, attrStr, tblBody) => {
+        const rows = String(tblBody || '').split('\n').map((r) => r.trim()).filter(Boolean);
+        if (!rows.length) return '';
+        const attrs = {};
+        ((attrStr || '').match(/(\w+)=(\S+)/g) || []).forEach((pair) => {
+          const mm = pair.match(/(\w+)=(\S+)/);
+          if (mm) attrs[mm[1]] = mm[2];
+        });
+        const mode = ['row', 'col', 'both', 'none'].includes(attrs.header) ? attrs.header : 'row';
+        const useHR = mode === 'row' || mode === 'both';
+        const useHC = mode === 'col' || mode === 'both';
+        const parsed = rows.map((r) => r.split('|').map((c) => c.trim()));
+        const thead = useHR ? `<thead><tr>${parsed[0].map((c) => `<th>${renderRichInlineHtml(c)}</th>`).join('')}</tr></thead>` : '';
+        const bRows = (useHR ? parsed.slice(1) : parsed).map((r) =>
+          `<tr>${r.map((c, i) => (useHC && i === 0 ? `<th>${renderRichInlineHtml(c)}</th>` : `<td>${renderRichInlineHtml(c)}</td>`)).join('')}</tr>`
+        ).join('');
+        return stashBlock(`<table>${thead}${bRows ? `<tbody>${bRows}</tbody>` : ''}</table>`);
+      })
+      .replace(/\[align=(left|center|right)\]([\s\S]*?)\[\/align\]/gi, (_, dir, inner) =>
+        stashBlock(`<div style="text-align:${dir}">${renderRichHtmlForStatic(inner)}</div>`)
+      )
+      .replace(/\[img:[^\]]+\]/gi, () => stashBlock('<p class="ind"><i>[Hình minh họa]</i></p>'))
+      .replace(/\[\/?(?:ul|ol|indent|hr)\]/gi, '');
+
+    return body.split(/\n{2,}/).map((seg) => {
+      const t = seg.trim();
+      if (!t) return '';
+      const bm = t.match(/^\u0000B(\d+)\u0000$/);
+      if (bm) return blocks[Number(bm[1])];
+      const rendered = renderRichInlineHtml(t).replace(/\u0000B(\d+)\u0000/g, (_, i) => blocks[Number(i)]);
+      return `<p class="ind">${rendered}</p>`;
+    }).join('');
+  }
+
+  function renderTextHtml(raw) {
+    return renderRichInlineHtml(raw || '');
+  }
+
+  function renderBulletHtml(raw) {
+    const src = String(raw || '').replace(/\r\n/g, '\n').trim();
+    if (!src) return '';
+    if (/\[(?:table|code|align)/i.test(src) || /\$\$[\s\S]+?\$\$/.test(src)) {
+      return renderRichHtmlForStatic(src);
+    }
+    const items = src.split(/\n+/).map((l) => l.trim()).filter(Boolean);
+    return `<ul>${items.map((l) => `<li>${renderRichInlineHtml(l.replace(/^[-•*]\s+/, ''))}</li>`).join('')}</ul>`;
+  }
+
+  function renderEditionHtml(problemsOrOne, opts) {
+    const o = opts || {};
+    const list = Array.isArray(problemsOrOne) ? problemsOrOne : [problemsOrOne];
+    const isColor = o.theme !== 'plain';
+    const includeSol = Boolean(o.includeSolution);
+    const pageBreakEach = o.pageBreakEach !== false;
+    const isMulti = list.length > 1;
+    const em = o.examMeta || {};
+    const docTitle = String(o.docTitle || em.examHeaderName || list[0].title || list[0].code || 'Đề thi Tin học');
+
+    const overviewHtml = isMulti ? `
+      <section class="ov-block${pageBreakEach ? ' page-break-after' : ''}">
+        ${em.examHeaderOrg ? `<div class="org">${escHtml(em.examHeaderOrg)}</div>` : ''}
+        ${em.examHeaderOrgSub ? `<div class="org-sub">${escHtml(em.examHeaderOrgSub)}</div>` : ''}
+        <h1>${escHtml(docTitle.toUpperCase())}</h1>
+        <div class="ov-sub">${[
+          em.examHeaderSubject ? `Môn: ${escHtml(em.examHeaderSubject)}` : '',
+          em.examHeaderDuration ? `Thời gian: ${escHtml(em.examHeaderDuration)}` : '',
+          em.examHeaderDay ? `Ngày thi: ${escHtml(em.examHeaderDay)}` : '',
+          includeSol ? '<b>KÈM FULL LỜI GIẢI</b>' : '',
+        ].filter(Boolean).join(' &nbsp;·&nbsp; ')}</div>
+        <table>
+          <thead><tr><th>STT</th><th>Tên bài</th><th>Mã / Tệp</th><th>Thời gian</th><th>Bộ nhớ</th></tr></thead>
+          <tbody>${list.map((pr, idx) => `<tr><td class="c"><b>Bài ${idx + 1}</b></td><td><b>${escHtml(pr.title || pr.code)}</b></td><td class="c mono">${escHtml(pr.code)}.INP / .OUT</td><td class="c">${escHtml(pr.timeLimit)}</td><td class="c">${escHtml(pr.memLimit)}</td></tr>`).join('')}</tbody>
+        </table>
+        ${em.overviewNotes ? `<h3>Lưu ý chung</h3>${renderBulletHtml(em.overviewNotes)}` : ''}
+      </section>` : '';
+
+    const probHtml = list.map((p, idx) => {
+      const sRows = (p.samples || []).map((t) =>
+        `<tr><td><pre>${escHtml(t.input || '')}</pre></td><td><pre>${escHtml(t.output || '')}</pre></td><td>${renderTextHtml(t.explain || '—')}</td></tr>`
+      ).join('');
+      const subRows = (p.subtasks || []).map((s, i) => {
+        const desc = cleanMarkupForDocx(s.desc || `Subtask ${i + 1}`);
+        const pts = s.pct != null ? `${s.pct}%` : (desc.match(/\d+\s*(?:%|điểm)/i)?.[0] || '—');
+        return `<tr><td class="c"><b>Subtask ${i + 1}</b></td><td class="c"><b>${escHtml(pts)}</b></td><td>${renderTextHtml(s.cond || 'Không có ràng buộc thêm')}</td></tr>`;
+      }).join('');
+      const solHtml = includeSol && p.hasSolution && Array.isArray(p.solutionSections) && p.solutionSections.length
+        ? `<div class="sol-box"><h3>Lời giải &amp; Code mẫu — ${escHtml(p.code)}</h3>${p.solutionSections.map((sec) =>
+          `<div class="sol-sec">${sec.title ? `<h4>${escHtml(sec.title)}</h4>` : ''}${(sec.blocks || []).map((b) =>
+            b.kind === 'code'
+              ? `${b.caption ? `<div class="sol-cap">${escHtml(b.caption)}</div>` : ''}<pre class="code-box">${escHtml(b.code)}</pre>`
+              : renderRichHtmlForStatic(b.text)
+          ).join('')}</div>`
+        ).join('')}</div>` : '';
+      const cls = idx > 0 && pageBreakEach ? 'prob page-break' : 'prob';
+      return `<article class="${cls}">
+        ${!isMulti && p.org ? `<div class="org">${escHtml(p.org)}</div>` : ''}
+        ${!isMulti && p.orgSub ? `<div class="org-sub">${escHtml(p.orgSub)}</div>` : ''}
+        <h2>${isMulti ? `Bài ${idx + 1}. ` : ''}${escHtml(p.title || p.code)}</h2>
+        <div class="code-pill">MÃ BÀI: ${escHtml(String(p.code).toUpperCase())}</div>
+        <table><thead><tr><th>Chương trình</th><th>Dữ liệu vào</th><th>Kết quả</th><th>Thời gian</th><th>Bộ nhớ</th></tr></thead>
+        <tbody><tr><td class="c mono"><b>${escHtml(p.file || p.code + '.*')}</b></td><td class="c mono"><b>${escHtml(p.code)}.INP</b></td><td class="c mono"><b>${escHtml(p.code)}.OUT</b></td><td class="c">${escHtml(p.timeLimit)}</td><td class="c">${escHtml(p.memLimit)}</td></tr></tbody></table>
+        ${p.desc ? `<div class="stmt">${renderRichHtmlForStatic(p.desc)}</div>` : ''}
+        ${p.req ? `<h3>Yêu cầu</h3>${renderRichHtmlForStatic(p.req)}` : ''}
+        ${p.inputSpec ? `<h3>Dữ liệu (${escHtml(p.code)}.INP)</h3>${renderBulletHtml(p.inputSpec)}` : ''}
+        ${p.outputSpec ? `<h3>Kết quả (${escHtml(p.code)}.OUT)</h3>${renderRichHtmlForStatic(p.outputSpec)}` : ''}
+        ${p.constraints ? `<h3>Ràng buộc chung</h3>${renderBulletHtml(p.constraints)}` : ''}
+        ${subRows ? `<h3>Subtask</h3><table><thead><tr><th>Subtask</th><th>Điểm / Tỉ lệ</th><th>Ràng buộc</th></tr></thead><tbody>${subRows}</tbody></table>` : ''}
+        ${sRows ? `<h3>Ví dụ</h3><table><thead><tr><th class="mono">${escHtml(p.code)}.INP</th><th class="mono">${escHtml(p.code)}.OUT</th><th>Giải thích</th></tr></thead><tbody>${sRows}</tbody></table>` : ''}
+        ${p.note ? `<div class="note-box"><b>Ghi chú:</b> ${renderTextHtml(p.note)}</div>` : ''}
+        ${solHtml}
+      </article>`;
+    }).join('\n');
+
+    const colorCss = `
+      body{font-family:'Be Vietnam Pro','Times New Roman',sans-serif;color:#0F172A;background:#EEF4FC;padding:24px;margin:0;line-height:1.62}
+      .sheet{max-width:820px;margin:0 auto;background:#fff;padding:34px 42px;border-radius:14px;box-shadow:0 18px 46px -22px rgba(15,42,102,.28)}
+      .org{text-align:center;font-weight:800;color:#1E3A8A;font-size:13px;letter-spacing:.06em;text-transform:uppercase}
+      .org-sub{text-align:center;font-style:italic;color:#475569;font-size:12px;margin-top:2px}
+      h1{text-align:center;margin:8px 0 6px;font-size:24px;color:#0F2957}
+      h2{text-align:center;margin:6px 0 4px;font-size:22px;color:#0F2957}
+      .ov-sub{text-align:center;color:#1E3A8A;font-size:13px;padding-bottom:10px;border-bottom:3px double #1E3A8A;margin-bottom:16px}
+      .code-pill{width:fit-content;margin:0 auto 14px;padding:3px 12px;border-radius:999px;background:#DBEAFE;color:#1E3A8A;font-weight:800;font-size:12px;letter-spacing:.08em}
+      h3{color:#0F2957;font-size:15px;margin:16px 0 6px;border-bottom:2px solid #DBEAFE;padding-bottom:3px}
+      h4{color:#1E3A8A;font-size:14px;margin:10px 0 4px}
+      table{width:100%;border-collapse:collapse;margin:8px 0 12px}
+      th,td{border:1px solid #94A3B8;padding:7px 9px;vertical-align:middle;font-size:13px}
+      th{background:#E0EAFA;color:#0F2957;font-weight:800;text-align:center;border-bottom:2px solid #1E3A8A}
+      tbody tr:nth-child(even) td{background:#F8FAFC}
+      .inl-code{font-family:'JetBrains Mono','Courier New',monospace;font-size:.9em;background:#F1F5F9;color:#0F2957;padding:1px 5px;border-radius:4px}
+      .note-box{margin-top:12px;padding:8px 12px;border-left:4px solid #3B82F6;background:#F8FAFC;color:#334155;font-size:13px}
+      .sol-box{margin-top:18px;padding:12px 16px;border:1.5px solid #DDD6FE;border-left:5px solid #7C3AED;background:#FAF5FF;border-radius:10px}
+      .sol-box h3{color:#5B21B6;border-bottom-color:#DDD6FE;margin-top:0}
+      .sol-cap{font-size:12px;font-style:italic;color:#64748B;margin:6px 0 2px}
+      .code-box{background:#0F172A;color:#E2E8F0;padding:10px 12px;border-radius:8px;overflow:auto;font-family:'JetBrains Mono','Courier New',monospace;font-size:12px;line-height:1.5;margin:6px 0}
+      @media print{body{background:#fff;padding:0}.sheet{box-shadow:none;padding:0;border-radius:0}.code-box{background:#F8FAFC;color:#0F172A;border:1px solid #CBD5E1}}
+    `;
+    const plainCss = `
+      body{font-family:'Times New Roman',serif;color:#000;background:#fff;padding:24px;margin:0;line-height:1.52}
+      .sheet{max-width:790px;margin:0 auto;background:#fff;padding:10px 18px}
+      .org{text-align:center;font-weight:700;font-size:13px;text-transform:uppercase}
+      .org-sub{text-align:center;font-style:italic;font-size:12px}
+      h1{text-align:center;margin:8px 0 6px;font-size:22px}
+      h2{text-align:center;margin:6px 0 4px;font-size:20px}
+      .ov-sub{text-align:center;font-style:italic;font-size:13px;padding-bottom:8px;border-bottom:2px double #000;margin-bottom:14px}
+      .code-pill{text-align:center;font-weight:700;font-size:12px;margin-bottom:12px;letter-spacing:.06em}
+      h3{font-size:14.5px;margin:14px 0 5px;text-decoration:underline}
+      h4{font-size:13.5px;margin:8px 0 3px}
+      table{width:100%;border-collapse:collapse;margin:8px 0 10px}
+      th,td{border:1px solid #000;padding:6px 8px;vertical-align:middle;font-size:13px}
+      th{background:#F1F5F9;text-align:center;font-weight:700}
+      .inl-code{font-family:'Courier New',monospace;font-size:.92em}
+      .note-box{margin-top:10px;padding:6px 10px;border-left:2px solid #000;font-style:italic;font-size:13px}
+      .sol-box{margin-top:16px;padding-top:10px;border-top:1.5px dashed #000}
+      .sol-cap{font-size:12px;font-style:italic;margin:6px 0 2px}
+      .code-box{border:1px solid #000;padding:8px 10px;font-family:'Courier New',monospace;font-size:12px;white-space:pre-wrap;word-break:break-word;margin:6px 0}
+      @media print{body{padding:0}.sheet{padding:0}}
+    `;
+
+    const katexHead = `
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>`;
+    const fontHead = isColor
+      ? `<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">`
+      : '';
+    const katexBoot = `<script>
+document.addEventListener('DOMContentLoaded', function () {
+  function runKatex() {
+    if (typeof window.renderMathInElement === 'function') {
+      window.renderMathInElement(document.body, {
+        delimiters: [
+          { left: '$$', right: '$$', display: true },
+          { left: '$', right: '$', display: false },
+          { left: '\\\\[', right: '\\\\]', display: true },
+          { left: '\\\\(', right: '\\\\)', display: false }
+        ],
+        ignoredTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'],
+        throwOnError: false
+      });
+    } else {
+      setTimeout(runKatex, 120);
+    }
+  }
+  runKatex();
+});
+</script>`;
+
+    return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(docTitle)}${includeSol ? ' — Đáp án' : ''}</title>${fontHead}${katexHead}
+<style>
+  @page{size:A4;margin:16mm}
+  ${isColor ? colorCss : plainCss}
+  .c{text-align:center}.mono{font-family:'Courier New',monospace}.ind{text-indent:1.5em;text-align:justify;margin:0 0 8px}
+  pre{margin:0;font-family:'Courier New',monospace;white-space:pre-wrap;font-size:12.5px}
+  ul{margin:4px 0 8px 1.4em;padding:0}li{margin-bottom:3px;font-size:13.5px}
+  .katex-display{margin:.6em 0;overflow-x:auto;overflow-y:hidden}
+  .end{text-align:center;font-weight:700;margin-top:26px;letter-spacing:.12em}
+  .page-break{page-break-before:always;break-before:page}
+  .page-break-after{page-break-after:always;break-after:page}
+  .no-p{max-width:820px;margin:0 auto 12px;text-align:right}
+  .no-p button{padding:7px 16px;border-radius:999px;border:1px solid #1E3A8A;background:#1E3A8A;color:#fff;font-weight:700;cursor:pointer}
+  @media print{.no-p{display:none!important}.katex-display{overflow:visible!important}}
+</style></head><body>
+<div class="no-p"><button onclick="window.print()">🖨 In / Lưu PDF (${isColor ? 'Bản màu' : 'Thuần đen trắng'}${includeSol ? ' + Lời giải' : ''})</button></div>
+<div class="sheet">${overviewHtml}${probHtml}<div class="end">— HẾT —</div></div>${katexBoot}</body></html>`;
+  }
+
+  function buildStatementHtml(p) {
+    return renderEditionHtml([p], { theme: 'color', includeSolution: false, pageBreakEach: false });
+  }
+
+  function parseTimeSec(s) {
+    const m = String(s || '').match(/([\d.]+)/);
+    return m ? Math.max(0.5, Number(m[1])) : 1;
+  }
+  function parseMemMb(s) {
+    const m = String(s || '').match(/(\d+)/);
+    return m ? Math.max(16, Number(m[1])) : 256;
+  }
+
+  // ---------- Full Contest Package (.zip) — EVERYTHING Bundled! ----------
+  function buildContestPackageFiles(opts) {
+    const o = opts || {};
+    const bundle = o.problem
+      ? {
+          scope: 'custom',
+          slug: safeSlug(o.code || o.problem.code, 'PROB').toUpperCase(),
+          title: o.problem.title || o.problem.code,
+          examMeta: o.examMeta || {},
+          problems: [Object.assign({}, readCurrentProblemFromPage(), o.problem)],
+          importJson: null,
+        }
+      : readExportScope(o.scope || 'folder');
+
+    const probs = bundle.problems.length ? bundle.problems : [readCurrentProblemFromPage()];
+    const pkgSlug = safeSlug(o.pkgName || bundle.slug, 'CONTEST').toUpperCase();
+    const hasAnySol = probs.some((pr) => pr.hasSolution) || Boolean(o.solutionCode && o.solutionCode.trim());
+
+    const incColor = o.includeColor !== false;
+    const incPlain = o.includePlain !== false;
+    const incSol = o.includeSolution !== false && hasAnySol;
+    const incDocx = o.includeDocx !== false;
+    const incJson = o.includeJson !== false;
+    const incJudge = o.includeJudge !== false;
+    const incSamples = o.includeSamples !== false;
+    const incCode = o.includeCode !== false;
+    const pageBreakEach = o.pageBreakEach !== false;
+
+    const files = [];
+    const docOptsBase = { examMeta: bundle.examMeta, docTitle: bundle.title, pageBreakEach };
+
+    // 1. All 4 Print-Ready HTML Editions
+    if (incColor) {
+      files.push({ name: `${pkgSlug}/01_de_thi_in/01_DE_BAN_MAU.html`, data: renderEditionHtml(probs, Object.assign({}, docOptsBase, { theme: 'color', includeSolution: false })) });
+    }
+    if (incPlain) {
+      files.push({ name: `${pkgSlug}/01_de_thi_in/02_DE_THUAN_VAN_BAN.html`, data: renderEditionHtml(probs, Object.assign({}, docOptsBase, { theme: 'plain', includeSolution: false })) });
+    }
+    if (incColor && incSol) {
+      files.push({ name: `${pkgSlug}/01_de_thi_in/03_DE_BAN_MAU_VA_LOI_GIAI.html`, data: renderEditionHtml(probs, Object.assign({}, docOptsBase, { theme: 'color', includeSolution: true })) });
+    }
+    if (incPlain && incSol) {
+      files.push({ name: `${pkgSlug}/01_de_thi_in/04_DE_THUAN_VA_LOI_GIAI.html`, data: renderEditionHtml(probs, Object.assign({}, docOptsBase, { theme: 'plain', includeSolution: true })) });
+    }
+
+    // 2. Multi-Problem Word (.docx) Editions (store raw Uint8Array parts from buildDocxBlob -> note STORE zip works great!)
+    if (incDocx) {
+      const docxMain = buildDocxBlob(probs, Object.assign({}, docOptsBase, { includeSolution: false }));
+      files.push({ name: `${pkgSlug}/02_word_docx/${pkgSlug}_DE_THI.docx`, data: docxMain });
+      if (incSol) {
+        const docxSol = buildDocxBlob(probs, Object.assign({}, docOptsBase, { includeSolution: true }));
+        files.push({ name: `${pkgSlug}/02_word_docx/${pkgSlug}_DE_VA_LOI_GIAI.docx`, data: docxSol });
+      }
+    }
+
+    // 3. Web-Importable JSON (version: 2) + Machine-Readable manifest.json
+    if (incJson) {
+      const webJson = bundle.importJson || {
+        version: 2,
+        folders: [{
+          name: bundle.title || pkgSlug,
+          color: '#2563EB',
+          activeProblemIdx: 0,
+          examMeta: bundle.examMeta || {},
+          problems: probs.map((pr) => ({ name: pr.title, state: pr.rawState || null })),
+        }],
+      };
+      files.push({ name: `${pkgSlug}/03_nhap_lai_web/${pkgSlug}_IMPORT_WEB.json`, data: JSON.stringify(webJson, null, 2) });
+    }
+    files.push({
+      name: `${pkgSlug}/03_nhap_lai_web/manifest.json`,
+      data: JSON.stringify({
+        exportedAt: new Date().toISOString(),
+        generator: 'PokéLab Studio Export Kit v2',
+        packageName: pkgSlug,
+        title: bundle.title,
+        problemCount: probs.length,
+        hasSolutions: hasAnySol,
+        problems: probs.map((pr) => ({
+          code: pr.code,
+          title: pr.title,
+          timeLimitSec: parseTimeSec(pr.timeLimit),
+          memLimitMB: parseMemMb(pr.memLimit),
+          subtasks: (pr.subtasks || []).length,
+          samples: (pr.samples || []).length,
+          hasSolution: pr.hasSolution,
+          tags: pr.tags || [],
+          difficulty: pr.difficulty || '',
+        })),
+      }, null, 2),
+    });
+
+    // 4. OJ Markdown
+    if (incJudge) {
+      files.push({
+        name: `${pkgSlug}/04_oj_markdown/ALL_STATEMENTS.md`,
+        data: probs.map((pr) => buildStatementMd(pr, { includeSolution: incSol })).join('\n---\n\n'),
+      });
+    }
+
+    // 5. Per-problem configs, Markdown, code, samples
+    probs.forEach((p) => {
+      const code = safeSlug(p.code, 'PROB').toUpperCase();
+      const tl = o.timeLimit || parseTimeSec(p.timeLimit);
+      const ml = o.memLimit || parseMemMb(p.memLimit);
+
+      if (incJudge) {
+        files.push({ name: `${pkgSlug}/04_oj_markdown/${code}.md`, data: buildStatementMd(p, { includeSolution: incSol }) });
+        files.push({
+          name: `${pkgSlug}/05_cau_hinh_cham/${code}/problem.yaml`,
+          data: [
+            `code: "${code}"`,
+            `title: "${String(p.title || code).replace(/"/g, '\\"')}"`,
+            `time_limit: ${tl}`,
+            `memory_limit: ${ml}`,
+            `input_file: "${code}.INP"`,
+            `output_file: "${code}.OUT"`,
+            `source: "PokéLab Studio"`,
+            p.subtasks && p.subtasks.length ? `subtasks:\n${p.subtasks.map((s, i) => `  - id: ${i + 1}\n    percent: ${s.pct || Math.round(100 / p.subtasks.length)}\n    note: "${String(s.cond || '').replace(/"/g, '\\"').replace(/\n/g, ' ')}"`).join('\n')}` : '',
+          ].filter(Boolean).join('\n') + '\n',
+        });
+        files.push({
+          name: `${pkgSlug}/05_cau_hinh_cham/${code}/config.ini`,
+          data: `[Settings]\nTimeLimit=${tl}\nMemoryLimit=${ml}\nInputFile=${code}.INP\nOutputFile=${code}.OUT\nChecker=ncmp\nUseStandardIO=0\n`,
+        });
+        files.push({
+          name: `${pkgSlug}/05_cau_hinh_cham/${code}/domjudge.ini`,
+          data: `probid=${code}\nname='${String(p.title || code).replace(/'/g, '')}'\ntimelimit=${tl}\nmemlimit=${ml}\n`,
+        });
+      }
+
+      if (incCode) {
+        if (probs.length === 1 && o.solutionCode && o.solutionCode.trim()) {
+          const ext = o.solutionLang === 'py' ? 'py' : o.solutionLang === 'js' ? 'js' : 'cpp';
+          files.push({ name: `${pkgSlug}/06_code_va_sinh_test/${code}/solution.${ext}`, data: o.solutionCode });
+        } else if (p.solutionCode && p.solutionCode.trim()) {
+          const ext = p.solutionLang === 'py' ? 'py' : p.solutionLang === 'js' ? 'js' : p.solutionLang === 'pas' ? 'pas' : 'cpp';
+          files.push({ name: `${pkgSlug}/06_code_va_sinh_test/${code}/solution.${ext}`, data: p.solutionCode });
+        }
+        if (probs.length === 1 && o.genPy && o.genPy.trim()) {
+          files.push({ name: `${pkgSlug}/06_code_va_sinh_test/${code}/gen.py`, data: o.genPy });
+        }
+      }
+
+      if (incSamples) {
+        (p.samples || []).forEach((t, i) => {
+          const n = String(i + 1).padStart(2, '0');
+          files.push({ name: `${pkgSlug}/07_samples/${code}/sample${n}.inp`, data: (t.input || '') + '\n' });
+          files.push({ name: `${pkgSlug}/07_samples/${code}/sample${n}.out`, data: (t.output || '') + '\n' });
+        });
+      }
+    });
+
+    if (incJudge) {
+      files.push({
+        name: `${pkgSlug}/05_cau_hinh_cham/polygon_checklist.txt`,
+        data: [
+          `CHECKLIST KIỂM TRA ĐỀ THI — ${pkgSlug}`,
+          `Số bài: ${probs.length}`,
+          ...probs.map((p, i) => `[ ] Bài ${i + 1} (${p.code}): ${p.title} | TL ${parseTimeSec(p.timeLimit)}s | ML ${parseMemMb(p.memLimit)}MB | ${p.samples.length} sample | ${p.subtasks.length} subtask | Lời giải: ${p.hasSolution ? 'CÓ' : 'CHƯA'}`),
+          '',
+          '[ ] Đã chạy Stress Test kiểm tra code chuẩn ↔ code trâu',
+          '[ ] Đã kiểm tra output mẫu trong đề trùng khớp code giải',
+          '[ ] Đã in thử bản PDF (thuần đen trắng & bản màu) kiểm tra công thức toán',
+        ].join('\n') + '\n',
+      });
+    }
+
+    if (Array.isArray(o.tests) && o.tests.length) {
+      const code = safeSlug(o.code || probs[0].code, 'PROB').toUpperCase();
+      o.tests.forEach((t, i) => {
+        const idx = String(i + 1).padStart(3, '0');
+        files.push({ name: `${pkgSlug}/tests/TEST${idx}/${code}.INP`, data: t.input || '' });
+        if (t.output != null) files.push({ name: `${pkgSlug}/tests/TEST${idx}/${code}.OUT`, data: t.output });
+      });
+    }
+
+    // Complete README guide
+    files.unshift({
+      name: `${pkgSlug}/README.txt`,
+      data: [
+        `=== GÓI BÀI THI HOÀN CHỈNH: ${pkgSlug} ===`,
+        `Xuất từ PokéLab Studio lúc: ${new Date().toLocaleString('vi-VN')}`,
+        `Tổng số bài: ${probs.length}${hasAnySol ? ' (Có lời giải & code mẫu)' : ''}`,
+        '',
+        'Cấu trúc thư mục:',
+        '- 01_de_thi_in/         : 4 bản HTML in chuẩn A4 (Bản màu, Thuần đen trắng, Bản màu + Lời giải, Thuần + Lời giải). Mở bằng trình duyệt → Ctrl+P để lưu PDF.',
+        '- 02_word_docx/         : File Word (.docx) gộp toàn bộ bài (bản đề & bản kèm full lời giải nếu có).',
+        '- 03_nhap_lai_web/      : File *_IMPORT_WEB.json chuẩn version 2 để nhập ngược vào PokéLab Studio + manifest.json.',
+        '- 04_oj_markdown/       : Markdown dán trực tiếp lên VNOJ / DMOJ / Codeforces.',
+        '- 05_cau_hinh_cham/     : Cấu hình Themis (config.ini), CMS (problem.yaml), DOMjudge (domjudge.ini) & checklist.',
+        '- 06_code_va_sinh_test/ : Code chuẩn solution.<ext> & script sinh test gen.py (nếu có).',
+        '- 07_samples/           : Toàn bộ bộ test mẫu .inp / .out.',
+        '- tests/                : Bộ test chấm đầy đủ (khi xuất từ Sinh Test Studio).',
+      ].join('\n') + '\n',
+    });
+
+    return { code: pkgSlug, files, problemCount: probs.length, hasAnySol };
+  }
+
+  // Convert nested Blobs (like .docx) into Uint8Array before building final outer ZIP
+  async function resolveFilesForZip(files) {
+    const out = [];
+    for (const f of files) {
+      if (typeof Blob !== 'undefined' && f.data instanceof Blob) {
+        const ab = await f.data.arrayBuffer();
+        out.push({ name: f.name, data: new Uint8Array(ab) });
+      } else {
+        out.push(f);
+      }
+    }
+    return out;
+  }
+
+  async function downloadContestZip(opts) {
+    const { code, files, problemCount, hasAnySol } = buildContestPackageFiles(opts);
+    const resolved = await resolveFilesForZip(files);
+    const blob = buildZipBlob(resolved);
+    downloadBlob(blob, `${code}_FULL_PACKAGE.zip`);
+    return { code, fileCount: resolved.length, problemCount, hasAnySol };
+  }
+
+  // ---------- Sleek PokéLab Export Studio Modal (ZIP + Multi-Problem DOCX!) ----------
+  function ensureModalCss() {
+    if (document.getElementById('pkExportModalCss')) return;
+    const s = document.createElement('style');
+    s.id = 'pkExportModalCss';
+    s.textContent = `
+      .pke-bd{position:fixed;inset:0;z-index:99995;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(8,15,34,.58);backdrop-filter:blur(8px);font-family:'Be Vietnam Pro',system-ui,sans-serif}
+      .pke-card{width:min(540px,95vw);border-radius:18px;border:1.5px solid rgba(59,130,246,.32);background:#fff;color:#0F172A;box-shadow:0 28px 64px -18px rgba(15,23,42,.55);overflow:hidden}
+      html[data-theme="dark"] .pke-card{background:#0D162E;border-color:rgba(56,189,248,.38);color:#E2E8F0}
+      .pke-top{height:3.5px;background:linear-gradient(90deg,#2563EB,#38BDF8,#10B981,#FACC15)}
+      .pke-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 10px;border-bottom:1px dashed rgba(148,163,184,.3)}
+      .pke-head h3{margin:0;font-family:'Baloo 2','Be Vietnam Pro',sans-serif;font-size:1.15rem;font-weight:800;display:flex;align-items:center;gap:8px}
+      .pke-head h3 i{color:#2563EB}html[data-theme="dark"] .pke-head h3 i{color:#38BDF8}
+      .pke-x{border:0;background:transparent;font-size:1.1rem;cursor:pointer;color:#64748B;width:30px;height:30px;border-radius:999px}
+      .pke-x:hover{background:rgba(148,163,184,.18);color:#EF4444}
+      .pke-body{padding:14px 18px;display:flex;flex-direction:column;gap:11px;max-height:72vh;overflow:auto}
+      .pke-lbl{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#64748B;margin-bottom:4px}
+      html[data-theme="dark"] .pke-lbl{color:#93A8C8}
+      .pke-segs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+      .pke-seg{padding:7px 8px;border-radius:10px;border:1.5px solid #CBD5E1;background:#F8FAFC;color:#334155;font-size:11.5px;font-weight:700;cursor:pointer;text-align:center}
+      .pke-seg.on{border-color:#2563EB;background:#EFF6FF;color:#1D4ED8}
+      html[data-theme="dark"] .pke-seg{background:#121E3E;border-color:rgba(96,165,250,.24);color:#CBD5E1}
+      html[data-theme="dark"] .pke-seg.on{background:rgba(56,189,248,.18);border-color:#38BDF8;color:#7DD3FC}
+      .pke-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px}
+      .pke-chk{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;cursor:pointer;padding:6px 8px;border-radius:9px;background:#F8FAFC;border:1px solid #E2E8F0}
+      html[data-theme="dark"] .pke-chk{background:#121E3E;border-color:rgba(96,165,250,.18)}
+      .pke-chk input{accent-color:#2563EB;width:15px;height:15px}
+      .pke-in{width:100%;height:34px;border-radius:9px;border:1.5px solid #CBD5E1;padding:0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;box-sizing:border-box}
+      html[data-theme="dark"] .pke-in{background:#0B142C;border-color:rgba(96,165,250,.26);color:#F1F5F9}
+      .pke-foot{display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:10px 18px 14px;border-top:1px dashed rgba(148,163,184,.3)}
+      .pke-btn{padding:8px 14px;border-radius:10px;border:1.5px solid #CBD5E1;background:#fff;color:#1E293B;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+      .pke-btn:hover{border-color:#2563EB;color:#1D4ED8}
+      html[data-theme="dark"] .pke-btn{background:#162448;border-color:rgba(96,165,250,.28);color:#E2E8F0}
+      .pke-btn.pri{background:linear-gradient(135deg,#2563EB,#0EA5E9);border-color:transparent;color:#fff}
+      .pke-btn.pri:hover{filter:brightness(1.06);color:#fff}
+      .pke-note{font-size:11px;color:#64748B;margin-right:auto}
+      html[data-theme="dark"] .pke-note{color:#93A8C8}
+    `;
+    document.head.appendChild(s);
+  }
+
+  function openPackageModal(mode) {
+    ensureModalCss();
+    const old = document.getElementById('pkExportModal');
+    if (old) old.remove();
+
+    const curInfo = readExportScope('folder');
+    const allInfo = readExportScope('all');
+    const oneInfo = readExportScope('current');
+    let scope = curInfo.problems.length > 1 ? 'folder' : 'current';
+
+    const bd = document.createElement('div');
+    bd.id = 'pkExportModal';
+    bd.className = 'pke-bd';
+    bd.innerHTML = `
+      <div class="pke-card">
+        <div class="pke-top"></div>
+        <div class="pke-head">
+          <h3><i class="fa-solid fa-box-archive"></i> ${mode === 'docx' ? 'Xuất Word (.docx) chuẩn đề thi' : 'Xuất gói bài thi đầy đủ (.zip)'}</h3>
+          <button type="button" class="pke-x" data-close>✕</button>
+        </div>
+        <div class="pke-body">
+          <div>
+            <div class="pke-lbl">Phạm vi bài xuất</div>
+            <div class="pke-segs">
+              <button type="button" class="pke-seg ${scope === 'current' ? 'on' : ''}" data-sc="current">Bài đang mở (1)</button>
+              <button type="button" class="pke-seg ${scope === 'folder' ? 'on' : ''}" data-sc="folder">Cả thư mục (${curInfo.problems.length})</button>
+              <button type="button" class="pke-seg" data-sc="all">Tất cả (${allInfo.problems.length})</button>
+            </div>
+          </div>
+          <div>
+            <div class="pke-lbl">Tên gói / file</div>
+            <input id="pkeName" class="pke-in" type="text" value="${escHtml(scope === 'folder' ? curInfo.slug : oneInfo.slug)}">
+          </div>
+          <div>
+            <div class="pke-lbl">Nội dung đóng gói (tự động đầy đủ)</div>
+            <div class="pke-grid">
+              <label class="pke-chk"><input type="checkbox" id="pkeColor" checked> Bản in màu (HTML/PDF)</label>
+              <label class="pke-chk"><input type="checkbox" id="pkePlain" checked> Bản in thuần (đen trắng)</label>
+              <label class="pke-chk"><input type="checkbox" id="pkeSol" checked> Kèm Full Lời giải (nếu có)</label>
+              <label class="pke-chk"><input type="checkbox" id="pkeDocx" checked> Word .docx (nhiều bài)</label>
+              <label class="pke-chk"><input type="checkbox" id="pkeJson" checked> JSON nhập lại Web (v2)</label>
+              <label class="pke-chk"><input type="checkbox" id="pkeJudge" checked> Themis / CMS / DOMjudge</label>
+              <label class="pke-chk"><input type="checkbox" id="pkeSamples" checked> Test mẫu &amp; Code chuẩn</label>
+              <label class="pke-chk"><input type="checkbox" id="pkeBreak" checked> Ngắt trang mỗi bài</label>
+            </div>
+          </div>
+        </div>
+        <div class="pke-foot">
+          <span class="pke-note" id="pkeSummary"></span>
+          <button type="button" class="pke-btn" id="pkeDoDocx"><i class="fa-regular fa-file-word"></i> Tải Word (.docx)</button>
+          <button type="button" class="pke-btn pri" id="pkeDoZip"><i class="fa-solid fa-download"></i> Tải gói .ZIP</button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(bd);
+
+    const refreshSummary = () => {
+      const info = readExportScope(scope);
+      const solCnt = info.problems.filter((p) => p.hasSolution).length;
+      bd.querySelector('#pkeSummary').textContent = `${info.problems.length} bài · ${solCnt} bài có lời giải`;
+      const nameIn = bd.querySelector('#pkeName');
+      if (!nameIn.dataset.dirty) nameIn.value = info.slug;
+    };
+    bd.querySelector('#pkeName').addEventListener('input', (e) => { e.target.dataset.dirty = '1'; });
+    bd.querySelectorAll('.pke-seg').forEach((btn) => {
+      btn.onclick = () => {
+        scope = btn.dataset.sc;
+        bd.querySelectorAll('.pke-seg').forEach((x) => x.classList.toggle('on', x === btn));
+        bd.querySelector('#pkeName').dataset.dirty = '';
+        refreshSummary();
+      };
+    });
+    const close = () => bd.remove();
+    bd.addEventListener('click', (e) => { if (e.target === bd || e.target.closest('[data-close]')) close(); });
+
+    bd.querySelector('#pkeDoDocx').onclick = () => {
+      const info = readExportScope(scope);
+      const incSol = bd.querySelector('#pkeSol').checked && info.problems.some((p) => p.hasSolution);
+      const pageBreakEach = bd.querySelector('#pkeBreak').checked;
+      downloadDocx(info.problems, {
+        docTitle: info.title,
+        filename: bd.querySelector('#pkeName').value.trim() || info.slug,
+        examMeta: info.examMeta,
+        includeSolution: incSol,
+        pageBreakEach,
+      });
+      close();
+    };
+    bd.querySelector('#pkeDoZip').onclick = async () => {
+      const btn = bd.querySelector('#pkeDoZip');
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang nén gói…';
+      try {
+        await downloadContestZip({
+          scope,
+          pkgName: bd.querySelector('#pkeName').value.trim(),
+          includeColor: bd.querySelector('#pkeColor').checked,
+          includePlain: bd.querySelector('#pkePlain').checked,
+          includeSolution: bd.querySelector('#pkeSol').checked,
+          includeDocx: bd.querySelector('#pkeDocx').checked,
+          includeJson: bd.querySelector('#pkeJson').checked,
+          includeJudge: bd.querySelector('#pkeJudge').checked,
+          includeSamples: bd.querySelector('#pkeSamples').checked,
+          includeCode: bd.querySelector('#pkeSamples').checked,
+          pageBreakEach: bd.querySelector('#pkeBreak').checked,
+        });
+        close();
+      } catch (err) {
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-download"></i> Tải gói .ZIP';
+        alert('Không tạo được gói .ZIP: ' + (err.message || err));
+      }
+    };
+    refreshSummary();
+  }
+
+  window.__examExport = {
+    buildZipBlob,
+    downloadBlob,
+    readCurrentProblemFromPage,
+    readExportScope,
+    buildDocxBlob,
+    downloadDocx,
+    buildStatementMd,
+    renderEditionHtml,
+    buildStatementHtml,
+    buildContestPackageFiles,
+    downloadContestZip,
+    openPackageModal,
+  };
+})();

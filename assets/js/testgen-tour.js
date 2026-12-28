@@ -1,6 +1,6 @@
 /* =====================================================================
  * Live Spotlight Tour inside /sinhtest-studio (PokéLab Test Studio)
- * Paired with assets/testgen-tour.css — triggered by #tgTourBtn or ?tour=1
+ * Paired with assets/css/testgen-tour.css — triggered by #tgTourBtn or ?tour=1
  * ===================================================================== */
 (function () {
   'use strict';
