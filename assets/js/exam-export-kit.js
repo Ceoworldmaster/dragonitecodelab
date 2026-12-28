@@ -1501,6 +1501,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
       if (incJudge) {
         files.push({ name: `${pkgSlug}/04_oj_markdown/${code}.md`, data: buildStatementMd(p, { includeSolution: incSol }) });
+        const useChk = Boolean(o.useChecker || (window.PokeChecker && window.PokeChecker.loadState().enabled));
         files.push({
           name: `${pkgSlug}/05_cau_hinh_cham/${code}/problem.yaml`,
           data: [
@@ -1511,16 +1512,17 @@ document.addEventListener('DOMContentLoaded', function () {
             `input_file: "${code}.INP"`,
             `output_file: "${code}.OUT"`,
             `source: "PokéLab Studio"`,
+            useChk ? `validation: custom\nchecker: "checker.cpp"` : '',
             p.subtasks && p.subtasks.length ? `subtasks:\n${p.subtasks.map((s, i) => `  - id: ${i + 1}\n    percent: ${s.pct || Math.round(100 / p.subtasks.length)}\n    note: "${String(s.cond || '').replace(/"/g, '\\"').replace(/\n/g, ' ')}"`).join('\n')}` : '',
           ].filter(Boolean).join('\n') + '\n',
         });
         files.push({
           name: `${pkgSlug}/05_cau_hinh_cham/${code}/config.ini`,
-          data: `[Settings]\nTimeLimit=${tl}\nMemoryLimit=${ml}\nInputFile=${code}.INP\nOutputFile=${code}.OUT\nChecker=ncmp\nUseStandardIO=0\n`,
+          data: `[Settings]\nTimeLimit=${tl}\nMemoryLimit=${ml}\nInputFile=${code}.INP\nOutputFile=${code}.OUT\nChecker=${useChk ? 'checker.exe' : 'ncmp'}\nUseStandardIO=0\n`,
         });
         files.push({
           name: `${pkgSlug}/05_cau_hinh_cham/${code}/domjudge.ini`,
-          data: `probid=${code}\nname='${String(p.title || code).replace(/'/g, '')}'\ntimelimit=${tl}\nmemlimit=${ml}\n`,
+          data: `probid=${code}\nname='${String(p.title || code).replace(/'/g, '')}'\ntimelimit=${tl}\nmemlimit=${ml}\n${useChk ? 'special_run=checker\n' : ''}`,
         });
       }
 
@@ -1579,7 +1581,8 @@ document.addEventListener('DOMContentLoaded', function () {
         `Tổng số bài: ${probs.length}${hasAnySol ? ' (Có lời giải & code mẫu)' : ''}`,
         '',
         'Cấu trúc thư mục:',
-        '- 01_de_thi_in/         : 4 bản HTML in chuẩn A4 (Bản màu, Thuần đen trắng, Bản màu + Lời giải, Thuần + Lời giải). Mở bằng trình duyệt → Ctrl+P để lưu PDF.',
+        '- 01_pdf_in/            : File PDF thật chụp đúng giao diện khi bấm In ở trang chính (01_DE_BAN_MAU.pdf, 02_DE_THUAN_VAN_BAN.pdf, 03_DE_BAN_MAU_VA_LOI_GIAI.pdf, 04_DE_THUAN_VA_LOI_GIAI.pdf).',
+        '- 01_de_thi_in/         : 4 bản HTML dự phòng có sẵn KaTeX (mở offline hoặc Ctrl+P để xuất PDF dạng text vector).',
         '- 02_word_docx/         : File Word (.docx) gộp toàn bộ bài (bản đề & bản kèm full lời giải nếu có).',
         '- 03_nhap_lai_web/      : File *_IMPORT_WEB.json chuẩn version 2 để nhập ngược vào PokéLab Studio + manifest.json.',
         '- 04_oj_markdown/       : Markdown dán trực tiếp lên VNOJ / DMOJ / Codeforces.',
@@ -1591,6 +1594,73 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 
     return { code: pkgSlug, files, problemCount: probs.length, hasAnySol };
+  }
+
+  // ---------- Lazy-load html2pdf.js & capture EXACT main-page print views as real PDFs ----------
+  let html2pdfLoadPromise = null;
+  function loadHtml2Pdf() {
+    if (typeof window.html2pdf === 'function') return Promise.resolve(window.html2pdf);
+    if (html2pdfLoadPromise) return html2pdfLoadPromise;
+    html2pdfLoadPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js';
+      s.crossOrigin = 'anonymous';
+      s.onload = () => {
+        if (typeof window.html2pdf === 'function') resolve(window.html2pdf);
+        else reject(new Error('html2pdf không khởi tạo được'));
+      };
+      s.onerror = () => {
+        html2pdfLoadPromise = null;
+        reject(new Error('Không tải được thư viện tạo PDF (kiểm tra kết nối mạng).'));
+      };
+      document.head.appendChild(s);
+    });
+    return html2pdfLoadPromise;
+  }
+
+  async function captureMainPagePdfBytes(cfg) {
+    const bridge = window.__aiStudioBridge;
+    if (!bridge || typeof bridge.buildPrintContainer !== 'function') return null;
+    const html2pdf = await loadHtml2Pdf();
+    const res = await bridge.buildPrintContainer({
+      mode: cfg.mode,
+      includeSolutions: Boolean(cfg.includeSolutions),
+      scope: cfg.scope || 'folder',
+      pageBreakEach: cfg.pageBreakEach !== false,
+    });
+    if (!res || !res.container) return null;
+    const container = res.container;
+    const prevCss = container.getAttribute('style') || '';
+    const prevClass = container.className || '';
+    // Make #printAllContainer visible offscreen at exact A4 width (794px) so html2canvas renders identical pixels!
+    container.classList.remove('no-print');
+    container.style.cssText = 'display:block!important;position:fixed!important;left:-12000px!important;top:0!important;width:794px!important;background:#ffffff!important;color:#000000!important;z-index:-1!important;padding:0!important;margin:0!important;box-sizing:border-box!important;';
+    await new Promise((r) => setTimeout(r, 120));
+    try {
+      const pdfBuf = await html2pdf()
+        .set({
+          margin: [8, 8, 8, 8],
+          filename: cfg.filename || 'exam.pdf',
+          image: { type: 'jpeg', quality: 0.95 },
+          html2canvas: {
+            scale: 1.75,
+            useCORS: true,
+            backgroundColor: '#ffffff',
+            logging: false,
+            windowWidth: 794,
+          },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['css', 'legacy'] },
+        })
+        .from(container)
+        .outputPdf('arraybuffer');
+      return new Uint8Array(pdfBuf);
+    } finally {
+      container.className = prevClass;
+      if (prevCss) container.setAttribute('style', prevCss);
+      else container.removeAttribute('style');
+      if (typeof bridge.clearPrintContainer === 'function') bridge.clearPrintContainer();
+    }
   }
 
   // Convert nested Blobs (like .docx) into Uint8Array before building final outer ZIP
@@ -1608,11 +1678,98 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   async function downloadContestZip(opts) {
-    const { code, files, problemCount, hasAnySol } = buildContestPackageFiles(opts);
+    const o = opts || {};
+    const onProg = typeof o.onProgress === 'function' ? o.onProgress : () => {};
+    const { code, files, problemCount, hasAnySol } = buildContestPackageFiles(o);
+    const incPdf = o.includePdf !== false && Boolean(window.__aiStudioBridge && typeof window.__aiStudioBridge.buildPrintContainer === 'function');
+    const incColor = o.includeColor !== false;
+    const incPlain = o.includePlain !== false;
+    const incSol = o.includeSolution !== false && hasAnySol;
+    const scope = o.scope || 'folder';
+    const pageBreakEach = o.pageBreakEach !== false;
+
+    const pdfJobs = [];
+    if (incPdf) {
+      if (incColor) pdfJobs.push({ mode: 'color', includeSolutions: false, path: `${code}/01_pdf_in/01_DE_BAN_MAU.pdf`, label: 'Bản màu' });
+      if (incPlain) pdfJobs.push({ mode: 'plain', includeSolutions: false, path: `${code}/01_pdf_in/02_DE_THUAN_VAN_BAN.pdf`, label: 'Bản thuần' });
+      if (incColor && incSol) pdfJobs.push({ mode: 'color', includeSolutions: true, path: `${code}/01_pdf_in/03_DE_BAN_MAU_VA_LOI_GIAI.pdf`, label: 'Màu + Lời giải' });
+      if (incPlain && incSol) pdfJobs.push({ mode: 'plain', includeSolutions: true, path: `${code}/01_pdf_in/04_DE_THUAN_VA_LOI_GIAI.pdf`, label: 'Thuần + Lời giải' });
+    }
+
+    const pdfErrors = [];
+    for (let i = 0; i < pdfJobs.length; i++) {
+      const job = pdfJobs[i];
+      onProg(`Tạo PDF ${i + 1}/${pdfJobs.length}: ${job.label}…`);
+      try {
+        const bytes = await captureMainPagePdfBytes({
+          mode: job.mode,
+          includeSolutions: job.includeSolutions,
+          scope,
+          pageBreakEach,
+          filename: job.path.split('/').pop(),
+        });
+        if (bytes && bytes.length > 500) {
+          files.push({ name: job.path, data: bytes });
+        }
+      } catch (err) {
+        pdfErrors.push(`${job.label}: ${err.message || err}`);
+      }
+    }
+    if (pdfErrors.length) {
+      files.push({
+        name: `${code}/01_pdf_in/PDF_NOTE.txt`,
+        data: `Một số file PDF không chụp tự động được (thường do mất mạng không tải được html2pdf.js):\n- ${pdfErrors.join('\n- ')}\n\nBạn có thể mở các file HTML trong 01_de_thi_in/ rồi bấm Ctrl+P → Lưu PDF.`,
+      });
+    }
+
+    // If Checker is enabled/checked, auto-include existing checker OR call AI to generate one per problem!
+    const useChecker = Boolean(o.useChecker || (window.PokeChecker && window.PokeChecker.loadState().enabled));
+    if (useChecker && window.PokeChecker) {
+      const scopeInfo = readExportScope(scope);
+      const checkerErrors = [];
+      for (const prob of scopeInfo.problems) {
+        const pCode = safeSlug(prob.code, 'PROB').toUpperCase();
+        try {
+          const chkRes = await window.PokeChecker.ensureCheckerFiles({
+            apiBase: String(window.AI_STUDIO_API_BASE || window.__API_BASE__ || '').trim().replace(/\/+$/, ''),
+            problemCode: pCode,
+            problemCtx: {
+              problemTitle: prob.title || '',
+              code: pCode,
+              statement: [prob.desc || '', prob.req || ''].filter(Boolean).join('\n\n'),
+              inputSpec: prob.inputReq || '',
+              outputSpec: prob.outputReq || '',
+              constraints: prob.gcons || '',
+              scoringNote: prob.note || '',
+              samples: (prob.samples || []).map((s) => ({ input: s.input || '', output: s.output || '' })),
+              solutionCode: prob.solutionCode || '',
+            },
+          }, onProg);
+          ['cpp', 'py', 'js'].forEach((l) => {
+            if (chkRes.code[l] && chkRes.code[l].trim()) {
+              files.push({
+                name: `${code}/06_code_va_sinh_test/${pCode}/checker.${l}`,
+                data: chkRes.code[l].endsWith('\n') ? chkRes.code[l] : chkRes.code[l] + '\n',
+              });
+            }
+          });
+        } catch (err) {
+          checkerErrors.push(`${pCode}: ${err.message || err}`);
+        }
+      }
+      if (checkerErrors.length) {
+        files.push({
+          name: `${code}/06_code_va_sinh_test/CHECKER_NOTE.txt`,
+          data: `Một số checker chưa tự sinh được bằng AI:\n- ${checkerErrors.join('\n- ')}\n`,
+        });
+      }
+    }
+
+    onProg('Đang nén gói .ZIP…');
     const resolved = await resolveFilesForZip(files);
     const blob = buildZipBlob(resolved);
     downloadBlob(blob, `${code}_FULL_PACKAGE.zip`);
-    return { code, fileCount: resolved.length, problemCount, hasAnySol };
+    return { code, fileCount: resolved.length, problemCount, hasAnySol, pdfCount: pdfJobs.length - pdfErrors.length, pdfErrors };
   }
 
   // ---------- Sleek PokéLab Export Studio Modal (ZIP + Multi-Problem DOCX!) ----------
@@ -1692,13 +1849,15 @@ document.addEventListener('DOMContentLoaded', function () {
           <div>
             <div class="pke-lbl">Nội dung đóng gói (tự động đầy đủ)</div>
             <div class="pke-grid">
-              <label class="pke-chk"><input type="checkbox" id="pkeColor" checked> Bản in màu (HTML/PDF)</label>
-              <label class="pke-chk"><input type="checkbox" id="pkePlain" checked> Bản in thuần (đen trắng)</label>
+              <label class="pke-chk"><input type="checkbox" id="pkePdf" checked> PDF thật (từ trang chính)</label>
+              <label class="pke-chk"><input type="checkbox" id="pkeColor" checked> Bản in màu (PDF + HTML)</label>
+              <label class="pke-chk"><input type="checkbox" id="pkePlain" checked> Bản in thuần (PDF + HTML)</label>
               <label class="pke-chk"><input type="checkbox" id="pkeSol" checked> Kèm Full Lời giải (nếu có)</label>
               <label class="pke-chk"><input type="checkbox" id="pkeDocx" checked> Word .docx (nhiều bài)</label>
               <label class="pke-chk"><input type="checkbox" id="pkeJson" checked> JSON nhập lại Web (v2)</label>
               <label class="pke-chk"><input type="checkbox" id="pkeJudge" checked> Themis / CMS / DOMjudge</label>
               <label class="pke-chk"><input type="checkbox" id="pkeSamples" checked> Test mẫu &amp; Code chuẩn</label>
+              <label class="pke-chk"><input type="checkbox" id="pkeChecker" ${window.PokeChecker && window.PokeChecker.loadState().enabled ? 'checked' : ''}> Bài dùng Checker (tự AI)</label>
               <label class="pke-chk"><input type="checkbox" id="pkeBreak" checked> Ngắt trang mỗi bài</label>
             </div>
           </div>
@@ -1749,9 +1908,10 @@ document.addEventListener('DOMContentLoaded', function () {
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang nén gói…';
       try {
-        await downloadContestZip({
+        const res = await downloadContestZip({
           scope,
           pkgName: bd.querySelector('#pkeName').value.trim(),
+          includePdf: bd.querySelector('#pkePdf').checked,
           includeColor: bd.querySelector('#pkeColor').checked,
           includePlain: bd.querySelector('#pkePlain').checked,
           includeSolution: bd.querySelector('#pkeSol').checked,
@@ -1760,8 +1920,15 @@ document.addEventListener('DOMContentLoaded', function () {
           includeJudge: bd.querySelector('#pkeJudge').checked,
           includeSamples: bd.querySelector('#pkeSamples').checked,
           includeCode: bd.querySelector('#pkeSamples').checked,
+          useChecker: bd.querySelector('#pkeChecker').checked,
           pageBreakEach: bd.querySelector('#pkeBreak').checked,
+          onProgress: (msg) => {
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> ' + escHtml(msg);
+          },
         });
+        if (res && Array.isArray(res.pdfErrors) && res.pdfErrors.length) {
+          alert('Đã tải gói .ZIP nhưng một số PDF không tạo tự động được:\n- ' + res.pdfErrors.join('\n- ') + '\n\nBạn có thể mở HTML trong 01_de_thi_in/ rồi bấm Ctrl+P → Lưu PDF.');
+        }
         close();
       } catch (err) {
         btn.disabled = false;
@@ -1783,6 +1950,7 @@ document.addEventListener('DOMContentLoaded', function () {
     renderEditionHtml,
     buildStatementHtml,
     buildContestPackageFiles,
+    captureMainPagePdfBytes,
     downloadContestZip,
     openPackageModal,
   };

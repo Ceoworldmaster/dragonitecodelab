@@ -7420,6 +7420,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         solHook.get = () => clone(sol);
         let ovMode = null, ovPick = null;      // ghi đè tạm thời khi bấm các nút "In nhanh"
         solHook.mode = () => ovMode || spGet().mode;
+        solHook.setTempMode = (m) => { ovMode = m; };
         solHook.n = 0;
         solHook.set = function (state) {
           let s;
@@ -8216,6 +8217,161 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
       window.__aiStudioBridge = {
         getCurrentState: () => {
           try { return collectState(); } catch (e) { return null; }
+        },
+        // Render EXACT main-page print DOM (color or plain, with/without full solutions) into #printAllContainer without calling window.print()
+        buildPrintContainer: async (opts) => {
+          const o = opts || {};
+          const mode = o.mode === 'plain' ? 'plain' : 'color';
+          const includeSolutions = Boolean(o.includeSolutions);
+          const scope = o.scope || 'folder';
+          const container = document.getElementById('printAllContainer');
+          if (!container) return null;
+
+          if (problems[activeProblemIdx]) problems[activeProblemIdx].state = collectState();
+          syncCurrentIntoFolder();
+          const originalFolderIdx = activeFolderIdx;
+          const originalProblemIdx = activeProblemIdx;
+          const prevForce = forceSolutionOverride;
+          const prevTarget = printSettingsTarget;
+          const prevOvMode = solHook.mode ? null : null;
+
+          const items = [];
+          if (scope === 'current') {
+            items.push({ fi: activeFolderIdx, pi: activeProblemIdx });
+          } else if (scope === 'all') {
+            folders.forEach((f, fi) => (f.problems || []).forEach((_, pi) => items.push({ fi, pi })));
+          } else {
+            (folders[activeFolderIdx].problems || []).forEach((_, pi) => items.push({ fi: activeFolderIdx, pi }));
+          }
+          if (!items.length) return null;
+
+          const srcMeta = folders[items[0].fi].examMeta || defaultExamMeta();
+          const total = items.length;
+          const multiFolder = new Set(items.map((x) => x.fi)).size > 1;
+          const hasOverview = Boolean(srcMeta.overviewEnabled);
+
+          try {
+            if (solHook.setTempMode) solHook.setTempMode(includeSolutions ? 'after' : 'none');
+            forceSolutionOverride = false;
+            printSettingsTarget = srcMeta;
+            syncExamHeaderSettingsUI();
+            container.innerHTML = '';
+
+            if (mode === 'plain') {
+              const parts = [];
+              if (coverActive(srcMeta)) parts.push(buildPlainCover(srcMeta));
+              if (srcMeta.examHeaderEnabled) parts.push(buildPlainHeader(srcMeta, total));
+              if (hasOverview) {
+                const po = getPlainOvOpts();
+                parts.push(buildPlainOverview(items, srcMeta, true, { time: po.time, mem: po.mem }));
+              }
+              if (storyActive(srcMeta) && !storyOnCover(srcMeta)) parts.push(buildPlainStory(srcMeta));
+              items.forEach(({ fi, pi }, i) => {
+                const st = folders[fi].problems[pi].state || blankState();
+                parts.push(buildPlainProblem(st, i + 1, {
+                  first: i === 0,
+                  flow: i > 0 && o.pageBreakEach === false,
+                  showLimits: true,
+                  expMode: folders[fi].problems[pi].plainExpMode || 'col3',
+                  hideExp: folders[fi].problems[pi].plainExpHide || [],
+                  pts: plainPtsOf(folders[fi].problems[pi]),
+                }));
+              });
+              if (includeSolutions) {
+                const sa = solHook.afterPlain(items);
+                if (sa) parts.push(sa);
+              }
+              container.innerHTML = `<div class="plain-doc${getPlainFontCm() ? ' cm-all' : ''}${getPlainCodeColor() ? ' pl-cc' : ''}" style="background:#fff;color:#000;box-shadow:none;margin:0;padding:8px 10px;max-width:100%;width:100%;box-sizing:border-box;">${parts.join('')}</div>`;
+              container.querySelectorAll('.plain-doc .no-print, .solution-hide-print').forEach((el) => el.remove());
+            } else {
+              const parts = [];
+              if (coverActive(srcMeta)) parts.push({ html: buildCoverPage(srcMeta), ov: false, cover: true });
+              if (hasOverview) parts.push({ html: buildOverviewHTML(items, srcMeta), ov: true });
+              if (storyActive(srcMeta) && !storyOnCover(srcMeta) && (srcMeta.storySeparatePage || !hasOverview)) {
+                parts.push({ html: buildStoryPage(srcMeta), ov: false, story: true });
+              }
+              let k = 0;
+              items.forEach(({ fi, pi }) => {
+                syncCurrentIntoFolder();
+                loadFolderIntoCurrent(fi);
+                const p = problems[pi];
+                solHook.n = k + 1;
+                applyState(p.state || blankState());
+                k++;
+                const pageInfo = T('problemOf', k, total);
+                let html = document.getElementById('printSheet').outerHTML.replace('id="printSheet"', `id="printSheet-exp-${fi}-${pi}"`);
+                html = html.replace('<span class="footer-page-count"></span>', `<span class="footer-page-count">${esc(pageInfo)}</span>`);
+                parts.push({ html, ov: false });
+              });
+              solHook.n = 0;
+              if (includeSolutions) {
+                // Force afterColor even if forceSolutionOverride was set
+                const prevF = forceSolutionOverride;
+                forceSolutionOverride = false;
+                const sa = solHook.afterColor(items);
+                forceSolutionOverride = prevF;
+                if (sa) parts.push({ html: sa, ov: false, sol: true });
+              }
+              container.innerHTML = parts.map((pt, i) =>
+                `<div class="print-multi-page${i > 0 ? ' page-break' : ''}${pt.ov ? ' ov-page' : ''}${pt.story ? ' story-page' : ''}${pt.cover ? ' cover-page' : ''}" style="background:#fff;color:#000;padding:0;box-sizing:border-box;${i > 0 ? 'page-break-before:always;break-before:page;' : ''}">${pt.html}</div>`
+              ).join('');
+              // Strip print-hidden inline sections (otherwise .solution-hide-print leaks outside @media print!)
+              container.querySelectorAll('.solution-hide-print, .print-sheet .no-print').forEach((el) => el.remove());
+              // Hide duplicate exam-headers after page 1
+              container.querySelectorAll('.exam-header').forEach((el, idx) => {
+                const show = Boolean(srcMeta.examHeaderEnabled && idx === 0);
+                el.style.display = show ? 'block' : 'none';
+                if (show) {
+                  const tb = el.querySelector('#p-header-total-bai');
+                  if (tb) tb.textContent = String(total).padStart(2, '0');
+                }
+              });
+              // Remove floating/decorative shadow on cloned sheets for crisp PDF capture
+              container.querySelectorAll('.print-sheet').forEach((s) => {
+                s.style.boxShadow = 'none';
+                s.style.border = '0';
+                s.style.borderRadius = '0';
+                s.style.maxWidth = '100%';
+                s.style.width = '100%';
+                s.style.margin = '0';
+                s.style.background = '#ffffff';
+                s.style.color = '#000000';
+                s.style.padding = '8px 10px';
+              });
+            }
+
+            // Wait briefly for KaTeX + images + fonts
+            if (window.renderMathInElement) {
+              try {
+                renderMathInElement(container, {
+                  delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }],
+                  throwOnError: false,
+                });
+              } catch {}
+            }
+            await Promise.all(Array.from(container.querySelectorAll('img')).map((im) =>
+              im.complete ? null : new Promise((r) => { im.onload = im.onerror = r; setTimeout(r, 3500); })
+            ));
+            if (document.fonts && document.fonts.ready) {
+              await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 1200))]);
+            }
+            return { container, itemCount: total, mode, includeSolutions, multiFolder };
+          } finally {
+            if (solHook.setTempMode) solHook.setTempMode(prevOvMode);
+            forceSolutionOverride = prevForce;
+            printSettingsTarget = prevTarget;
+            solHook.n = 0;
+            syncCurrentIntoFolder();
+            loadFolderIntoCurrent(originalFolderIdx);
+            activeProblemIdx = originalProblemIdx;
+            syncExamHeaderSettingsUI();
+            syncOverviewSettingsUI();
+            if (problems[activeProblemIdx]) applyState(problems[activeProblemIdx].state);
+          }
+        },
+        clearPrintContainer: () => {
+          const c = document.getElementById('printAllContainer');
+          if (c) { c.innerHTML = ''; c.removeAttribute('style'); }
         },
         getExportBundle: () => {
           try {

@@ -1015,20 +1015,436 @@ print(sum(d[1:1 + d[0]]))`;
     return `import random, sys\nif len(sys.argv) > 1: random.seed(int(sys.argv[1]))\n\n${buildPyFromBlocks(target) || '# Thêm khối input!'}\n`;
   }
 
-  function exportGenCpp() {
-    const seed = Number($('tgSeed').value) || 1000;
+  function exportGenCpp(blocksOverride) {
+    const target = Array.isArray(blocksOverride) ? blocksOverride : state.blocks;
+    const seed = Number(($('tgSeed') || {}).value) || 1000;
+    const body = buildCppFromBlocks(target, '    ', new Set());
     return `#include <bits/stdc++.h>
 using namespace std;
+
 mt19937_64 rng(${seed});
-long long rnd(long long l, long long r) { return uniform_int_distribution<long long>(l, r)(rng); }
+long long rnd(long long l, long long r) {
+    if (l > r) swap(l, r);
+    return uniform_int_distribution<long long>(l, r)(rng);
+}
+double rndf(double l, double r) {
+    if (l > r) swap(l, r);
+    return uniform_real_distribution<double>(l, r)(rng);
+}
 
 int main(int argc, char** argv) {
     ios::sync_with_stdio(false);
     cin.tie(nullptr);
     if (argc > 1) rng.seed(stoull(argv[1]));
-    // Sinh từ ${state.blocks.length} khối (khuyên dùng tab gen.py để đồng bộ 100% với máy chủ biên dịch)
+${body || '    // Thêm khối input!'}
     return 0;
 }\n`;
+  }
+
+  function langExprFor(expr, definedSet, autoLo, autoHi, fnName) {
+    const s = String(expr == null ? '' : expr).trim();
+    if (!s || s.toLowerCase() === 'auto' || s === '?') return `${fnName}(${autoLo}, ${autoHi})`;
+    const rm = s.match(/^(\d+)\s*(?:\.\.|~)\s*(\d+)$/) || s.match(/^rand\(\s*(\d+)\s*,\s*(\d+)\s*\)$/i);
+    if (rm) return `${fnName}(${Math.min(+rm[1], +rm[2])}, ${Math.max(+rm[1], +rm[2])})`;
+    if (/^-?\d+$/.test(s)) return s;
+    const varMatch = s.match(/^([a-zA-Z_]\w*)/);
+    if (varMatch && !definedSet.has(varMatch[1])) return `${fnName}(${autoLo}, ${autoHi})`;
+    return s;
+  }
+
+  function buildCppFromBlocks(blocks, indent = '    ', defined = new Set()) {
+    const out = [];
+    let inline = [];
+    const flush = () => {
+      if (inline.length) {
+        out.push(`${indent}cout << ${inline.join(' << " " << ')} << "\\n";`);
+        inline = [];
+      }
+    };
+    const rndE = (b, k) => {
+      const [lo, hi] = getExprRange(b, k);
+      return langExprFor(b[k], defined, lo, hi, 'rnd');
+    };
+    for (const b of blocks || []) {
+      if (b.type === 'int') {
+        const nm = (b.name || '_v').replace(/[^a-zA-Z0-9_]/g, '') || '_v';
+        defined.add(nm);
+        out.push(`${indent}long long ${nm} = rnd(${b.min}, ${b.max});`);
+        inline.push(nm);
+        if (!b.sameLine) flush();
+      } else if (b.type === 'float') {
+        const nm = (b.name || '_x').replace(/[^a-zA-Z0-9_]/g, '') || '_x';
+        const dec = Math.max(0, Number(b.decimals) || 2);
+        defined.add(nm);
+        out.push(`${indent}double ${nm} = rndf(${b.min}, ${b.max});`);
+        inline.push(`fixed << setprecision(${dec}) << ${nm}`);
+        if (!b.sameLine) flush();
+      } else if (b.type === 'array') {
+        flush();
+        const len = rndE(b, 'lenExpr');
+        out.push(`${indent}{ long long _n = max(0LL, (long long)(${len})); vector<long long> _a;`);
+        if (b.mode === 'perm') {
+          out.push(`${indent}  _a.resize(_n); iota(_a.begin(), _a.end(), 1); shuffle(_a.begin(), _a.end(), rng);`);
+        } else if (b.mode === 'unique') {
+          out.push(`${indent}  set<long long> _s; long long _cap = min(_n, max(1LL, (long long)(${b.max}) - (long long)(${b.min}) + 1));`);
+          out.push(`${indent}  while ((long long)_s.size() < _cap) _s.insert(rnd(${b.min}, ${b.max}));`);
+          out.push(`${indent}  _a.assign(_s.begin(), _s.end()); shuffle(_a.begin(), _a.end(), rng);`);
+        } else {
+          out.push(`${indent}  _a.reserve(_n); for (long long _i = 0; _i < _n; _i++) _a.push_back(rnd(${b.min}, ${b.max}));`);
+          if (b.mode === 'asc') out.push(`${indent}  sort(_a.begin(), _a.end());`);
+          else if (b.mode === 'desc') out.push(`${indent}  sort(_a.rbegin(), _a.rend());`);
+        }
+        if (b.perLine) out.push(`${indent}  for (long long _x : _a) cout << _x << "\\n"; }`);
+        else out.push(`${indent}  for (size_t _i = 0; _i < _a.size(); _i++) cout << _a[_i] << (_i + 1 == _a.size() ? "\\n" : " "); if (_a.empty()) cout << "\\n"; }`);
+      } else if (b.type === 'perm') {
+        flush();
+        const off = b.oneIndexed ? 1 : 0;
+        const len = rndE(b, 'lenExpr');
+        out.push(`${indent}{ long long _n = max(0LL, (long long)(${len})); vector<long long> _a(_n); iota(_a.begin(), _a.end(), ${off}); shuffle(_a.begin(), _a.end(), rng);`);
+        if (b.perLine) out.push(`${indent}  for (long long _x : _a) cout << _x << "\\n"; }`);
+        else out.push(`${indent}  for (size_t _i = 0; _i < _a.size(); _i++) cout << _a[_i] << (_i + 1 == _a.size() ? "\\n" : " "); if (_a.empty()) cout << "\\n"; }`);
+      } else if (b.type === 'string') {
+        flush();
+        const cs = JSON.stringify(getCharset(b.charset, b.customChars));
+        const len = rndE(b, 'lenExpr');
+        out.push(`${indent}{ string _cs = ${cs}; long long _l = max(0LL, (long long)(${len})); string _s(_l, ' ');`);
+        if (b.style === 'palin') {
+          out.push(`${indent}  for (long long _i = 0; _i < (_l + 1) / 2; _i++) { char _c = _cs[rnd(0, (long long)_cs.size() - 1)]; _s[_i] = _s[_l - 1 - _i] = _c; }`);
+        } else {
+          out.push(`${indent}  for (long long _i = 0; _i < _l; _i++) _s[_i] = _cs[rnd(0, (long long)_cs.size() - 1)];`);
+        }
+        out.push(`${indent}  cout << _s << "\\n"; }`);
+      } else if (b.type === 'matrix') {
+        flush();
+        const rE = rndE(b, 'rowsExpr'), cE = rndE(b, 'colsExpr');
+        out.push(`${indent}{ long long _rr = max(1LL, (long long)(${rE})), _cc = max(1LL, (long long)(${cE}));`);
+        if (b.kind === 'char') {
+          out.push(`${indent}  string _cs = ${JSON.stringify(b.chars || '.#')};`);
+          out.push(`${indent}  for (long long _i = 0; _i < _rr; _i++) { for (long long _j = 0; _j < _cc; _j++) cout << _cs[rnd(0, (long long)_cs.size() - 1)]; cout << "\\n"; } }`);
+        } else {
+          out.push(`${indent}  for (long long _i = 0; _i < _rr; _i++) { for (long long _j = 0; _j < _cc; _j++) cout << rnd(${b.min}, ${b.max}) << (_j + 1 == _cc ? "\\n" : " "); } }`);
+        }
+      } else if (b.type === 'pairs') {
+        flush();
+        const cntE = rndE(b, 'countExpr'), hiE = rndE(b, 'hiExpr');
+        out.push(`${indent}{ long long _cnt = max(0LL, (long long)(${cntE})), _hi = max((long long)(${b.lo}), (long long)(${hiE}));`);
+        out.push(`${indent}  for (long long _i = 0; _i < _cnt; _i++) { long long _l = rnd(${b.lo}, _hi), _r = rnd(${b.lo}, _hi); ${b.ordered ? 'if (_l > _r) swap(_l, _r); ' : ''}cout << _l << " " << _r << "\\n"; } }`);
+      } else if (b.type === 'queries') {
+        flush();
+        const cntE = rndE(b, 'countExpr'), nE = rndE(b, 'nExpr');
+        out.push(`${indent}{ long long _cnt = max(0LL, (long long)(${cntE})), _qn = max(1LL, (long long)(${nE}));`);
+        out.push(`${indent}  for (long long _i = 0; _i < _cnt; _i++) { int _qt = rnd(1, 2);`);
+        if (b.kind === 'range_upd') {
+          out.push(`${indent}    if (_qt == 1) { long long _l = rnd(1, _qn), _r = rnd(1, _qn); if (_l > _r) swap(_l, _r); cout << "1 " << _l << " " << _r << "\\n"; }`);
+          out.push(`${indent}    else cout << "2 " << rnd(1, _qn) << " " << rnd(1, ${b.valMax}) << "\\n"; } }`);
+        } else {
+          out.push(`${indent}    if (_qt == 1) cout << "1 " << rnd(1, _qn) << "\\n";`);
+          out.push(`${indent}    else { long long _l = rnd(1, _qn), _r = rnd(1, _qn); if (_l > _r) swap(_l, _r); cout << "2 " << _l << " " << _r << "\\n"; } } }`);
+        }
+      } else if (b.type === 'points') {
+        flush();
+        const cntE = rndE(b, 'countExpr');
+        out.push(`${indent}{ long long _cnt = max(0LL, (long long)(${cntE})); set<pair<long long,long long>> _ps;`);
+        out.push(`${indent}  while ((long long)_ps.size() < _cnt) _ps.insert({rnd(${b.min}, ${b.max}), rnd(${b.min}, ${b.max})});`);
+        out.push(`${indent}  for (auto& _p : _ps) cout << _p.first << " " << _p.second << "\\n"; }`);
+      } else if (b.type === 'tree') {
+        flush();
+        const off = b.oneIndexed ? 0 : 1;
+        const nE = rndE(b, 'nExpr');
+        out.push(`${indent}{ long long _tn = max(1LL, (long long)(${nE})); vector<tuple<long long,long long${b.weighted ? ',long long' : ''}>> _e;`);
+        out.push(`${indent}  for (long long _v = 2; _v <= _tn; _v++) _e.emplace_back(rnd(1, _v - 1) - ${off}, _v - ${off}${b.weighted ? `, rnd(${b.wMin}, ${b.wMax})` : ''});`);
+        out.push(`${indent}  shuffle(_e.begin(), _e.end(), rng);`);
+        out.push(`${indent}  for (auto& _x : _e) cout << get<0>(_x) << " " << get<1>(_x)${b.weighted ? ' << " " << get<2>(_x)' : ''} << "\\n"; }`);
+      } else if (b.type === 'graph') {
+        flush();
+        const off = b.oneIndexed ? 0 : 1;
+        const nE = rndE(b, 'nExpr'), mE = rndE(b, 'mExpr');
+        out.push(`${indent}{ long long _gn = max(2LL, (long long)(${nE})), _tgt = min((long long)(${mE}), _gn * (_gn - 1) / ${b.directed && !b.dag ? 1 : 2});`);
+        out.push(`${indent}  vector<long long> _p(_gn); iota(_p.begin(), _p.end(), 1); shuffle(_p.begin(), _p.end(), rng);`);
+        out.push(`${indent}  set<pair<long long,long long>> _seen; vector<tuple<long long,long long${b.weighted ? ',long long' : ''}>> _e;`);
+        out.push(`${indent}  while ((long long)_e.size() < _tgt) {`);
+        if (b.dag) out.push(`${indent}    long long _i = rnd(0, _gn - 1), _j = rnd(0, _gn - 1); if (_i == _j) continue; if (_i > _j) swap(_i, _j); long long _u = _p[_i], _v = _p[_j];`);
+        else out.push(`${indent}    long long _u = rnd(1, _gn), _v = rnd(1, _gn); if (_u == _v) continue;`);
+        out.push(`${indent}    pair<long long,long long> _k = ${b.directed || b.dag ? '{_u, _v}' : '{min(_u, _v), max(_u, _v)}'}; if (_seen.count(_k)) continue;`);
+        out.push(`${indent}    _seen.insert(_k); _e.emplace_back(_u - ${off}, _v - ${off}${b.weighted ? `, rnd(${b.wMin}, ${b.wMax})` : ''}); }`);
+        out.push(`${indent}  shuffle(_e.begin(), _e.end(), rng);`);
+        out.push(`${indent}  for (auto& _x : _e) cout << get<0>(_x) << " " << get<1>(_x)${b.weighted ? ' << " " << get<2>(_x)' : ''} << "\\n"; }`);
+      } else if (b.type === 'loop') {
+        flush();
+        const nm = (b.name || 't').replace(/[^a-zA-Z0-9_]/g, '') || 't';
+        defined.add(nm);
+        out.push(`${indent}long long ${nm} = rnd(${b.min}, ${b.max});`);
+        out.push(`${indent}cout << ${nm} << "\\n";`);
+        out.push(`${indent}for (long long _case = 0; _case < ${nm}; _case++) {`);
+        out.push(buildCppFromBlocks(b.children || [], indent + '    ', new Set(defined)));
+        out.push(`${indent}}`);
+      }
+    }
+    flush();
+    return out.join('\n');
+  }
+
+  function buildJsFromBlocks(blocks, indent = '', defined = new Set()) {
+    const out = [];
+    let inline = [];
+    const flush = () => {
+      if (inline.length) {
+        out.push(`${indent}_out.push([${inline.join(', ')}].join(" "));`);
+        inline = [];
+      }
+    };
+    const rndE = (b, k) => {
+      const [lo, hi] = getExprRange(b, k);
+      return langExprFor(b[k], defined, lo, hi, 'rng');
+    };
+    for (const b of blocks || []) {
+      if (b.type === 'int') {
+        const nm = (b.name || '_v').replace(/[^a-zA-Z0-9_]/g, '') || '_v';
+        defined.add(nm);
+        out.push(`${indent}const ${nm} = rng(${b.min}, ${b.max});`);
+        inline.push(nm);
+        if (!b.sameLine) flush();
+      } else if (b.type === 'float') {
+        const nm = (b.name || '_x').replace(/[^a-zA-Z0-9_]/g, '') || '_x';
+        const dec = Math.max(0, Number(b.decimals) || 2);
+        defined.add(nm);
+        out.push(`${indent}const ${nm} = rngFloat(${b.min}, ${b.max}, ${dec});`);
+        inline.push(nm);
+        if (!b.sameLine) flush();
+      } else if (b.type === 'array') {
+        flush();
+        const len = rndE(b, 'lenExpr');
+        if (b.mode === 'perm') out.push(`${indent}{ const _a = randPerm(Math.max(0, ${len}));`);
+        else {
+          out.push(`${indent}{ const _a = randArr(Math.max(0, ${len}), ${b.min}, ${b.max});`);
+          if (b.mode === 'asc') out.push(`${indent}  _a.sort((x, y) => x - y);`);
+          else if (b.mode === 'desc') out.push(`${indent}  _a.sort((x, y) => y - x);`);
+        }
+        out.push(b.perLine ? `${indent}  _a.forEach((x) => _out.push(String(x))); }` : `${indent}  _out.push(_a.join(" ")); }`);
+      } else if (b.type === 'perm') {
+        flush();
+        const off = b.oneIndexed ? 1 : 0;
+        const len = rndE(b, 'lenExpr');
+        out.push(`${indent}{ const _a = randPerm(Math.max(0, ${len})).map((x) => x - 1 + ${off});`);
+        out.push(b.perLine ? `${indent}  _a.forEach((x) => _out.push(String(x))); }` : `${indent}  _out.push(_a.join(" ")); }`);
+      } else if (b.type === 'string') {
+        flush();
+        const cs = JSON.stringify(getCharset(b.charset, b.customChars));
+        const len = rndE(b, 'lenExpr');
+        if (b.style === 'palin') {
+          out.push(`${indent}{ const _l = Math.max(1, ${len}), _h = randStr(Math.ceil(_l / 2), ${cs}); _out.push(_h + _h.slice(0, Math.floor(_l / 2)).split("").reverse().join("")); }`);
+        } else {
+          out.push(`${indent}_out.push(randStr(Math.max(0, ${len}), ${cs}));`);
+        }
+      } else if (b.type === 'matrix') {
+        flush();
+        const rE = rndE(b, 'rowsExpr'), cE = rndE(b, 'colsExpr');
+        out.push(`${indent}{ const _rr = Math.max(1, ${rE}), _cc = Math.max(1, ${cE});`);
+        if (b.kind === 'char') out.push(`${indent}  for (let _i = 0; _i < _rr; _i++) _out.push(randStr(_cc, ${JSON.stringify(b.chars || '.#')})); }`);
+        else out.push(`${indent}  for (let _i = 0; _i < _rr; _i++) _out.push(randArr(_cc, ${b.min}, ${b.max}).join(" ")); }`);
+      } else if (b.type === 'pairs') {
+        flush();
+        const cntE = rndE(b, 'countExpr'), hiE = rndE(b, 'hiExpr');
+        out.push(`${indent}{ const _cnt = Math.max(0, ${cntE}), _hi = Math.max(${b.lo}, ${hiE});`);
+        out.push(`${indent}  for (let _i = 0; _i < _cnt; _i++) { let _l = rng(${b.lo}, _hi), _r = rng(${b.lo}, _hi); ${b.ordered ? 'if (_l > _r) [_l, _r] = [_r, _l]; ' : ''}_out.push(_l + " " + _r); } }`);
+      } else if (b.type === 'queries') {
+        flush();
+        const cntE = rndE(b, 'countExpr'), nE = rndE(b, 'nExpr');
+        out.push(`${indent}{ const _cnt = Math.max(0, ${cntE}), _qn = Math.max(1, ${nE});`);
+        out.push(`${indent}  for (let _i = 0; _i < _cnt; _i++) { const _qt = rng(1, 2);`);
+        if (b.kind === 'range_upd') {
+          out.push(`${indent}    if (_qt === 1) { let _l = rng(1, _qn), _r = rng(1, _qn); if (_l > _r) [_l, _r] = [_r, _l]; _out.push("1 " + _l + " " + _r); }`);
+          out.push(`${indent}    else _out.push("2 " + rng(1, _qn) + " " + rng(1, ${b.valMax})); } }`);
+        } else {
+          out.push(`${indent}    if (_qt === 1) _out.push("1 " + rng(1, _qn));`);
+          out.push(`${indent}    else { let _l = rng(1, _qn), _r = rng(1, _qn); if (_l > _r) [_l, _r] = [_r, _l]; _out.push("2 " + _l + " " + _r); } } }`);
+        }
+      } else if (b.type === 'points') {
+        flush();
+        const cntE = rndE(b, 'countExpr');
+        out.push(`${indent}{ const _cnt = Math.max(0, ${cntE}), _s = new Set(); while (_s.size < _cnt) _s.add(rng(${b.min}, ${b.max}) + " " + rng(${b.min}, ${b.max})); _s.forEach((p) => _out.push(p)); }`);
+      } else if (b.type === 'tree') {
+        flush();
+        const nE = rndE(b, 'nExpr');
+        out.push(`${indent}_out.push(...randTree(Math.max(1, ${nE})).map(([u, v]) => ${b.oneIndexed ? 'u + " " + v' : '(u - 1) + " " + (v - 1)'}${b.weighted ? ` + " " + rng(${b.wMin}, ${b.wMax})` : ''}));`);
+      } else if (b.type === 'graph') {
+        flush();
+        const nE = rndE(b, 'nExpr'), mE = rndE(b, 'mExpr');
+        out.push(`${indent}_out.push(...randGraph(Math.max(2, ${nE}), Math.max(0, ${mE}), true).map(([u, v]) => ${b.oneIndexed ? 'u + " " + v' : '(u - 1) + " " + (v - 1)'}${b.weighted ? ` + " " + rng(${b.wMin}, ${b.wMax})` : ''}));`);
+      } else if (b.type === 'loop') {
+        flush();
+        const nm = (b.name || 't').replace(/[^a-zA-Z0-9_]/g, '') || 't';
+        defined.add(nm);
+        out.push(`${indent}const ${nm} = rng(${b.min}, ${b.max});`);
+        out.push(`${indent}_out.push(String(${nm}));`);
+        out.push(`${indent}for (let _case = 0; _case < ${nm}; _case++) {`);
+        out.push(buildJsFromBlocks(b.children || [], indent + '  ', new Set(defined)));
+        out.push(`${indent}}`);
+      }
+    }
+    flush();
+    return out.join('\n');
+  }
+
+  function exportGenJs(blocksOverride) {
+    const target = Array.isArray(blocksOverride) ? blocksOverride : state.blocks;
+    const body = buildJsFromBlocks(target, '  ', new Set());
+    return `// Generator JS (chạy trực tiếp trong Sinh Test Studio)\nconst _out = [];\n${body || '  // Thêm khối input!'}\nreturn _out.join("\\n");\n`;
+  }
+
+  // ---------- Auto-convert & Collect Full Source Bundle (gen.py/cpp/js + solve.cpp/py/js) ----------
+  const normCodeEq = (a, b) => String(a || '').replace(/\s+/g, ' ').trim() === String(b || '').replace(/\s+/g, ' ').trim();
+
+  async function requestAiConvert(code, fromLang, toLangs, role) {
+    const r = await fetch(`${apiBase}/api/ai-convert-code`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code, fromLang, toLangs, role }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok || !d.ok) throw new Error(d.error || `HTTP ${r.status}`);
+    return d.files || {};
+  }
+
+  async function fillThreeLangs({ existing, primaryLang, role, label, setP, notes }) {
+    const allLangs = ['py', 'cpp', 'js'];
+    const result = {};
+    allLangs.forEach((l) => {
+      if (existing[l] && String(existing[l]).trim()) result[l] = String(existing[l]);
+    });
+    const missing = allLangs.filter((l) => !result[l]);
+    if (missing.length && result[primaryLang]) {
+      setP(87, `Đang tự chuyển ${label}.${primaryLang} → ${missing.map((m) => `.${m}`).join(', ')}…`);
+      try {
+        const converted = await requestAiConvert(result[primaryLang], primaryLang, missing, role);
+        missing.forEach((m) => {
+          if (converted[m] && converted[m].trim()) result[m] = converted[m];
+          else notes.push(`${label}.${m}: AI chưa trả về mã nguồn hợp lệ.`);
+        });
+      } catch (err) {
+        notes.push(`${label} (${missing.map((m) => '.' + m).join(', ')}): không tự động chuyển đổi được (${err.message || err}).`);
+      }
+    }
+    return result;
+  }
+
+  async function collectSourceFilesForZip(setP) {
+    const extra = [];
+    const notes = [];
+    const ensureTrailing = (s) => (String(s || '').endsWith('\n') ? String(s) : String(s || '') + '\n');
+
+    // 1. Generator files (source/gen.py, gen.cpp, gen.js + subtask subfolders if multi-subtask)
+    const buildGenSet = async (subObj, prefix, label) => {
+      const blocks = subObj ? subObj.blocks || [] : state.blocks || [];
+      const customPy = subObj ? (subObj.cgPyCustom && subObj.cgPyCode) : (state.cgPyCustom && state.cgPyCode);
+      const customCpp = subObj ? (subObj.cgCppCustom && subObj.cgCppCode) : (state.cgCppCustom && state.cgCppCode);
+      const jsText = subObj ? subObj.cgJsCode : state.cgJsCode;
+      const customJs = state.mode === 'codegen' && state.cgLang === 'js' && jsText && jsText.trim() && !normCodeEq(jsText, DEFAULT_JS_GEN);
+
+      let genFiles = {};
+      if (state.mode !== 'codegen' || (!customPy && !customCpp && !customJs)) {
+        // Pure blocks mode: generate all 3 deterministically offline (100% consistent!)
+        genFiles = {
+          py: exportGenPy(blocks),
+          cpp: exportGenCpp(blocks),
+          js: exportGenJs(blocks),
+        };
+      } else {
+        const existing = {
+          py: customPy ? (subObj ? subObj.cgPyCode : state.cgPyCode) : '',
+          cpp: customCpp ? (subObj ? subObj.cgCppCode : state.cgCppCode) : '',
+          js: customJs ? jsText : '',
+        };
+        const primary = existing[state.cgLang] ? state.cgLang : (existing.py ? 'py' : existing.cpp ? 'cpp' : 'js');
+        genFiles = await fillThreeLangs({ existing, primaryLang: primary, role: 'gen', label, setP, notes });
+      }
+      ['py', 'cpp', 'js'].forEach((l) => {
+        if (genFiles[l] && genFiles[l].trim()) {
+          extra.push({ path: `${prefix}gen.${l}`, content: ensureTrailing(genFiles[l]) });
+        }
+      });
+    };
+
+    if (state.useSubtasks && state.subtasks.length > 1) {
+      syncBlocksToActiveSub();
+      await buildGenSet(state.subtasks[0], 'source/', 'gen');
+      for (let i = 0; i < state.subtasks.length; i++) {
+        await buildGenSet(state.subtasks[i], `source/sub${i + 1}/`, `sub${i + 1}/gen`);
+      }
+    } else {
+      await buildGenSet(null, 'source/', 'gen');
+    }
+
+    // 2. Solution files (source/solve.cpp, solve.py, solve.js)
+    const solRaw = {
+      cpp: String(state.solCppCode || '').trim(),
+      py: String(state.solPyCode || '').trim(),
+      js: String(state.solJsCode || '').trim(),
+    };
+    const isSolCustom = {
+      cpp: Boolean(solRaw.cpp) && !normCodeEq(solRaw.cpp, DEFAULT_CPP_SOL),
+      py: Boolean(solRaw.py) && !normCodeEq(solRaw.py, DEFAULT_PY_SOL),
+      js: Boolean(solRaw.js) && !normCodeEq(solRaw.js, DEFAULT_JS_SOL),
+    };
+    const anySolCustom = isSolCustom.cpp || isSolCustom.py || isSolCustom.js;
+    const includeSol = state.solMode !== 'none' || anySolCustom;
+
+    if (includeSol) {
+      let solFiles = {};
+      if (!anySolCustom) {
+        // All untouched default sum-of-array templates are already exact equivalents
+        solFiles = { cpp: solRaw.cpp, py: solRaw.py, js: solRaw.js };
+      } else {
+        const primary = isSolCustom[state.solMode]
+          ? state.solMode
+          : (isSolCustom.cpp ? 'cpp' : isSolCustom.py ? 'py' : 'js');
+        const existing = {
+          cpp: isSolCustom.cpp ? solRaw.cpp : '',
+          py: isSolCustom.py ? solRaw.py : '',
+          js: isSolCustom.js ? solRaw.js : '',
+        };
+        solFiles = await fillThreeLangs({ existing, primaryLang: primary, role: 'solve', label: 'solve', setP, notes });
+      }
+      ['cpp', 'py', 'js'].forEach((l) => {
+        if (solFiles[l] && solFiles[l].trim()) {
+          extra.push({ path: `source/solve.${l}`, content: ensureTrailing(solFiles[l]) });
+        }
+      });
+    }
+
+    // 3. Checker files (source/checker.cpp, checker.py, checker.js) — auto-AI if enabled & empty!
+    if (window.PokeChecker) {
+      const chkState = window.PokeChecker.loadState();
+      if (chkState.enabled) {
+        try {
+          const chkRes = await window.PokeChecker.ensureCheckerFiles({
+            apiBase,
+            problemCode: ($('tgCode') || {}).value || 'PROB',
+            problemCtx: { solutionCode: solRaw[state.solMode] || solRaw.cpp || solRaw.py || solRaw.js || '' },
+          }, (msg) => setP(89, msg));
+          ['cpp', 'py', 'js'].forEach((l) => {
+            if (chkRes.code[l] && chkRes.code[l].trim()) {
+              extra.push({ path: `source/checker.${l}`, content: ensureTrailing(chkRes.code[l]) });
+            }
+          });
+        } catch (err) {
+          notes.push(`checker: không tự sinh được (${err.message || err}).`);
+        }
+      }
+    }
+
+    if (notes.length) {
+      extra.push({
+        path: 'source/CONVERT_NOTE.txt',
+        content: [
+          'LƯU Ý CHUYỂN ĐỔI MÃ NGUỒN TỰ ĐỘNG:',
+          ...notes.map((n) => `- ${n}`),
+          '',
+          'Mẹo: Khi máy chủ có cấu hình GEMINI_API_KEY và đang Online, PokéLab Studio sẽ tự động dịch đủ bộ .cpp / .py / .js.',
+        ].join('\n') + '\n',
+      });
+    }
+    return extra;
   }
 
   // ---------- Test Engine API ----------
@@ -1821,13 +2237,14 @@ int main(int argc, char** argv) {
           }
           await stPost('add', payload);
         } finally { polling = false; await poll.catch(() => {}); }
-        setP(90, 'Đang đóng gói & tải file .zip…');
+        const extraFiles = await collectSourceFilesForZip(setP);
+        setP(93, 'Đang đóng gói & tải file .zip…');
         const zc = activeZipConfig();
-        const blob = await (await stPost('zip', { code, inp_tpl: zc.inp_tpl, out_tpl: zc.out_tpl, pad: String(zc.pad) })).blob();
+        const blob = await (await stPost('zip', { code, inp_tpl: zc.inp_tpl, out_tpl: zc.out_tpl, pad: String(zc.pad), extra_files: extraFiles })).blob();
         const url = URL.createObjectURL(blob), a = document.createElement('a');
         a.href = url; a.download = `${code}_${count}tests.zip`; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 3000);
-        setP(100, `Hoàn tất! Đã tải ${code}_${count}tests.zip`);
+        setP(100, `Hoàn tất! Đã tải ${code}_${count}tests.zip (+${extraFiles.length} file mã nguồn)`);
         return;
       }
       setP(12, `Đang sinh ${count} input trên trình duyệt…`);
@@ -1838,7 +2255,8 @@ int main(int argc, char** argv) {
         setP(48, 'Đang chạy bài giải JS…');
         outputs = await runJsSolution(state.solJsCode, inputs, tl, (d, tot) => setP(48 + (d / tot) * 40, `Đang chạy ${d}/${tot}…`));
       }
-      setP(92, 'Đang đóng gói .zip…');
+      const extraFiles = await collectSourceFilesForZip(setP);
+      setP(94, 'Đang đóng gói .zip…');
       const zc = activeZipConfig();
       const alloc = getTestAllocation(count);
       const pw = getZipPadWidth(String(zc.pad), count);
@@ -1852,6 +2270,7 @@ int main(int argc, char** argv) {
         files.push({ path: inpPath, content: inputs[i] });
         if (outputs && outputs[i] !== undefined) files.push({ path: outPath, content: outputs[i] });
       }
+      extraFiles.forEach((ef) => files.push({ path: ef.path, content: ef.content }));
       const url = URL.createObjectURL(buildZipBlob(files)), a = document.createElement('a');
       a.href = url; a.download = `${code}_${count}tests.zip`; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 3000);
@@ -2043,6 +2462,34 @@ int main(int argc, char** argv) {
     };
 
     $('tgBuildBtn').onclick = handleBuildZip;
+
+    const syncCheckerBtn = () => {
+      const btn = $('tgCheckerBtn'), lbl = $('tgCheckerLbl');
+      if (!btn || !lbl || !window.PokeChecker) return;
+      const st = window.PokeChecker.loadState();
+      if (st.enabled) {
+        lbl.textContent = st.mode === 'custom' ? 'Custom' : st.mode.toUpperCase();
+        btn.style.borderColor = '#10B981';
+        btn.style.color = '#10B981';
+      } else {
+        lbl.textContent = 'Tắt';
+        btn.style.borderColor = '';
+        btn.style.color = '';
+      }
+    };
+    syncCheckerBtn();
+    if ($('tgCheckerBtn')) {
+      $('tgCheckerBtn').onclick = () => {
+        if (!window.PokeChecker) return;
+        window.PokeChecker.openCheckerModal({
+          apiBase,
+          code: ($('tgCode') || {}).value || '',
+          solutionCode: state.solMode === 'cpp' ? state.solCppCode : state.solMode === 'py' ? state.solPyCode : state.solJsCode,
+          onSave: syncCheckerBtn,
+        });
+      };
+    }
+    window.addEventListener('poke-checker-change', syncCheckerBtn);
 
     // Subtask controls
     $('tgSingleModeBtn').onclick = () => {

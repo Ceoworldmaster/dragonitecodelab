@@ -23,6 +23,7 @@
   <script defer src="assets/js/poke-alert.js"></script>
   <script defer src="assets/js/runtime-config.js"></script>
   <script defer src="assets/js/render-status.js"></script>
+  <script defer src="assets/js/checker-engine.js"></script>
   <script defer src="assets/js/stress-page.js"></script>
 </head>
 <body class="st-body">
@@ -97,11 +98,19 @@
           <input type="number" id="stTl" min="0.5" max="20" step="0.5" value="5">
         </label>
         <label class="st-fld w-lg">
-          <span><i class="fa-solid fa-sliders"></i> Chế độ so sánh</span>
-          <select id="stCmpMode">
-            <option value="ws">Bỏ khoảng trắng thừa</option>
-            <option value="strict">Chính xác tuyệt đối</option>
-          </select>
+          <span><i class="fa-solid fa-sliders"></i> Chế độ so sánh / Checker</span>
+          <div class="st-seed-row">
+            <select id="stCmpMode" style="flex:1;min-width:0">
+              <option value="ws">Bỏ khoảng trắng thừa</option>
+              <option value="strict">Chính xác tuyệt đối</option>
+              <option value="float6">Số thực (sai số 1e-6)</option>
+              <option value="float9">Số thực (sai số 1e-9)</option>
+              <option value="nocase">Không phân biệt hoa/thường</option>
+              <option value="unordered">Không xét thứ tự</option>
+              <option value="custom">Custom Checker (code riêng)</option>
+            </select>
+            <button type="button" id="stCheckerBtn" class="st-icon-sq" title="Cấu hình Custom Checker / AI sinh Checker theo đề"><i class="fa-solid fa-scale-balanced"></i></button>
+          </div>
         </label>
         <label class="st-toggle-pill" title="Tự dừng ở test đầu tiên lệch kết quả">
           <input type="checkbox" id="stStopWa" checked>

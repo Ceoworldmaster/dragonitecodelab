@@ -814,7 +814,9 @@
       }
       if (spOutTag) {
         spOutTag.className = `tg-sp-tag ${r.status === 'ac' ? 'ok' : isErrVerdict(r.status) ? r.status : 'diff'}`;
-        spOutTag.textContent = r.status === 'ac' ? '✓ Khớp' : r.status === 'wa' ? '✗ Lệch' : (VERDICT_LABEL[r.status] || 'ERR');
+        const scorePart = typeof r.score === 'number' && r.score > 0 && r.score < 1 ? ` ${(r.score * 100).toFixed(0)}%` : '';
+        const msgPart = r.chkMsg && r.chkMsg !== 'AC' && r.chkMsg !== 'WA' ? ` · ${String(r.chkMsg).slice(0, 48)}` : '';
+        spOutTag.textContent = (r.status === 'ac' ? '✓ Khớp' : r.status === 'wa' ? '✗ Lệch' : (VERDICT_LABEL[r.status] || 'ERR')) + scorePart + msgPart;
       }
       if (r.err) {
         if (spSolLines) spSolLines.innerHTML = `<div class="tg-pv-dl bad">${esc(r.err)}</div>`;
@@ -951,6 +953,7 @@
       statusEl.className = 'tg-emb-status';
       statusEl.textContent = 'Đang khởi tạo…';
       let ac = 0, wa = 0;
+      const apiBase = b.getApiBase();
 
       try {
         const pushRes = (rec) => {
@@ -1042,9 +1045,15 @@
               continue;
             }
             const outA = resA.value[0], outB = resB.value[0];
-            const ok = normOut(outA, ignWs) === normOut(outB, ignWs);
+            let chk = { ok: normOut(outA, ignWs) === normOut(outB, ignWs), score: 0, msg: '' };
+            if (window.PokeChecker) {
+              const cs = window.PokeChecker.loadState();
+              const cm = cs.enabled ? cs.mode : (ignWs ? 'ws' : 'strict');
+              [chk] = await window.PokeChecker.compareBatch({ mode: cm, lang: cs.lang, tl: st.timeLimit || 8 }, [{ inp, out: outB, ans: outA }], apiBase, 'tg-chk');
+            }
+            const ok = Boolean(chk && chk.ok);
             if (ok) ac++; else wa++;
-            pushRes({ idx: i, status: ok ? 'ac' : 'wa', stdInput: inp, input: inp, solOut: outA, bruOut: outB });
+            pushRes({ idx: i, status: ok ? 'ac' : 'wa', stdInput: inp, input: inp, solOut: outA, bruOut: outB, chkMsg: chk.msg || '', score: chk.score });
             renderEmbPills();
             if (typeof b.refreshPreview === 'function') b.refreshPreview();
             if (!ok) {
@@ -1092,9 +1101,15 @@
                   continue;
                 }
                 const outA = resA.value[0], outB = resB.value[0];
-                const ok = normOut(outA, ignWs) === normOut(outB, ignWs);
+                let chk = { ok: normOut(outA, ignWs) === normOut(outB, ignWs), score: 0, msg: '' };
+                if (window.PokeChecker) {
+                  const cs = window.PokeChecker.loadState();
+                  const cm = cs.enabled ? cs.mode : (ignWs ? 'ws' : 'strict');
+                  [chk] = await window.PokeChecker.compareBatch({ mode: cm, lang: cs.lang, tl: st.timeLimit || 8 }, [{ inp, out: outB, ans: outA }], apiBase, 'tg-chk');
+                }
+                const ok = Boolean(chk && chk.ok);
                 if (ok) ac++; else wa++;
-                pushRes({ idx: gi, status: ok ? 'ac' : 'wa', stdInput: stdSlice[j], input: inp, solOut: outA, bruOut: outB });
+                pushRes({ idx: gi, status: ok ? 'ac' : 'wa', stdInput: stdSlice[j], input: inp, solOut: outA, bruOut: outB, chkMsg: chk.msg || '', score: chk.score });
                 renderEmbPills();
                 if (typeof b.refreshPreview === 'function') b.refreshPreview();
                 if (!ok) {
@@ -1117,12 +1132,24 @@
                 runCodeOnInputs(solLang, st.solCode, slice, st.timeLimit || 8, (d) => { doneA = d; paintWave(); }),
                 runCodeOnInputs(embLang, bruTa.value, slice, st.timeLimit || 8, (d) => { doneB = d; paintWave(); }),
               ]);
+              let chkList = null;
+              if (window.PokeChecker) {
+                const cs = window.PokeChecker.loadState();
+                const cm = cs.enabled ? cs.mode : (ignWs ? 'ws' : 'strict');
+                chkList = await window.PokeChecker.compareBatch(
+                  { mode: cm, lang: cs.lang, tl: st.timeLimit || 8 },
+                  slice.map((inp, j) => ({ inp, out: outsB[j], ans: outsA[j] })),
+                  apiBase,
+                  'tg-chk',
+                );
+              }
               let hitWa = false;
               for (let j = 0; j < slice.length; j++) {
                 const gi = startNum + j;
-                const ok = normOut(outsA[j], ignWs) === normOut(outsB[j], ignWs);
+                const chk = chkList ? chkList[j] : { ok: normOut(outsA[j], ignWs) === normOut(outsB[j], ignWs), msg: '', score: 0 };
+                const ok = Boolean(chk && chk.ok);
                 if (ok) ac++; else wa++;
-                pushRes({ idx: gi, status: ok ? 'ac' : 'wa', stdInput: stdSlice[j], input: slice[j], solOut: outsA[j], bruOut: outsB[j] });
+                pushRes({ idx: gi, status: ok ? 'ac' : 'wa', stdInput: stdSlice[j], input: slice[j], solOut: outsA[j], bruOut: outsB[j], chkMsg: chk.msg || '', score: chk.score });
                 if (!ok && embSel < 0) embSel = embResults.length - 1;
                 if (!ok && stopWa) {
                   embSel = embResults.length - 1;

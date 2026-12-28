@@ -392,3 +392,210 @@ export async function generateTestSpecWithGemini(req: AiTestgenRequest): Promise
     model: usedModel,
   };
 }
+
+export type CodeLang = 'cpp' | 'py' | 'js';
+
+export interface ConvertCodeRequest {
+  code: string;
+  fromLang: CodeLang;
+  toLangs: CodeLang[];
+  role: 'solve' | 'gen' | 'checker';
+}
+
+export interface ConvertCodeResult {
+  files: Partial<Record<CodeLang, string>>;
+  model: string;
+}
+
+const CONVERT_SYSTEM_PROMPT = `Bạn là kỹ sư chuyển đổi mã nguồn thi đấu lập trình (Competitive Programming).
+Nhiệm vụ: chuyển đổi chính xác mã nguồn từ ngôn ngữ nguồn sang các ngôn ngữ đích được yêu cầu.
+Giữ nguyên 100% thuật toán, xử lý biên, định dạng I/O, kiểu số nguyên lớn (dùng BigInt trong JS nếu có thể tràn 2^53, long long / __int128 trong C++).
+
+Quy định định dạng theo vai trò:
+- Nếu role="solve":
+  * cpp: file C++17 hoàn chỉnh (#include <bits/stdc++.h>, hàm main() đọc stdin / ghi stdout, fast I/O).
+  * py: file Python 3 hoàn chỉnh (đọc sys.stdin.buffer / sys.stdin, in stdout).
+  * js: định nghĩa hàm \`function solve(input) { ... }\` nhận toàn bộ chuỗi stdin và trả về chuỗi stdout (KHÔNG dùng require/fs/process để chạy trực tiếp được trong Web Worker của trình duyệt).
+- Nếu role="gen":
+  * py: file Python 3 hoàn chỉnh dùng \`import random, sys\`, seed từ \`sys.argv[1]\` nếu có, in .INP ra stdout.
+  * cpp: file C++17 hoàn chỉnh dùng \`mt19937_64\`, seed từ \`argv[1]\` nếu có, in .INP ra stdout.
+  * js: thân hàm JavaScript (KHÔNG bọc function) có sẵn \`testIdx, totalTests, rng(l,r), rngFloat(l,h,d), randArr(n,l,h), randPerm(n), randStr(n,cs), randTree(n), randGraph(n,m,conn)\`, phải \`return\` chuỗi input.
+- Nếu role="checker":
+  * cpp: file C++17 ĐỘC LẬP (KHÔNG include testlib.h để biên dịch được bằng g++ chuẩn mọi nơi!), nhận 3 tham số argv[1]=input, argv[2]=output (thí sinh/code trâu), argv[3]=answer (code chuẩn); return 0 nếu AC (in thông báo ngắn nếu muốn), return 1 nếu WA (in lý do ra stderr).
+  * py: file Python 3 ĐỘC LẬP nhận sys.argv[1]=input, sys.argv[2]=output, sys.argv[3]=answer; exit(0) nếu AC, print lý do ra stderr và exit(1) nếu WA.
+  * js: định nghĩa hàm \`function check(inp, out, ans) { return { ok: true/false, score: 1/0, msg: "..." }; }\` chạy trực tiếp trong trình duyệt (không dùng require/fs/process).
+
+Chỉ trả về JSON hợp lệ dạng:
+{ "cpp": "...", "py": "...", "js": "..." }
+(chỉ cần có các khoá ngôn ngữ đích được yêu cầu; code là chuỗi thuần không bọc markdown backticks).`;
+
+export async function convertCodeWithGemini(req: ConvertCodeRequest): Promise<ConvertCodeResult> {
+  const { apiKey, model } = getGeminiConfig();
+  if (!apiKey || apiKey === 'your_gemini_api_key_here') {
+    const err = new Error('Chưa cấu hình GEMINI_API_KEY trên máy chủ nên chưa thể tự động chuyển đổi code.');
+    (err as Error & { code?: string; status?: number }).code = 'NOT_CONFIGURED';
+    (err as Error & { code?: string; status?: number }).status = 503;
+    throw err;
+  }
+
+  const validLangs: CodeLang[] = ['cpp', 'py', 'js'];
+  const fromLang: CodeLang = validLangs.includes(req.fromLang) ? req.fromLang : 'cpp';
+  const toLangs = Array.from(new Set((req.toLangs || []).filter((l): l is CodeLang => validLangs.includes(l) && l !== fromLang)));
+  if (!toLangs.length) return { files: {}, model };
+
+  const source = String(req.code || '').trim().slice(0, 30000);
+  if (!source) return { files: {}, model };
+
+  const role: 'solve' | 'gen' | 'checker' = req.role === 'gen' ? 'gen' : req.role === 'checker' ? 'checker' : 'solve';
+  const userText = `role: ${role}\nfromLang: ${fromLang}\ntoLangs: ${toLangs.join(', ')}\n\nMÃ NGUỒN GỐC (${fromLang}):\n${source}`;
+
+  const ai = new GoogleGenAI({ apiKey });
+  const candidates = [model, ...FALLBACK_MODELS.filter((m) => m !== model)];
+  let lastErr: unknown = null;
+  let text = '';
+  let usedModel = model;
+
+  for (const m of candidates) {
+    try {
+      const resp = await ai.models.generateContent({
+        model: m,
+        contents: [{ role: 'user', parts: [{ text: userText }] }],
+        config: {
+          systemInstruction: CONVERT_SYSTEM_PROMPT,
+          responseMimeType: 'application/json',
+          temperature: 0.1,
+        },
+      });
+      text = (resp.text || '').trim();
+      usedModel = m;
+      if (text) break;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+
+  if (!text) {
+    throw lastErr instanceof Error ? lastErr : new Error('Không nhận được phản hồi từ Gemini.');
+  }
+
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(text.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, ''));
+  } catch {
+    throw new Error('Phản hồi chuyển đổi code không đúng định dạng JSON.');
+  }
+
+  const files: Partial<Record<CodeLang, string>> = {};
+  for (const lang of toLangs) {
+    const val = parsed[lang];
+    if (typeof val === 'string' && val.trim()) {
+      files[lang] = val.trim().replace(/\r\n/g, '\n') + '\n';
+    }
+  }
+  return { files, model: usedModel };
+}
+
+export interface GenerateCheckerRequest {
+  problemTitle?: string;
+  code?: string;
+  statement?: string;
+  inputSpec?: string;
+  outputSpec?: string;
+  constraints?: string;
+  scoringNote?: string;
+  samples?: Array<{ input?: string; output?: string }>;
+  solutionCode?: string;
+}
+
+export interface GenerateCheckerResult {
+  summary: string;
+  cpp: string;
+  py: string;
+  js: string;
+  model: string;
+}
+
+const CHECKER_SYSTEM_PROMPT = `Bạn là chuyên gia ra đề thi HSG Tin học / Competitive Programming.
+Hãy viết bộ **Custom Checker** đầy đủ 3 ngôn ngữ (C++17, Python 3, JavaScript) kiểm tra tính hợp lệ và chính xác của đáp án thí sinh theo ĐỀ BÀI được cung cấp.
+
+Nguyên tắc bắt buộc:
+1. Kiểm tra kỹ: định dạng output, phạm vi giá trị, tính hợp lệ cấu trúc (hoán vị, cạnh đồ thị, cây, không trùng lặp...), và chất lượng đáp án tối ưu (so với answer chuẩn từ argv[3]/ans nếu cần). Nếu bài có sai số số thực (vd 1e-6), chấp nhận sai số tuyệt đối hoặc tương đối. Nếu bài có điểm từng phần (partial scoring), in \`SCORE: <0..1>\` và trả score tương ứng (0..1).
+2. Định dạng từng file:
+   - \`cpp\`: C++17 ĐỘC LẬP (chỉ dùng thư viện chuẩn <bits/stdc++.h>, KHÔNG include testlib.h để biên dịch thẳng được với g++), nhận \`argv[1] = input\`, \`argv[2] = output thí sinh\`, \`argv[3] = answer chuẩn\`. Exit 0 nếu AC (hoặc partial score > 0 khi chấm từng phần), in lý do rõ ràng bằng tiếng Việt ngắn gọn ra stderr và exit 1 nếu WA.
+   - \`py\`: Python 3 ĐỘC LẬP nhận \`sys.argv[1] = input\`, \`sys.argv[2] = output thí sinh\`, \`sys.argv[3] = answer chuẩn\`. Exit 0 nếu AC, in lý do ra stderr và \`sys.exit(1)\` nếu WA.
+   - \`js\`: định nghĩa \`function check(inp, out, ans) { ... return { ok: boolean, score: number, msg: string }; }\` thuần JS (KHÔNG require/fs/process) chạy được trực tiếp trên Web Worker.
+
+Chỉ trả về JSON hợp lệ dạng:
+{
+  "summary": "Tóm tắt ngắn quy tắc checker đã viết",
+  "cpp": "...",
+  "py": "...",
+  "js": "..."
+}`;
+
+export async function generateCheckerWithGemini(req: GenerateCheckerRequest): Promise<GenerateCheckerResult> {
+  const { apiKey, model } = getGeminiConfig();
+  if (!apiKey || apiKey === 'your_gemini_api_key_here') {
+    const err = new Error('Chưa cấu hình GEMINI_API_KEY trên máy chủ nên chưa thể tự động sinh Checker.');
+    (err as Error & { code?: string; status?: number }).code = 'NOT_CONFIGURED';
+    (err as Error & { code?: string; status?: number }).status = 503;
+    throw err;
+  }
+
+  const parts: string[] = [];
+  if (req.problemTitle) parts.push(`TÊN BÀI: ${req.problemTitle}`);
+  if (req.code) parts.push(`MÃ BÀI: ${req.code}`);
+  if (req.statement) parts.push(`ĐỀ BÀI:\n${String(req.statement).slice(0, 6000)}`);
+  if (req.inputSpec) parts.push(`DỮ LIỆU VÀO (INPUT):\n${String(req.inputSpec).slice(0, 3000)}`);
+  if (req.outputSpec) parts.push(`KẾT QUẢ (OUTPUT):\n${String(req.outputSpec).slice(0, 3000)}`);
+  if (req.constraints) parts.push(`RÀNG BUỘC:\n${String(req.constraints).slice(0, 2000)}`);
+  if (req.scoringNote) parts.push(`QUY TẮC CHẤM / CHECKER:\n${String(req.scoringNote).slice(0, 2500)}`);
+  if (Array.isArray(req.samples) && req.samples.length) {
+    parts.push('VÍ DỤ MẪU:\n' + req.samples.slice(0, 3).map((s, i) => `Sample ${i + 1}\nIN:\n${String(s.input || '').slice(0, 1200)}\nOUT:\n${String(s.output || '').slice(0, 1200)}`).join('\n---\n'));
+  }
+  if (req.solutionCode) parts.push(`CODE GIẢI THAM KHẢO:\n${String(req.solutionCode).slice(0, 5000)}`);
+
+  const ai = new GoogleGenAI({ apiKey });
+  const candidates = [model, ...FALLBACK_MODELS.filter((m) => m !== model)];
+  let lastErr: unknown = null;
+  let text = '';
+  let usedModel = model;
+
+  for (const m of candidates) {
+    try {
+      const resp = await ai.models.generateContent({
+        model: m,
+        contents: [{ role: 'user', parts: [{ text: parts.join('\n\n') }] }],
+        config: {
+          systemInstruction: CHECKER_SYSTEM_PROMPT,
+          responseMimeType: 'application/json',
+          temperature: 0.15,
+        },
+      });
+      text = (resp.text || '').trim();
+      usedModel = m;
+      if (text) break;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+
+  if (!text) {
+    throw lastErr instanceof Error ? lastErr : new Error('Không nhận được phản hồi từ Gemini.');
+  }
+
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(text.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, ''));
+  } catch {
+    throw new Error('Phản hồi sinh Checker không đúng định dạng JSON.');
+  }
+
+  return {
+    summary: String(parsed.summary || 'Đã sinh bộ Checker C++/Python/JS theo đề bài.').trim(),
+    cpp: String(parsed.cpp || '').trim() ? String(parsed.cpp).trim().replace(/\r\n/g, '\n') + '\n' : '',
+    py: String(parsed.py || '').trim() ? String(parsed.py).trim().replace(/\r\n/g, '\n') + '\n' : '',
+    js: String(parsed.js || '').trim() ? String(parsed.js).trim().replace(/\r\n/g, '\n') + '\n' : '',
+    model: usedModel,
+  };
+}

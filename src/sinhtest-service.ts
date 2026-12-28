@@ -10,6 +10,7 @@ const ALLOWED_ACTIONS = new Set([
   'progress',
   'view',
   'zip',
+  'check',
   'delete',
   'delbatch',
   'clear',

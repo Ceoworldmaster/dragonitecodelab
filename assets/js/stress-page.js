@@ -465,7 +465,9 @@
     if (!r) return;
     $('stCopyInpBtn').disabled = false;
     $('stDlInpBtn').disabled = false;
-    $('stResTitle').textContent = `Test #${r.idx} · ${r.status.toUpperCase()}`;
+    const scoreTxt = typeof r.score === 'number' && r.score > 0 && r.score < 1 ? ` · ${(r.score * 100).toFixed(0)}%` : '';
+    const msgTxt = r.chkMsg && r.chkMsg !== 'AC' && r.chkMsg !== 'WA' ? ` — ${r.chkMsg.slice(0, 72)}` : '';
+    $('stResTitle').textContent = `Test #${r.idx} · ${r.status.toUpperCase()}${scoreTxt}${msgTxt}`;
     $('stDiffInp').textContent = String(r.input || '').slice(0, 6000) || '(trống)';
 
     const aLines = String(r.solOut ?? '').replace(/\r\n/g, '\n').split('\n');
@@ -521,8 +523,19 @@
     const rounds = Math.max(1, Math.min(200, Number($('stRounds').value) || 30));
     const seed = Number($('stSeed').value) || 2026;
     const tl = Math.max(0.5, Math.min(20, Number($('stTl').value) || 5));
-    const strict = $('stCmpMode').value === 'strict';
+    const cmpMode = $('stCmpMode').value || 'ws';
+    const strict = cmpMode === 'strict';
     const stopWa = $('stStopWa').checked;
+    const checkCases = async (cases) => {
+      if (window.PokeChecker) {
+        const stChk = window.PokeChecker.loadState();
+        return window.PokeChecker.compareBatch({ mode: cmpMode, lang: stChk.lang, tl }, cases, apiBase, 'st-chk');
+      }
+      return cases.map((c) => {
+        const ok = normOut(c.ans, strict) === normOut(c.out, strict);
+        return { ok, score: ok ? 1 : 0, msg: ok ? 'AC' : 'WA' };
+      });
+    };
     const genCode = $('stGenCode').value;
     const solCode = $('stSolCode').value;
     const bruCode = $('stBruCode').value;
@@ -604,14 +617,16 @@
               continue;
             }
             const outA = resA.value[0], outB = resB.value[0];
-            const ok = normOut(outA, strict) === normOut(outB, strict);
+            const [chk] = await checkCases([{ inp, out: outB, ans: outA }]);
+            const ok = Boolean(chk && chk.ok);
+            const cMsg = chk && chk.msg ? String(chk.msg) : '';
             if (ok) ac++; else wa++;
-            state.results.push({ idx: i, status: ok ? 'ac' : 'wa', input: inp, solOut: outA, bruOut: outB });
+            state.results.push({ idx: i, status: ok ? 'ac' : 'wa', input: inp, solOut: outA, bruOut: outB, chkMsg: cMsg, score: chk ? chk.score : (ok ? 1 : 0) });
             renderPills();
             if (!ok) {
               renderResultAt(state.results.length - 1);
               if (stopWa) {
-                updateProgPct(100, `Đã dừng sớm tại Test #${i} (WA)`);
+                updateProgPct(100, `Đã dừng sớm tại Test #${i} (WA)${cMsg ? ' · ' + cMsg.slice(0, 60) : ''}`);
                 break;
               }
             }
@@ -660,15 +675,17 @@
                 continue;
               }
               const outA = resA.value[0], outB = resB.value[0];
-              const ok = normOut(outA, strict) === normOut(outB, strict);
+              const [chk] = await checkCases([{ inp, out: outB, ans: outA }]);
+              const ok = Boolean(chk && chk.ok);
+              const cMsg = chk && chk.msg ? String(chk.msg) : '';
               if (ok) ac++; else wa++;
-              state.results.push({ idx: gi, status: ok ? 'ac' : 'wa', input: inp, solOut: outA, bruOut: outB });
+              state.results.push({ idx: gi, status: ok ? 'ac' : 'wa', input: inp, solOut: outA, bruOut: outB, chkMsg: cMsg, score: chk ? chk.score : (ok ? 1 : 0) });
               renderPills();
               if (!ok) {
                 state.selIdx = state.results.length - 1;
                 renderResultAt(state.selIdx);
                 if (stopWa) {
-                  updateProgPct(100, `Đã dừng sớm tại Test #${gi} (WA)`);
+                  updateProgPct(100, `Đã dừng sớm tại Test #${gi} (WA)${cMsg ? ' · ' + cMsg.slice(0, 60) : ''}`);
                   stopNow = true;
                   break;
                 }
@@ -686,12 +703,14 @@
               runCode(state.solLang, solCode, slice, tl, 'sol', (d) => { doneA = d; paintWave(); }),
               runCode(state.bruLang, bruCode, slice, tl, 'bru', (d) => { doneB = d; paintWave(); }),
             ]);
+            const chkRes = await checkCases(slice.map((inp, j) => ({ inp, out: outsB[j], ans: outsA[j] })));
             let hitWa = false;
             for (let j = 0; j < slice.length; j++) {
               const gi = cursor + j;
-              const ok = normOut(outsA[j], strict) === normOut(outsB[j], strict);
+              const chk = chkRes[j] || { ok: false, msg: '' };
+              const ok = Boolean(chk.ok);
               if (ok) ac++; else wa++;
-              state.results.push({ idx: gi + 1, status: ok ? 'ac' : 'wa', input: slice[j], solOut: outsA[j], bruOut: outsB[j] });
+              state.results.push({ idx: gi + 1, status: ok ? 'ac' : 'wa', input: slice[j], solOut: outsA[j], bruOut: outsB[j], chkMsg: chk.msg || '', score: chk.score });
               if (!ok && state.selIdx < 0) state.selIdx = state.results.length - 1;
               if (!ok && stopWa) {
                 state.selIdx = state.results.length - 1;
@@ -1030,6 +1049,39 @@
         diffSplitH.addEventListener('pointermove', onMove);
         diffSplitH.addEventListener('pointerup', onUp);
       });
+    }
+
+    // Checker modal & synced compare selector
+    const syncCmpFromChecker = () => {
+      if (!window.PokeChecker) return;
+      const st = window.PokeChecker.loadState();
+      if ($('stCmpMode') && st.mode) $('stCmpMode').value = st.mode;
+      const cb = $('stCheckerBtn');
+      if (cb) {
+        cb.classList.toggle('on', Boolean(st.enabled || st.mode === 'custom'));
+        cb.style.color = st.enabled ? '#10B981' : '';
+      }
+    };
+    syncCmpFromChecker();
+    if ($('stCmpMode')) {
+      $('stCmpMode').addEventListener('change', () => {
+        if (!window.PokeChecker) return;
+        const m = $('stCmpMode').value;
+        window.PokeChecker.saveState({ mode: m, enabled: m === 'custom' ? true : window.PokeChecker.loadState().enabled });
+        if (m === 'custom') {
+          const st = window.PokeChecker.loadState();
+          if (!st.code.cpp && !st.code.py && !st.code.js) {
+            window.PokeChecker.openCheckerModal({ apiBase, solutionCode: $('stSolCode').value, onSave: syncCmpFromChecker });
+          }
+        }
+        syncCmpFromChecker();
+      });
+    }
+    if ($('stCheckerBtn')) {
+      $('stCheckerBtn').onclick = () => {
+        if (!window.PokeChecker) return;
+        window.PokeChecker.openCheckerModal({ apiBase, solutionCode: $('stSolCode').value, onSave: syncCmpFromChecker });
+      };
     }
 
     checkServer();

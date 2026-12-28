@@ -1149,7 +1149,85 @@ def make_zip(sess, code, req):
                 seen.add(p_out)
                 z.writestr(p_inp, inp)
                 z.writestr(p_out, out)
+        # Optional source files bundle (gen.py/cpp/js, solve.cpp/py/js, notes)
+        extra_files = req.get("extra_files")
+        if isinstance(extra_files, list):
+            total_extra = 0
+            for item in extra_files[:60]:
+                if not isinstance(item, dict):
+                    continue
+                raw_path = str(item.get("path") or "").replace("\\", "/").lstrip("/")
+                if not raw_path or ".." in raw_path.split("/") or raw_path in seen:
+                    continue
+                content = str(item.get("content") if item.get("content") is not None else "")
+                encoded = content.encode("utf-8")
+                if total_extra + len(encoded) > 2 * 1024 * 1024:
+                    break
+                total_extra += len(encoded)
+                seen.add(raw_path)
+                z.writestr(raw_path, encoded)
     return buf.getvalue()
+
+
+def run_checker(req):
+    checker_code = str(req.get("checker_code") or "").strip()
+    lang = str(req.get("checker_lang") or "py").strip().lower()
+    cases = req.get("cases") or []
+    tl = max(0.5, min(15.0, float(req.get("tl") or 5.0)))
+    if not checker_code:
+        raise ValueError("Chưa có mã nguồn checker.")
+    if not isinstance(cases, list) or not cases:
+        return {"ok": True, "results": []}
+    if len(cases) > 200:
+        raise ValueError("Tối đa 200 test mỗi lượt chấm checker.")
+
+    with tempfile.TemporaryDirectory(prefix="pk_chk_") as tmp:
+        work = Path(tmp)
+        if lang == "cpp":
+            gxx = shutil.which("g++")
+            if not gxx:
+                raise ValueError("Máy chủ không có g++ để biên dịch checker.cpp.")
+            cmd_base = [str(compile_cpp(gxx, work, "checker", checker_code))]
+        elif lang == "py":
+            chk_py = work / "checker.py"
+            chk_py.write_text(checker_code, encoding="utf-8")
+            cmd_base = [sys.executable, str(chk_py)]
+        else:
+            raise ValueError(f"Ngôn ngữ checker không hỗ trợ trên máy chủ: {lang}")
+
+        inp_f = work / "input.inp"
+        out_f = work / "output.out"
+        ans_f = work / "answer.ans"
+        results = []
+        for case in cases:
+            inp_s = str(case.get("inp") or "")
+            out_s = str(case.get("out") or "")
+            ans_s = str(case.get("ans") or "")
+            inp_f.write_text(inp_s, encoding="utf-8")
+            out_f.write_text(out_s, encoding="utf-8")
+            ans_f.write_text(ans_s, encoding="utf-8")
+            try:
+                r = subprocess.run(
+                    cmd_base + [str(inp_f), str(out_f), str(ans_f)],
+                    capture_output=True,
+                    text=True,
+                    errors="replace",
+                    timeout=tl,
+                )
+                combined = ((r.stderr or "") + "\n" + (r.stdout or "")).strip()[:600]
+                ok = r.returncode == 0
+                score = 1.0 if ok else 0.0
+                ms = re.search(r"(?:score|points)\s*[:=]?\s*([0-9]+(?:\.[0-9]+)?)", combined, re.I)
+                if ms:
+                    try:
+                        val = float(ms.group(1))
+                        score = val / 100.0 if val > 1.0 and val <= 100.0 else max(0.0, min(1.0, val))
+                    except Exception:
+                        pass
+                results.append({"ok": ok, "score": score, "msg": combined})
+            except subprocess.TimeoutExpired:
+                results.append({"ok": False, "score": 0.0, "msg": f"Checker TLE ({tl}s)"})
+        return {"ok": True, "results": results}
 
 
 def compile_cpp(gxx, work, name, source):
@@ -1249,6 +1327,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self.reply(200, "application/json", json.dumps(res).encode())
             if self.path == "/zip":
                 return self.reply(200, "application/zip", make_zip(sess, check_code(req), req))
+            if self.path == "/check":
+                return self.reply(200, "application/json", json.dumps(run_checker(req)).encode())
             if self.path == "/view":
                 with LOCK:
                     batch, j = locate(sess, int(req["k"]))

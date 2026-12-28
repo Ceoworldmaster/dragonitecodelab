@@ -13,7 +13,12 @@ import {
 } from './compile-service.js';
 import { getSinhtestRuntimeInfo, mountSinhtestRoutes, stopSinhtestWorker } from './sinhtest-service.js';
 import { mountShareRoutes } from './share-service.js';
-import { generateTestSpecWithGemini } from './ai-testgen-service.js';
+import {
+  convertCodeWithGemini,
+  generateCheckerWithGemini,
+  generateTestSpecWithGemini,
+  type CodeLang,
+} from './ai-testgen-service.js';
 import type { CompileErrorResponse, HistoryTurn } from './types.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -285,6 +290,71 @@ app.post('/api/ai-testgen', aiRateLimiter, async (req: Request, res: Response) =
       ok: false,
       code: e.code || 'AI_TESTGEN_FAILED',
       error: e.message || 'Không thể phân tích test mẫu bằng AI.',
+    });
+  }
+});
+
+// ---------- API AI chuyển đổi code giữa C++ / Python / JS ----------
+app.post('/api/ai-convert-code', aiRateLimiter, async (req: Request, res: Response) => {
+  try {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const code = String(body.code || '').trim();
+    if (!code) {
+      res.status(400).json({ ok: false, error: 'Thiếu mã nguồn gốc cần chuyển đổi.' });
+      return;
+    }
+    const valid: CodeLang[] = ['cpp', 'py', 'js'];
+    const fromLang = valid.includes(body.fromLang as CodeLang) ? (body.fromLang as CodeLang) : 'cpp';
+    const rawTo = Array.isArray(body.toLangs) ? body.toLangs : [];
+    const toLangs = rawTo.filter((x): x is CodeLang => valid.includes(x as CodeLang) && x !== fromLang);
+    const role: 'solve' | 'gen' | 'checker' = body.role === 'gen' ? 'gen' : body.role === 'checker' ? 'checker' : 'solve';
+    const result = await convertCodeWithGemini({ code, fromLang, toLangs, role });
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    const e = err as Error & { status?: number; code?: string };
+    const status = e.status && e.status >= 400 && e.status < 600 ? e.status : 500;
+    res.status(status).json({
+      ok: false,
+      code: e.code || 'AI_CONVERT_FAILED',
+      error: e.message || 'Không thể chuyển đổi code bằng AI.',
+    });
+  }
+});
+
+// ---------- API AI sinh Custom Checker (C++ / Python / JS) theo đề bài ----------
+app.post('/api/ai-checker', aiRateLimiter, async (req: Request, res: Response) => {
+  try {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const hasCtx = Boolean(
+      String(body.statement || '').trim() ||
+      String(body.outputSpec || '').trim() ||
+      String(body.scoringNote || '').trim() ||
+      String(body.solutionCode || '').trim() ||
+      (Array.isArray(body.samples) && body.samples.length > 0),
+    );
+    if (!hasCtx) {
+      res.status(400).json({ ok: false, error: 'Hãy nhập mô tả đề bài, định dạng output, quy tắc chấm hoặc code giải để AI sinh Checker.' });
+      return;
+    }
+    const result = await generateCheckerWithGemini({
+      problemTitle: String(body.problemTitle || '').trim() || undefined,
+      code: String(body.code || '').trim() || undefined,
+      statement: String(body.statement || '').trim() || undefined,
+      inputSpec: String(body.inputSpec || '').trim() || undefined,
+      outputSpec: String(body.outputSpec || '').trim() || undefined,
+      constraints: String(body.constraints || '').trim() || undefined,
+      scoringNote: String(body.scoringNote || '').trim() || undefined,
+      samples: Array.isArray(body.samples) ? body.samples : undefined,
+      solutionCode: String(body.solutionCode || '').trim() || undefined,
+    });
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    const e = err as Error & { status?: number; code?: string };
+    const status = e.status && e.status >= 400 && e.status < 600 ? e.status : 500;
+    res.status(status).json({
+      ok: false,
+      code: e.code || 'AI_CHECKER_FAILED',
+      error: e.message || 'Không thể sinh Checker bằng AI.',
     });
   }
 });

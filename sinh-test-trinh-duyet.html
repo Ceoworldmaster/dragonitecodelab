@@ -148,6 +148,12 @@
             <button type="button" id="tgZipCfgBtn" class="tg-dice" title="Tuỳ chỉnh mẫu thư mục & tên file .zip"><i class="fa-solid fa-sliders"></i></button>
           </div>
         </label>
+        <div class="tg-field" style="min-width:108px">
+          <span><i class="fa-solid fa-scale-balanced"></i> Checker</span>
+          <button type="button" id="tgCheckerBtn" class="tg-dice" style="width:100%;height:32px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:.72rem;font-weight:800" title="Cấu hình Checker (Float / Unordered / Custom / AI sinh Checker)">
+            <i class="fa-solid fa-scale-balanced"></i><span id="tgCheckerLbl">Tắt</span>
+          </button>
+        </div>
       </div>
 
       <div class="tg-cfg-cta">
@@ -690,6 +696,7 @@
 
   <script src="assets/js/runtime-config.js" onerror="this.remove()"></script>
   <script defer src="assets/js/render-status.js"></script>
+  <script src="assets/js/checker-engine.js"></script>
   <script src="assets/js/testgen-browser.js"></script>
 </body>
 </html>
