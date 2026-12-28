@@ -51,7 +51,7 @@ app.use((_req: Request, res: Response, next: NextFunction) => {
 // ---------- Sliding-window Rate Limiter (không cần thêm thư viện) ----------
 const MAX_PROMPT_CHARS = Math.max(1000, Number(process.env.MAX_PROMPT_CHARS) || 50000);
 const AI_RATE_LIMIT_PER_MIN = Math.max(1, Number(process.env.AI_RATE_LIMIT_PER_MIN) || 12);
-const SINHTEST_ADD_LIMIT_PER_MIN = Math.max(1, Number(process.env.SINHTEST_RATE_LIMIT_PER_MIN) || 15);
+const SINHTEST_ADD_LIMIT_PER_MIN = Math.max(1, Number(process.env.SINHTEST_RATE_LIMIT_PER_MIN) || 60);
 
 function getClientIp(req: Request): string {
   const fwd = req.headers['x-forwarded-for'];
@@ -114,7 +114,7 @@ const sinhtestAddLimiter = createRateLimiter({
 
 const sinhtestGeneralLimiter = createRateLimiter({
   windowMs: 60_000,
-  max: 120,
+  max: Math.max(60, Number(process.env.SINHTEST_GENERAL_LIMIT_PER_MIN) || 600),
   code: 'SINHTEST_RATE_LIMITED',
   message: 'Quá nhiều yêu cầu tới Phòng Sinh Test trong 1 phút.',
 });
