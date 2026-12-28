@@ -71,6 +71,10 @@
   }
 
   function showToast(msg, level) {
+    if (typeof window.showPokeToast === 'function') {
+      window.showPokeToast(msg, { tone: level === 'err' ? 'err' : 'warn', duration: 6000 });
+      return;
+    }
     let el = document.getElementById('sgToast');
     if (!el) {
       el = document.createElement('div');

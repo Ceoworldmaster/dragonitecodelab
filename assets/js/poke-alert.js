@@ -118,7 +118,11 @@
 
     if (o.title) title = o.title;
     if (o.sub) sub = o.sub;
+    const randPk = (!o.spriteId && window.PokeDexRand && typeof window.PokeDexRand.pick === 'function')
+      ? window.PokeDexRand.pick()
+      : null;
     if (o.spriteId) spriteId = o.spriteId;
+    else if (randPk) spriteId = randPk.id;
     if (o.badge) badge = o.badge;
 
     const existing = document.getElementById('tgPokeAlert');
@@ -133,7 +137,7 @@
       <div class="tg-palert-card ${tone}">
         <div class="tg-palert-head">
           <div class="tg-palert-mascot">
-            <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${spriteId}.png" alt="Pokémon" onerror="this.style.display='none'">
+            <img data-pk-rand-done="1" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${spriteId}.png" alt="Pokémon" onerror="this.style.display='none'">
           </div>
           <div class="tg-palert-htxt">
             <div class="tg-palert-badge"><span class="tg-palert-dot"></span><span>${esc(badge)}</span></div>
@@ -157,6 +161,23 @@
       </div>
     `;
     document.body.appendChild(bd);
+    if (randPk && window.PokeDexRand) {
+      const mImg = bd.querySelector('.tg-palert-mascot img');
+      const mBox = bd.querySelector('.tg-palert-mascot');
+      const cardEl = bd.querySelector('.tg-palert-card');
+      const headEl = bd.querySelector('.tg-palert-head');
+      if (mImg && mBox && cardEl) {
+        window.PokeDexRand.bindImageWithColor(mImg, cardEl, randPk, {
+          vars: ['--pa-c'],
+          onPalette: (pal) => {
+            mBox.style.borderColor = pal.hex;
+            mBox.style.boxShadow = `0 0 18px -4px ${pal.glow}`;
+            cardEl.style.borderColor = pal.border;
+            if (headEl) headEl.style.background = `linear-gradient(95deg, ${pal.soft}, transparent 68%)`;
+          },
+        });
+      }
+    }
 
     const close = () => {
       bd.classList.add('closing');

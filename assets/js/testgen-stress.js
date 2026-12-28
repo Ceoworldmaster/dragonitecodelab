@@ -517,6 +517,10 @@
         extraCodeFiles,
         autoToast: true,
       });
+      if (res && res.cancelled) {
+        if (btn) { btn.innerHTML = oldHtml; btn.disabled = false; }
+        return;
+      }
       if (btn) btn.innerHTML = '<i class="fa-solid fa-check"></i>';
       if (typeof b.showToast === 'function') b.showToast(`Đã tải gói ${res.code}_FULL_PACKAGE.zip (${res.fileCount} file · ${res.pdfCount || 0} PDF)!`);
       setTimeout(() => { if (btn) { btn.innerHTML = oldHtml; btn.disabled = false; } }, 1200);

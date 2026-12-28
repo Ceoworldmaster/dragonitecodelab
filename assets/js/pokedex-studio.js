@@ -725,11 +725,14 @@
       subStat.textContent = `${count} subtask`;
     }
 
-    // Solution stats
+    // Solution stats — strictly count actual solution subtasks (NOT intro/quick-import cards!)
     const solStat = document.getElementById('pkStat_solx');
     if (solStat) {
-      const hasSol = Boolean(document.querySelector('#solxBody .sol-sub, #solxBody .v2-card:not(.sol-empty)'));
-      solStat.textContent = hasSol ? 'Đã có lời giải' : 'Chưa có';
+      const subCount = document.querySelectorAll('#solxBody .sol-sub').length;
+      const hasSol = subCount > 0;
+      solStat.textContent = hasSol ? `${subCount} mục lời giải` : 'Chưa có lời giải';
+      solStat.classList.toggle('is-ok', hasSol);
+      solStat.classList.toggle('is-empty', !hasSol);
     }
   }
 

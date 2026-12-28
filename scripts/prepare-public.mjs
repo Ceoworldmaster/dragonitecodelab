@@ -12,6 +12,8 @@ const PUBLIC_FILES = [
   'stress-test.html',
   'trinh-soan-van-ban.html',
   'Pokelabstudiothanks.html',
+  'manifest.json',
+  'sw.js',
 ];
 
 const PUBLIC_DIRS = ['assets'];

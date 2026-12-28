@@ -249,6 +249,10 @@
   }
 
   function showMiniToast(msg) {
+    if (typeof window.showPokeToast === 'function') {
+      window.showPokeToast(msg, { html: true });
+      return;
+    }
     let t = document.getElementById('ptToast');
     if (!t) {
       t = document.createElement('div');

@@ -157,6 +157,10 @@ print(sum(d[1:1 + d[0]]))`;
   // ---------- Crisp Toast Feedback ----------
   let toastTimer = null;
   function showToast(msg, isErr) {
+    if (typeof window.showPokeToast === 'function') {
+      window.showPokeToast(msg, { tone: isErr ? 'err' : 'ok', duration: 2800 });
+      return;
+    }
     let el = document.getElementById('tgToast');
     if (el) el.remove();
     el = document.createElement('div');
@@ -2431,10 +2435,29 @@ ${body || '    // Thêm khối input!'}
         setP(93, 'Đang đóng gói & tải file .zip…');
         const zc = activeZipConfig();
         const blob = await (await stPost('zip', { code, inp_tpl: zc.inp_tpl, out_tpl: zc.out_tpl, pad: String(zc.pad), extra_files: extraFiles })).blob();
+        const zipName = `${code}_${count}tests.zip`;
+        const kit = window.__examExport;
+        if (kit && typeof kit.showZipPreviewModal === 'function' && typeof kit.unpackZipBlobForPreview === 'function') {
+          try {
+            setP(97, 'Đang mở xem trước gói .zip…');
+            const entries = await kit.unpackZipBlobForPreview(blob);
+            const outcome = await kit.showZipPreviewModal(entries, zipName, {
+              pdfCount: 0,
+              problemCount: 1,
+              hasWarnings: false,
+            });
+            if (outcome && outcome.downloaded) {
+              setP(100, `Hoàn tất! Đã tải ${zipName} (${outcome.fileCount} file)`);
+            } else {
+              setP(100, `Đã huỷ tải ${zipName} (test vẫn giữ nguyên trên máy chủ).`);
+            }
+            return;
+          } catch (_) { /* Fallback direct download below */ }
+        }
         const url = URL.createObjectURL(blob), a = document.createElement('a');
-        a.href = url; a.download = `${code}_${count}tests.zip`; document.body.appendChild(a); a.click(); a.remove();
+        a.href = url; a.download = zipName; document.body.appendChild(a); a.click(); a.remove();
         setTimeout(() => URL.revokeObjectURL(url), 3000);
-        setP(100, `Hoàn tất! Đã tải ${code}_${count}tests.zip (+${extraFiles.length} file mã nguồn)`);
+        setP(100, `Hoàn tất! Đã tải ${zipName} (+${extraFiles.length} file mã nguồn)`);
         return;
       }
       let inputs = [];
@@ -2470,10 +2493,27 @@ ${body || '    // Thêm khối input!'}
         if (outputs && outputs[i] !== undefined) files.push({ path: outPath, content: outputs[i] });
       }
       extraFiles.forEach((ef) => files.push({ path: ef.path, content: ef.content }));
+      const zipName = `${code}_${count}tests.zip`;
+      const kit = window.__examExport;
+      if (kit && typeof kit.showZipPreviewModal === 'function') {
+        setP(98, 'Đang mở xem trước gói .zip…');
+        const entries = files.map((f) => ({ name: f.path, data: f.content }));
+        const outcome = await kit.showZipPreviewModal(entries, zipName, {
+          pdfCount: 0,
+          problemCount: 1,
+          hasWarnings: false,
+        });
+        if (outcome && outcome.downloaded) {
+          setP(100, `Hoàn tất! Đã tải ${zipName} (${outcome.fileCount} file)`);
+        } else {
+          setP(100, `Đã huỷ tải ${zipName}.`);
+        }
+        return;
+      }
       const url = URL.createObjectURL(buildZipBlob(files)), a = document.createElement('a');
-      a.href = url; a.download = `${code}_${count}tests.zip`; document.body.appendChild(a); a.click(); a.remove();
+      a.href = url; a.download = zipName; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 3000);
-      setP(100, `Hoàn tất! Đã tải ${code}_${count}tests.zip (${files.length} file)`);
+      setP(100, `Hoàn tất! Đã tải ${zipName} (${files.length} file)`);
     } catch (err) {
       setP(0, `Lỗi: ${(err.message || String(err)).split('\n')[0]}`);
       showPokeAlert(err.message || String(err));

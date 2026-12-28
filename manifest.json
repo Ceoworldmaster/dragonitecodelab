@@ -1,0 +1,53 @@
+{
+  "name": "PokéLab Studio — Soạn đề & Sinh test Tin học",
+  "short_name": "PokéLab Studio",
+  "description": "Soạn đề thi Tin học chuẩn A4, xuất PDF/Word/ZIP, sinh test C++/Python/JS và Stress Arena hoạt động mượt cả khi mất mạng.",
+  "lang": "vi",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#070D1E",
+  "theme_color": "#0EA5E9",
+  "categories": ["education", "productivity", "developer"],
+  "icons": [
+    {
+      "src": "/assets/img/logomain.png",
+      "sizes": "1122x1122",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/img/logomain.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Soạn đề thi",
+      "short_name": "Soạn đề",
+      "url": "/",
+      "icons": [{ "src": "/assets/img/logomain.png", "sizes": "512x512" }]
+    },
+    {
+      "name": "Sinh Test Studio",
+      "short_name": "Sinh Test",
+      "url": "/sinhtest-studio",
+      "icons": [{ "src": "/assets/img/logomain.png", "sizes": "512x512" }]
+    },
+    {
+      "name": "Stress Arena",
+      "short_name": "Stress",
+      "url": "/stress-test",
+      "icons": [{ "src": "/assets/img/logomain.png", "sizes": "512x512" }]
+    },
+    {
+      "name": "Hướng dẫn",
+      "short_name": "Hướng dẫn",
+      "url": "/huong-dan",
+      "icons": [{ "src": "/assets/img/logomain.png", "sizes": "512x512" }]
+    }
+  ]
+}

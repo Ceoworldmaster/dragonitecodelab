@@ -570,6 +570,17 @@ app.get('/trinh-soan-van-ban', (_req, res) => res.sendFile(path.join(ROOT_DIR, '
 app.get('/pokelabstudiothanks', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'Pokelabstudiothanks.html')));
 app.get('/thanks', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'Pokelabstudiothanks.html')));
 
+// PWA manifest & Service Worker
+app.get('/manifest.json', (_req, res) => {
+  res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+  res.sendFile(path.join(ROOT_DIR, 'manifest.json'));
+});
+app.get('/sw.js', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Service-Worker-Allowed', '/');
+  res.sendFile(path.join(ROOT_DIR, 'sw.js'));
+});
+
 // Tương thích ngược cho dữ liệu JSON / link chia sẻ cũ trỏ thẳng tới ảnh ở thư mục gốc
 for (const img of ['backround.jpg', 'Ceoworldmaster.png', 'daumoc.png', 'draco.webp', 'drain.png', 'dranote.png', 'draout.png', 'logo.png', 'logomain.png', 'thumbnail.png']) {
   app.get(`/${img}`, (_req, res) => res.sendFile(path.join(ROOT_DIR, 'assets', 'img', img)));

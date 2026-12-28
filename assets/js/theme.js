@@ -231,10 +231,27 @@
     if (!panel || document.getElementById('btnSolExpand')) return;
     const solxHost = document.getElementById('solxHost');
 
+    const pickSolPoke = () => {
+      if (window.PokeDexRand && typeof window.PokeDexRand.pick === 'function') {
+        return window.PokeDexRand.pick();
+      }
+      const id = Math.floor(Math.random() * 1000) + 1;
+      const code = `#${String(id).padStart(3, '0')}`;
+      return { id, code, name: `Pokémon ${code}`, label: `${code} POKÉMON`, url: `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${id}.png`, color: '#EC4899', glow: 'rgba(236,72,153,.52)', soft: 'rgba(236,72,153,.18)' };
+    };
+
+    const SUB_COLORS = ['#A855F7', '#EC4899', '#10B981', '#0EA5E9', '#F59E0B', '#6366F1'];
     const bar = document.createElement('div');
     bar.id = 'solExpandBar';
     bar.className = 'sol-expand-bar no-print';
-    bar.innerHTML = '<span class="sol-expand-title"><i class="fa-solid fa-lightbulb"></i><span>Soạn lời giải &amp; code mẫu</span></span>';
+    bar.innerHTML =
+      '<div class="sol-expand-brand">' +
+        '<span class="sol-exp-mascot"><img id="solExpMascotImg" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/151.png" alt="Pokémon" onerror="this.src=\'assets/img/logomain.png\'"></span>' +
+        '<span class="sol-expand-title"><span>SOẠN LỜI GIẢI &amp; CODE MẪU</span><small id="solExpMeta">// POKÉLAB EDITORIAL STUDIO</small></span>' +
+      '</div>' +
+      '<div class="sol-exp-actions">' +
+        '<button type="button" id="btnSolSplitToggle" class="sol-split-btn" title="Bật/tắt xem trước song song"><i class="fa-solid fa-table-columns"></i><span>Chia đôi</span></button>' +
+      '</div>';
 
     const btn = document.createElement('button');
     btn.type = 'button';
@@ -242,7 +259,7 @@
     btn.className = 'sol-expand-btn no-print';
     btn.title = 'Mở rộng Lời giải ra cửa sổ riêng';
     btn.setAttribute('aria-label', 'Mở rộng Lời giải ra cửa sổ riêng');
-    bar.appendChild(btn);
+    bar.querySelector('.sol-exp-actions').appendChild(btn);
 
     const placeholder = document.createElement('div');
     placeholder.className = 'hidden';
@@ -254,7 +271,299 @@
     backdrop.setAttribute('aria-label', 'Cửa sổ soạn Lời giải');
     document.body.appendChild(backdrop);
 
+    // Left IDE Tree Navigator (shown only when expanded)
+    const treePane = document.createElement('aside');
+    treePane.id = 'solTreePane';
+    treePane.className = 'sol-tree-pane hidden';
+    treePane.innerHTML =
+      '<div class="sol-tree-head">' +
+        '<span><i class="fa-solid fa-sitemap"></i> CẤU TRÚC</span>' +
+        '<button type="button" class="sol-tree-all" id="btnSolShowAll" title="Hiện tất cả hoặc chỉ hiện mục đang chọn">Tất cả</button>' +
+      '</div>' +
+      '<div class="sol-tree-list" id="solTreeList"></div>' +
+      '<div class="sol-tree-foot">' +
+        '<button type="button" class="sol-tree-add sub" data-tadd="sub"><i class="fa-solid fa-plus"></i> Subtask</button>' +
+        '<button type="button" class="sol-tree-add note" data-tadd="note"><i class="fa-solid fa-plus"></i> Nhận xét</button>' +
+      '</div>';
+
     let expanded = false;
+    let splitOn = false;
+    let syncTimer = null;
+    let activeKey = 'intro'; // 'all' | 'intro' | 'qi' | 'empty' | 'sub:<id>'
+    let collapsedSubs = new Set();
+    let bodyObserver = null;
+    let pendingSelectLast = false;
+
+    const splitBtn = bar.querySelector('#btnSolSplitToggle');
+    const livePrev = document.createElement('div');
+    livePrev.id = 'solExpLivePrev';
+    livePrev.className = 'sol-exp-live-prev hidden';
+    livePrev.innerHTML = '<div class="sol-exp-pv-head"><span><i class="fa-regular fa-eye"></i> Xem trước trực tiếp</span><span class="sol-exp-pv-badge" id="solExpPvCount">0 mục</span></div><div class="sol-exp-pv-body" id="solExpPvBody"></div>';
+
+    function subIdOf(subEl, idx) {
+      const inp = subEl.querySelector('input[data-f="title"]');
+      return (inp && inp.dataset && inp.dataset.id) ? inp.dataset.id : `idx-${idx}`;
+    }
+
+    function applyTreeVisibility() {
+      const body = document.getElementById('solxBody');
+      if (!body) return;
+      const kids = Array.from(body.children);
+      if (!expanded || activeKey === 'all') {
+        body.classList.remove('sol-tree-filtered');
+        kids.forEach((el) => el.removeAttribute('data-sol-vis'));
+        return;
+      }
+      body.classList.add('sol-tree-filtered');
+      kids.forEach((el) => {
+        let show = false;
+        if (activeKey === 'intro') {
+          show = el.classList.contains('sol-intro') || el.classList.contains('sol-cheat');
+        } else if (activeKey === 'qi') {
+          show = el.classList.contains('sol-qi-card');
+        } else if (activeKey === 'empty') {
+          show = el.classList.contains('sol-empty') || el.classList.contains('sol-add');
+        } else if (activeKey.startsWith('sub:')) {
+          const wantId = activeKey.slice(4);
+          if (el.classList.contains('sol-sub')) {
+            const idx = Array.from(body.querySelectorAll(':scope > .sol-sub')).indexOf(el);
+            show = subIdOf(el, idx) === wantId;
+          }
+        }
+        el.setAttribute('data-sol-vis', show ? '1' : '0');
+      });
+    }
+
+    function renderTree(scrollToBlk) {
+      const list = treePane.querySelector('#solTreeList');
+      const allBtn = treePane.querySelector('#btnSolShowAll');
+      const body = document.getElementById('solxBody');
+      if (!list || !body) return;
+
+      const subs = Array.from(body.querySelectorAll(':scope > .sol-sub'));
+      if (pendingSelectLast && subs.length) {
+        pendingSelectLast = false;
+        activeKey = `sub:${subIdOf(subs[subs.length - 1], subs.length - 1)}`;
+      }
+      // Validate activeKey if a subtask was deleted
+      if (activeKey.startsWith('sub:')) {
+        const want = activeKey.slice(4);
+        const exists = subs.some((el, i) => subIdOf(el, i) === want);
+        if (!exists) activeKey = subs.length ? `sub:${subIdOf(subs[0], 0)}` : 'intro';
+      }
+      if (activeKey === 'empty' && subs.length) {
+        activeKey = `sub:${subIdOf(subs[0], 0)}`;
+      }
+
+      if (allBtn) allBtn.classList.toggle('on', activeKey === 'all');
+
+      const frag = document.createDocumentFragment();
+      const makeItem = (cls, color, iconCls, label, key, badgeTxt) => {
+        const row = document.createElement('button');
+        row.type = 'button';
+        row.className = `sol-t-item ${cls || ''}${activeKey === key ? ' on' : ''}`.trim();
+        row.style.setProperty('--tc', color);
+        row.innerHTML =
+          `<i class="${iconCls}"></i>` +
+          `<span class="sol-t-lbl"></span>` +
+          (badgeTxt ? `<em class="sol-t-cnt">${badgeTxt}</em>` : '');
+        row.querySelector('.sol-t-lbl').textContent = label;
+        row.onclick = () => {
+          activeKey = key;
+          if (key === 'qi') {
+            const qiBtn = body.querySelector('[data-a="qi-toggle"]');
+            if (qiBtn && !body.querySelector('#solQiTa')) qiBtn.click();
+          }
+          renderTree();
+          applyTreeVisibility();
+          if (solxHost) solxHost.scrollTop = 0;
+        };
+        return row;
+      };
+
+      const headLbl = document.createElement('div');
+      headLbl.className = 'sol-t-grp';
+      headLbl.style.setProperty('--gc', '#F59E0B');
+      headLbl.innerHTML = '<i class="fa-solid fa-sliders"></i><span>THIẾT LẬP</span>';
+      frag.appendChild(headLbl);
+
+      const introInput = body.querySelector('input[data-id="head"]');
+      const introTitle = (introInput && introInput.value.trim()) || 'Tổng quan & Tiêu đề';
+      frag.appendChild(makeItem('', '#F59E0B', 'fa-regular fa-lightbulb', introTitle, 'intro'));
+      frag.appendChild(makeItem('', '#0EA5E9', 'fa-solid fa-bolt', 'Nhập nhanh (###)', 'qi'));
+
+      const subGrp = document.createElement('div');
+      subGrp.className = 'sol-t-grp';
+      subGrp.style.setProperty('--gc', '#10B981');
+      subGrp.innerHTML = `<i class="fa-solid fa-folder-tree"></i><span>CÁC MỤC LỜI GIẢI</span><em class="sol-t-cnt">${subs.length}</em>`;
+      frag.appendChild(subGrp);
+
+      if (!subs.length) {
+        frag.appendChild(makeItem('empty-hint', '#EC4899', 'fa-solid fa-wand-magic-sparkles', 'Chưa có subtask — bấm tạo', 'empty'));
+      } else {
+        subs.forEach((subEl, ui) => {
+          const sid = subIdOf(subEl, ui);
+          const color = SUB_COLORS[ui % SUB_COLORS.length];
+          const isNote = Boolean(subEl.querySelector('.sol-row .sol-tag.t'));
+          const titleInp = subEl.querySelector('input[data-f="title"]');
+          const numEl = subEl.querySelector('.sol-no');
+          const rawTitle = (titleInp && titleInp.value.trim()) || (isNote ? 'Nhận xét chung' : `Subtask ${ui + 1}`);
+          const badge = isNote ? 'NX' : ((numEl && numEl.textContent.trim()) || `#${ui + 1}`);
+          const blks = Array.from(subEl.querySelectorAll('.sol-blk-ed'));
+          const isCol = collapsedSubs.has(sid);
+
+          const wrap = document.createElement('div');
+          wrap.className = 'sol-t-subwrap';
+
+          const row = document.createElement('div');
+          row.className = `sol-t-item sub${activeKey === `sub:${sid}` ? ' on' : ''}`;
+          row.style.setProperty('--tc', color);
+          row.innerHTML =
+            `<span class="sol-t-chev" title="Thu gọn / mở rộng">${isCol ? '▸' : '▾'}</span>` +
+            `<em class="sol-t-no">${badge}</em>` +
+            `<span class="sol-t-lbl"></span>` +
+            `<em class="sol-t-cnt">${blks.length}</em>`;
+          row.querySelector('.sol-t-lbl').textContent = rawTitle;
+
+          row.querySelector('.sol-t-chev').onclick = (e) => {
+            e.stopPropagation();
+            if (collapsedSubs.has(sid)) collapsedSubs.delete(sid);
+            else collapsedSubs.add(sid);
+            renderTree();
+          };
+          row.onclick = () => {
+            activeKey = `sub:${sid}`;
+            renderTree();
+            applyTreeVisibility();
+            if (solxHost) solxHost.scrollTop = 0;
+          };
+          wrap.appendChild(row);
+
+          if (!isCol && blks.length) {
+            blks.forEach((bEl, bi) => {
+              const isCode = Boolean(bEl.querySelector('.sol-tag.c'));
+              const langSel = bEl.querySelector('select.sol-lang');
+              const langTxt = langSel ? langSel.value.toUpperCase() : 'CODE';
+              const capInp = bEl.querySelector('input[data-f="caption"]');
+              const lbl = isCode
+                ? `Code ${langTxt}${capInp && capInp.value.trim() ? ' · ' + capInp.value.trim() : ''}`
+                : `Ý giải ${bi + 1}`;
+              const child = document.createElement('button');
+              child.type = 'button';
+              child.className = `sol-t-child ${isCode ? 'code' : 'txt'}`;
+              child.style.setProperty('--tc', isCode ? '#A855F7' : '#38BDF8');
+              child.innerHTML = `<i class="${isCode ? 'fa-solid fa-code' : 'fa-solid fa-align-left'}"></i><span class="sol-t-lbl"></span>`;
+              child.querySelector('.sol-t-lbl').textContent = lbl;
+              child.onclick = () => {
+                activeKey = `sub:${sid}`;
+                renderTree();
+                applyTreeVisibility();
+                setTimeout(() => {
+                  // Ensure subtask inside editor is expanded if collapsed
+                  const curSub = Array.from(body.querySelectorAll(':scope > .sol-sub'))[ui];
+                  if (!curSub) return;
+                  const curBlks = Array.from(curSub.querySelectorAll('.sol-blk-ed'));
+                  if (!curBlks.length) {
+                    const tog = curSub.querySelector('[data-a="toggle"]');
+                    if (tog) tog.click();
+                  }
+                  setTimeout(() => {
+                    const target = Array.from((Array.from(body.querySelectorAll(':scope > .sol-sub'))[ui] || curSub).querySelectorAll('.sol-blk-ed'))[bi];
+                    if (target) {
+                      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                      target.classList.remove('sol-blk-pulse');
+                      void target.offsetWidth;
+                      target.classList.add('sol-blk-pulse');
+                    }
+                  }, 40);
+                }, 30);
+              };
+              wrap.appendChild(child);
+            });
+          }
+
+          frag.appendChild(wrap);
+        });
+      }
+
+      list.innerHTML = '';
+      list.appendChild(frag);
+      applyTreeVisibility();
+      if (scrollToBlk) scrollToBlk();
+    }
+
+    function triggerAddFromTree(kind) {
+      const body = document.getElementById('solxBody');
+      if (!body) return;
+      pendingSelectLast = true;
+      const direct = body.querySelector(`[data-a="${kind === 'note' ? 'note-add' : 'sub-add'}"]`);
+      if (direct) { direct.click(); return; }
+      const menuBtn = body.querySelector('[data-a="add-menu"]');
+      if (menuBtn) {
+        menuBtn.click();
+        setTimeout(() => {
+          const btn2 = body.querySelector(`[data-a="${kind === 'note' ? 'note-add' : 'sub-add'}"]`);
+          if (btn2) btn2.click();
+        }, 25);
+      }
+    }
+
+    treePane.querySelector('#btnSolShowAll').onclick = () => {
+      activeKey = activeKey === 'all' ? 'intro' : 'all';
+      renderTree();
+      applyTreeVisibility();
+    };
+    treePane.querySelectorAll('[data-tadd]').forEach((b) => {
+      b.onclick = () => triggerAddFromTree(b.dataset.tadd);
+    });
+
+    function syncLiveMeta() {
+      const n = panel.querySelectorAll('#solxBody .sol-sub').length;
+      const meta = bar.querySelector('#solExpMeta');
+      const cnt = livePrev.querySelector('#solExpPvCount');
+      const tVal = (document.getElementById('f-title') || {}).value || '';
+      if (meta) {
+        meta.textContent = expanded
+          ? `${tVal ? tVal.trim() + ' · ' : ''}${n > 0 ? `${n} mục lời giải` : 'Chưa có lời giải'}`
+          : '// POKÉLAB EDITORIAL STUDIO';
+      }
+      if (cnt) cnt.textContent = n > 0 ? `${n} mục` : 'Trống';
+      const stat = document.getElementById('pkStat_solx');
+      if (stat) {
+        stat.textContent = n > 0 ? `${n} mục lời giải` : 'Chưa có lời giải';
+        stat.classList.toggle('is-ok', n > 0);
+        stat.classList.toggle('is-empty', n === 0);
+      }
+    }
+
+    function syncLivePreview() {
+      if (!expanded || !splitOn) return;
+      const pvBody = livePrev.querySelector('#solExpPvBody');
+      const src = document.getElementById('solPreview');
+      if (!pvBody) return;
+      if (src && src.innerHTML.trim()) {
+        pvBody.innerHTML = src.innerHTML;
+      } else {
+        pvBody.innerHTML = '<div class="sol-exp-pv-empty"><i class="fa-solid fa-wand-magic-sparkles"></i><p>Chưa có nội dung xem trước.<br>Hãy thêm Subtask bên trái để thấy kết quả ngay!</p></div>';
+      }
+    }
+
+    function syncSplit() {
+      panel.classList.toggle('sol-split-active', expanded && splitOn);
+      livePrev.classList.toggle('hidden', !(expanded && splitOn));
+      if (splitBtn) splitBtn.classList.toggle('on', splitOn);
+      if (expanded && splitOn) {
+        if (livePrev.parentNode !== panel) panel.appendChild(livePrev);
+        syncLivePreview();
+      }
+    }
+
+    if (splitBtn) {
+      splitBtn.addEventListener('click', () => {
+        splitOn = !splitOn;
+        syncSplit();
+      });
+    }
 
     function syncBtn() {
       btn.innerHTML = expanded
@@ -267,12 +576,64 @@
       if (expanded === !!next) return;
       expanded = !!next;
       if (expanded) {
+        const pk = pickSolPoke();
+        const mi = bar.querySelector('#solExpMascotImg');
+        const mWrap = bar.querySelector('.sol-exp-mascot');
+        if (mi) {
+          mi.dataset.pkRandDone = '1';
+          if (window.PokeDexRand && mWrap) {
+            window.PokeDexRand.bindImageWithColor(mi, panel, pk, {
+              vars: ['--sol-accent'],
+              onPalette: (pal) => {
+                mWrap.style.borderColor = pal.hex;
+                mWrap.style.background = `radial-gradient(circle, ${pal.soft}, rgba(15,23,42,.26))`;
+                mWrap.style.boxShadow = `0 0 18px -4px ${pal.glow}`;
+                bar.style.borderBottomColor = pal.border;
+                bar.style.background = `linear-gradient(90deg, ${pal.soft}, rgba(124,58,237,.08) 55%, rgba(14,165,233,.06))`;
+                panel.style.boxShadow = `0 34px 92px -20px rgba(0,0,0,.78), 0 0 44px -12px ${pal.glow}`;
+              },
+            });
+          } else {
+            mi.src = pk.url; mi.alt = pk.name; mi.title = pk.label || pk.name;
+          }
+        }
+
         panel.parentNode.insertBefore(placeholder, panel);
         backdrop.appendChild(panel);
         backdrop.classList.add('open');
         document.body.style.overflow = 'hidden';
+
+        if (treePane.parentNode !== panel) panel.insertBefore(treePane, solxHost || null);
+        treePane.classList.remove('hidden');
+
+        // Default selection: first subtask if exists, else intro
+        const firstSub = panel.querySelector('#solxBody > .sol-sub');
+        activeKey = firstSub ? `sub:${subIdOf(firstSub, 0)}` : 'intro';
+
+        renderTree();
+        applyTreeVisibility();
+        syncSplit();
+        syncLiveMeta();
+
+        // Watch #solxBody mutations so tree auto-updates when adding/deleting/moving blocks
+        const body = document.getElementById('solxBody');
+        if (body && !bodyObserver) {
+          bodyObserver = new MutationObserver(() => {
+            if (expanded) {
+              renderTree();
+              syncLiveMeta();
+              syncLivePreview();
+            }
+          });
+          bodyObserver.observe(body, { childList: true });
+        }
       } else {
         backdrop.classList.remove('open');
+        panel.classList.remove('sol-split-active');
+        treePane.classList.add('hidden');
+        livePrev.classList.add('hidden');
+        if (bodyObserver) { bodyObserver.disconnect(); bodyObserver = null; }
+        applyTreeVisibility();
         if (placeholder.parentNode) {
           placeholder.parentNode.insertBefore(panel, placeholder);
           placeholder.remove();
@@ -282,6 +643,18 @@
       syncBtn();
     }
 
+    panel.addEventListener('input', () => {
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        syncLiveMeta();
+        if (expanded) renderTree();
+        syncLivePreview();
+      }, 220);
+    });
+    panel.addEventListener('click', () => {
+      setTimeout(() => { syncLiveMeta(); syncLivePreview(); }, 120);
+    });
+
     btn.addEventListener('click', () => setExpanded(!expanded));
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) {
@@ -289,8 +662,7 @@
         return;
       }
       // Auto-close modal when user clicks "Chỉ lời giải" / "Đề + lời giải" / "Cài đặt in lời giải"
-      // so they immediately see the preview or print settings behind the modal.
-      if (expanded && e.target.closest('.sol-view-row button, [data-sol-view], [data-a="print-cfg"]')) {
+      if (expanded && e.target.closest('.sol-view-row button, [data-sol-view], [data-a="print-cfg"], [data-a="goprint"]')) {
         setTimeout(() => setExpanded(false), 60);
       }
     });
@@ -304,6 +676,7 @@
       panel.prepend(bar);
     }
     syncBtn();
+    syncLiveMeta();
   }
 
   function mountSinhtestButton() {

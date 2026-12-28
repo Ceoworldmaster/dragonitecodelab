@@ -1541,6 +1541,10 @@
       const BACKUP_KEY = 'examBuilder_backups_v1', BACKUP_MAX = 10;
       function readBackups() { try { const a = JSON.parse(localStorage.getItem(BACKUP_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
       function navToast(msg, bad) {
+        if (typeof window.showPokeToast === 'function') {
+          window.showPokeToast(msg, { tone: bad ? 'err' : 'ok' });
+          return;
+        }
         const old = document.getElementById('navToast'); if (old) old.remove();
         const d = document.createElement('div'); d.id = 'navToast'; d.className = 'no-print'; d.textContent = msg;
         d.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:10000;padding:.65rem 1.1rem;border-radius:.9rem;font:600 .86rem/1.4 "Be Vietnam Pro",sans-serif;color:#fff;box-shadow:0 14px 30px -12px rgba(0,0,0,.5);background:' + (bad ? '#DC2626' : '#0F766E');
@@ -1667,6 +1671,7 @@
         });
       })();
 
+      const _chipPokeMap = new WeakMap();
       function renderProblemTabs() {
         const row = document.getElementById('problemTabsRow');
         // đổi sang thư mục khác (hoặc chỉ còn 1 bài) thì tự thoát chế độ chọn nhiều
@@ -1679,18 +1684,39 @@
         Array.from(selectedProblems).forEach(p => { if (!problems.includes(p)) selectedProblems.delete(p); });
         const sel = selectMode;
         const keepScroll = row.scrollLeft;
+        function getChipPoke(p, i) {
+          if (window.PokeDexRand && typeof window.PokeDexRand.pick === 'function') {
+            if (!_chipPokeMap.has(p)) {
+              const pk = window.PokeDexRand.pick();
+              _chipPokeMap.set(p, pk);
+              // Fetch real Pokémon name & update matching chip label smoothly once loaded
+              window.PokeDexRand.resolveName(pk.id).then(nm => {
+                const cur = _chipPokeMap.get(p);
+                if (!nm || !cur || cur.id !== pk.id) return;
+                cur.name = nm;
+                document.querySelectorAll(`.poke-chip[data-poke-id="${pk.id}"] .poke-chip-name`).forEach(el => {
+                  el.textContent = nm;
+                });
+              });
+            }
+            return _chipPokeMap.get(p);
+          }
+          return POKEMON_THEME[i % POKEMON_THEME.length];
+        }
         row.innerHTML = problems.map((p, i) => {
-          const poke = POKEMON_THEME[i % POKEMON_THEME.length];
+          const poke = getChipPoke(p, i);
+          const pColor = poke.color || '#0EA5E9';
+          const pName = poke.name || `Pokémon #${poke.id}`;
           const realTitle = (i === activeProblemIdx)
             ? (document.getElementById('f-title')?.value || '')
             : ((p.state && p.state.meta && p.state.meta['f-title']) || '');
           const picked = sel && selectedProblems.has(p);
           return `
-      <div class="poke-chip${i === activeProblemIdx ? ' active' : ''}${sel ? ' selecting' : ''}${picked ? ' picked' : ''}" role="button" tabindex="0" draggable="${sel ? 'false' : 'true'}" data-idx="${i}" data-action="switch" data-q="${esc((poke.name + ' ' + (realTitle || p.name)).toLowerCase())}" style="--poke-color:${poke.color}" title="${esc(realTitle || p.name)}">
+      <div class="poke-chip${i === activeProblemIdx ? ' active' : ''}${sel ? ' selecting' : ''}${picked ? ' picked' : ''}" role="button" tabindex="0" draggable="${sel ? 'false' : 'true'}" data-idx="${i}" data-poke-id="${poke.id}" data-action="switch" data-q="${esc((pName + ' ' + (realTitle || p.name)).toLowerCase())}" style="--poke-color:${pColor}" title="${esc(realTitle || p.name)}">
         ${sel ? `<span class="poke-chip-check">${picked ? '✓' : ''}</span>` : ''}
-        <span class="poke-chip-avatar"><img src="${pokeSprite(poke.id)}" alt="${esc(poke.name)}" loading="lazy" onerror="this.style.display='none'"></span>
+        <span class="poke-chip-avatar"><img data-pk-rand-done="1" data-pk-chip-id="${poke.id}" crossorigin="anonymous" src="${pokeSprite(poke.id)}" alt="${esc(pName)}" loading="lazy" onerror="this.style.display='none'"></span>
         <span class="poke-chip-text nav-text">
-          <span class="poke-chip-name" data-idx="${i}" data-action="rename" style="color:${poke.color}">${esc(poke.name)}</span>
+          <span class="poke-chip-name" data-idx="${i}" data-action="rename" style="color:${pColor}">${esc(pName)}</span>
           <span class="poke-chip-sub">${esc(realTitle || p.name)}</span>
         </span>
         ${!sel ? `<span class="chip-ops nav-text">
@@ -1706,6 +1732,27 @@
         ${problems.length > 1 ? `<button class="poke-tool-btn" data-action="select-mode" title="Chọn nhiều bài"><i class="fa-solid fa-square-check"></i> Chọn nhiều</button>` : ''}
       </div>
     `);
+        // Sample real dominant color from each chip's Pokémon artwork & tint its chip border/name!
+        if (window.PokeDexRand) {
+          row.querySelectorAll('img[data-pk-chip-id]').forEach(im => {
+            const pid = Number(im.getAttribute('data-pk-chip-id'));
+            const chip = im.closest('.poke-chip');
+            const nameEl = chip && chip.querySelector('.poke-chip-name');
+            const probObj = chip ? problems[+chip.dataset.idx] : null;
+            const applyChipHex = (hex) => {
+              if (!hex || !chip) return;
+              chip.style.setProperty('--poke-color', hex);
+              if (nameEl) nameEl.style.color = hex;
+              if (probObj && _chipPokeMap.has(probObj)) _chipPokeMap.get(probObj).color = hex;
+            };
+            const onLd = () => {
+              const hx = window.PokeDexRand.sampleDominantHex(im, pid);
+              if (hx) applyChipHex(hx);
+            };
+            if (im.complete && im.naturalWidth > 0) onLd();
+            else im.addEventListener('load', onLd, { once: true });
+          });
+        }
         row.querySelectorAll('[data-action="switch"]').forEach(btn => {
           btn.addEventListener('click', e => {
             if (selectMode) { togglePickProblem(+btn.dataset.idx, e.shiftKey); return; }
@@ -1799,6 +1846,10 @@
       }
 
       function showBulkToast(msg) {
+        if (typeof window.showPokeToast === 'function') {
+          window.showPokeToast(msg);
+          return;
+        }
         const old = document.querySelector('.bulk-toast');
         if (old) old.remove();
         const t = document.createElement('div');
@@ -7940,7 +7991,19 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
               </div>
             </div>
             ${qiCardHtml()}
-            ${sol.subs.length ? sol.subs.map((u, ui) => subHtml(u, ui)).join('') : `<div class="v2-card sol-empty"><div class="sol-empty-ic">${ic('feather-pointed')}</div><b>Bài này chưa có lời giải</b><p>Chia lời giải thành các subtask (mỗi subtask có ý giải thích và code), giống file PDF lời giải.</p></div>`}
+            ${sol.subs.length ? sol.subs.map((u, ui) => subHtml(u, ui)).join('') : `<div class="v2-card sol-empty">
+              <div class="sol-empty-stage">
+                <span class="sol-empty-ring"></span>
+                <span class="sol-empty-ring r2"></span>
+                <img class="sol-empty-mew" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/151.png" alt="Mew" onerror="this.remove()">
+              </div>
+              <b>Bài này chưa có lời giải</b>
+              <p>Chia lời giải thành các subtask (mỗi subtask có ý giải thích và code mẫu), đồng bộ trực tiếp sang PDF &amp; Word lời giải.</p>
+              <div class="sol-empty-actions">
+                <button type="button" class="sol-btn pri" data-a="sub-add">${ic('list-check')} Thêm Subtask đầu tiên</button>
+                <button type="button" class="sol-btn" data-a="note-add">${ic('comment-dots')} Thêm Nhận xét</button>
+              </div>
+            </div>`}
             <div class="sol-add">${addMenu
               ? `<span class="sol-hint" style="align-self:center">Thêm mục:</span><button type="button" class="sol-btn pri" data-a="sub-add">${ic('list-check')} Subtask</button><button type="button" class="sol-btn pri" data-a="note-add">${ic('comment-dots')} Nhận xét</button><button type="button" class="sol-btn sm" data-a="add-menu">Huỷ</button>`
               : `<button type="button" class="sol-btn pri" data-a="add-menu">＋ Thêm mục</button>`}</div>
@@ -8699,6 +8762,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             const cssFiles = [
               'assets/css/print-base.css',
               'assets/css/core.css',
+              'assets/css/v2-ui.css',
               'assets/css/cover-page.css',
               'assets/css/solutions.css',
               'assets/css/exam-footer.css',
@@ -8857,6 +8921,13 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             }`;
           }
 
+          // Extract live compiled Tailwind Play CDN <style> CSS so PDF renders identically offline & in Headless Chromium!
+          const twCss = Array.from(document.querySelectorAll('style'))
+            .filter((st) => !st.id && st.textContent && (st.textContent.includes('--tw-') || st.textContent.includes('tailwindcss')))
+            .map((st) => st.textContent)
+            .join('\n');
+          const twFallbackScript = twCss ? '' : '<script src="https://cdn.tailwindcss.com"></script>';
+
           const titleText = String(o.title || (document.getElementById('f-title') || {}).value || 'Đề thi Tin học').replace(/[<>&]/g, '');
           const bodyCls = mode === 'plain' ? 'printing-plain' : 'printing-all';
 
@@ -8865,7 +8936,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
 <head>
   <meta charset="UTF-8">
   <title>${titleText}</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  ${twFallbackScript}
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/computer-modern@0.1.3/cmu-serif.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/computer-modern@0.1.3/cmu-typewriter-text.css">
@@ -8874,6 +8945,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <style>${twCss}</style>
   <style>${customFontsCss}\n:root{${fontVarCss}}</style>
   <style>${window.__pkExactCssCache}</style>
   <style>${dynStyles}\n${plainPageFallback}</style>

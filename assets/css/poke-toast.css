@@ -1,0 +1,203 @@
+/* PokéLab Studio — Unified Cyber-Neon Pokémon Toast Popup */
+#pkToastStack {
+  position: fixed;
+  right: 18px;
+  top: 72px;
+  z-index: 99999;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: min(380px, calc(100vw - 28px));
+  pointer-events: none;
+}
+
+.pkt-card {
+  --pkt-c: #0EA5E9;
+  --pkt-glow: rgba(14, 165, 233, 0.42);
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 11px 12px 13px 11px;
+  pointer-events: auto;
+  overflow: hidden;
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  color: #0F172A;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(241, 245, 249, 0.94));
+  border: 1.5px solid color-mix(in srgb, var(--pkt-c) 62%, transparent);
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  box-shadow: 0 18px 40px -14px rgba(15, 23, 42, 0.45), 0 0 22px -6px var(--pkt-glow);
+  backdrop-filter: blur(12px);
+  animation: pktIn 0.28s cubic-bezier(0.2, 0.9, 0.25, 1.15);
+  transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+html[data-theme="dark"] .pkt-card {
+  color: #F1F5F9;
+  background: linear-gradient(135deg, rgba(11, 20, 44, 0.95), rgba(7, 13, 30, 0.96));
+  border-color: color-mix(in srgb, var(--pkt-c) 68%, transparent);
+  box-shadow: 0 20px 44px -14px rgba(0, 0, 0, 0.72), 0 0 24px -6px var(--pkt-glow);
+}
+
+.pkt-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: linear-gradient(180deg, var(--pkt-c), color-mix(in srgb, var(--pkt-c) 35%, #ffffff));
+  box-shadow: 0 0 12px var(--pkt-c);
+}
+
+.pkt-card.tone-ok { --pkt-c: #10B981; --pkt-glow: rgba(16, 185, 129, 0.48); }
+.pkt-card.tone-warn { --pkt-c: #F59E0B; --pkt-glow: rgba(245, 158, 11, 0.5); }
+.pkt-card.tone-err { --pkt-c: #EF4444; --pkt-glow: rgba(239, 68, 68, 0.5); }
+.pkt-card.tone-info { --pkt-c: #0EA5E9; --pkt-glow: rgba(14, 165, 233, 0.48); }
+
+.pkt-card.pkt-out {
+  opacity: 0;
+  transform: translateY(-16px) translateX(18px) scale(0.95);
+}
+
+@keyframes pktIn {
+  from { opacity: 0; transform: translateY(-18px) translateX(24px) scale(0.93); }
+  to { opacity: 1; transform: translateY(0) translateX(0) scale(1); }
+}
+
+.pkt-sprite-box {
+  position: relative;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--pkt-c) 32%, transparent), rgba(15, 23, 42, 0.08) 72%);
+  border: 1.5px solid color-mix(in srgb, var(--pkt-c) 55%, transparent);
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+
+html[data-theme="dark"] .pkt-sprite-box {
+  background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--pkt-c) 36%, transparent), rgba(2, 6, 23, 0.55) 75%);
+}
+
+.pkt-sprite {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.35));
+  animation: pktBob 2.2s ease-in-out infinite;
+}
+
+.pkt-fallback-ic {
+  font-size: 18px;
+  color: var(--pkt-c);
+}
+
+@keyframes pktBob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2.5px); }
+}
+
+.pkt-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pkt-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pkt-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 1.5px 6px;
+  border-radius: 4px;
+  color: #fff;
+  background: var(--pkt-c);
+  box-shadow: 0 0 10px -2px var(--pkt-c);
+}
+
+.pkt-poke {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 700;
+  color: #64748B;
+}
+
+html[data-theme="dark"] .pkt-poke {
+  color: #94A3B8;
+}
+
+.pkt-msg {
+  font-size: 12.6px;
+  font-weight: 650;
+  line-height: 1.42;
+  color: #0F172A;
+  word-break: break-word;
+}
+
+html[data-theme="dark"] .pkt-msg {
+  color: #F1F5F9;
+}
+
+.pkt-x {
+  align-self: flex-start;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #64748B;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.pkt-x:hover {
+  background: rgba(148, 163, 184, 0.22);
+  color: var(--pkt-c);
+}
+
+.pkt-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.pkt-bar > i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, var(--pkt-c), color-mix(in srgb, var(--pkt-c) 55%, #fff));
+  transform-origin: left center;
+  animation: pktShrink var(--pkt-dur, 3600ms) linear forwards;
+}
+
+.pkt-card:hover .pkt-bar > i {
+  animation-play-state: paused;
+}
+
+@keyframes pktShrink {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
+}
+
+@media print {
+  #pkToastStack { display: none !important; }
+}
