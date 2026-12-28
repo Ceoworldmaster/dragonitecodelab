@@ -1,5 +1,5 @@
 /* =========================================================================
- * PokéLab Studio — Global Living Galactic FX & Continuous Color Morph Layer
+ * PokéLab Studio — Unified Signature Galactic Neon Background (from Thanks Page)
  * Shared across: index.html, sinh-test-trinh-duyet.html, stress-test.html, huong-dan.html
  * 100% disabled in @media print & body.ui-lite-mode!
  * ========================================================================= */
@@ -18,7 +18,36 @@
     --plfx-3 .85s cubic-bezier(.22, 1, .36, 1);
 }
 
-/* Fullscreen 60fps starfield + constellation + shooting star canvas */
+/* Override page body canvas to exact Thanks-Page galactic dark / stark porcelain light */
+@media screen {
+  html[data-theme="dark"],
+  html[data-theme="dark"] body {
+    background: #020510 !important;
+    background-image: none !important;
+  }
+  html:not([data-theme="dark"]),
+  html:not([data-theme="dark"]) body {
+    background: #F4F7FF !important;
+    background-image: none !important;
+  }
+  /* Quiet legacy static backdrop layers so the unified living stage shines cleanly */
+  .mgp-amb,
+  .poke-bg-blob,
+  body > .tg-amb,
+  body > .cfx-layer {
+    opacity: .18 !important;
+  }
+  /* Ensure printable paper sheets always remain 100% solid pure white */
+  #printSheet,
+  .print-sheet,
+  #plainPreview,
+  #plainPreview .plain-doc,
+  #solPreview .sd-prevpaper {
+    background: #FFFFFF !important;
+  }
+}
+
+/* Fullscreen 60fps starfield + constellation canvas (under UI blocks) */
 #plfxCanvas {
   position: fixed;
   inset: 0;
@@ -26,9 +55,328 @@
   height: 100vh;
   z-index: 0;
   pointer-events: none;
-  opacity: .72;
 }
-html[data-theme="dark"] #plfxCanvas { opacity: .92; }
+
+/* Shooting-star & falling neon spark canvas — sits UNDER translucent UI blocks! */
+#plfxMeteorCanvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .98;
+}
+html:not([data-theme="dark"]) #plfxMeteorCanvas { opacity: .82; }
+
+/* Exact Thanks-Page Triple-Stop Reactive Nebula */
+.plfx-nebula {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 52% 46% at 18% 20%, color-mix(in srgb, var(--plfx-1) 46%, transparent), transparent 65%),
+    radial-gradient(ellipse 50% 44% at 86% 80%, color-mix(in srgb, var(--plfx-2) 44%, transparent), transparent 65%),
+    radial-gradient(ellipse 40% 30% at 62% 14%, color-mix(in srgb, var(--plfx-3) 28%, transparent), transparent 60%);
+}
+html:not([data-theme="dark"]) .plfx-nebula {
+  background:
+    radial-gradient(ellipse 50% 44% at 12% 18%, color-mix(in srgb, var(--plfx-1) 30%, transparent), transparent 60%),
+    radial-gradient(ellipse 48% 42% at 90% 82%, color-mix(in srgb, var(--plfx-2) 30%, transparent), transparent 60%),
+    radial-gradient(ellipse 38% 28% at 58% 12%, color-mix(in srgb, var(--plfx-3) 20%, transparent), transparent 58%);
+}
+
+/* Exact Thanks-Page 3D Perspective Scrolling Cyber Grid Floor */
+.plfx-floor {
+  position: fixed;
+  left: -24%;
+  right: -24%;
+  bottom: -8%;
+  height: 46vh;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--plfx-2) 30%, transparent) 1.5px, transparent 1.5px),
+    linear-gradient(to bottom, color-mix(in srgb, var(--plfx-2) 30%, transparent) 1.5px, transparent 1.5px);
+  background-size: 54px 54px;
+  transform: perspective(500px) rotateX(68deg);
+  transform-origin: bottom center;
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, .92) 0%, rgba(0, 0, 0, .38) 55%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, .92) 0%, rgba(0, 0, 0, .38) 55%, transparent 100%);
+  animation: plfxFloorRun 4.2s linear infinite;
+}
+@keyframes plfxFloorRun {
+  from { background-position: 0 0; }
+  to { background-position: 0 54px; }
+}
+
+/* Floating Neon Wireframe Geometric Shapes — UNDER translucent UI blocks! */
+.plfx-geo-wrap {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.plfx-geo {
+  position: absolute;
+  opacity: .68;
+  stroke: var(--plfx-2);
+  fill: none;
+  stroke-width: 2.2;
+  filter: drop-shadow(0 0 12px var(--plfx-2));
+  animation: plfxGeoDrift var(--d, 14s) ease-in-out infinite alternate;
+}
+.plfx-geo.alt {
+  stroke: var(--plfx-1);
+  filter: drop-shadow(0 0 12px var(--plfx-1));
+}
+.plfx-geo.gold {
+  stroke: var(--plfx-3);
+  filter: drop-shadow(0 0 12px var(--plfx-3));
+}
+html:not([data-theme="dark"]) .plfx-geo { opacity: .52; }
+@keyframes plfxGeoDrift {
+  from { transform: translate(0, 0) rotate(0deg) scale(1); }
+  to { transform: translate(var(--tx, 22px), var(--ty, -24px)) rotate(var(--rt, 54deg)) scale(1.08); }
+}
+
+/* 3 Continuous Neon Marquee Ticker Ribbons — UNDER translucent UI blocks! */
+.plfx-tickers {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.plfx-tk-band {
+  position: fixed;
+  left: -10%;
+  right: -10%;
+  overflow: hidden;
+  white-space: nowrap;
+  padding: 5px 0;
+  border-top: 1px solid color-mix(in srgb, var(--tc, var(--plfx-2)) 68%, transparent);
+  border-bottom: 1px solid color-mix(in srgb, var(--tc, var(--plfx-2)) 68%, transparent);
+  background: color-mix(in srgb, var(--tc, var(--plfx-2)) 16%, transparent);
+  transform: rotate(var(--rot, 0deg));
+  opacity: .78;
+  pointer-events: none;
+}
+html:not([data-theme="dark"]) .plfx-tk-band { opacity: .58; }
+.plfx-tk-track {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .16em;
+  color: var(--tc, var(--plfx-2));
+  text-shadow: 0 0 12px var(--tc, var(--plfx-2));
+  animation: plfxTkLeft var(--spd, 26s) linear infinite;
+}
+.plfx-tk-band.rev .plfx-tk-track { animation-name: plfxTkRight; }
+@keyframes plfxTkLeft { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes plfxTkRight { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+
+/* =========================================================================
+ * UI Glass Layering: Keep all blocks ABOVE FX with subtle frosted opacity
+ * so shooting stars, shapes & tickers softly gleam through without hurt legibility!
+ * ========================================================================= */
+@media screen {
+  main.print-wrap,
+  #navDock,
+  .tg-wrap,
+  .st-shell,
+  .g-shell {
+    position: relative;
+    z-index: 2;
+  }
+
+  /* ---------- DARK MODE: 45% Outer Panels + Crisp Inner Glass ---------- */
+  html[data-theme="dark"] {
+    --st-card: rgba(9, 16, 36, .45);
+    --st-subbar: rgba(12, 21, 46, .58);
+    --st-ed-bg: rgba(7, 13, 28, .62);
+    --st-gut-bg: rgba(5, 10, 22, .58);
+    --g-surface: rgba(10, 18, 40, .45);
+    --g-surface-2: rgba(16, 26, 54, .58);
+  }
+  html[data-theme="dark"] header.poke-topbar,
+  html[data-theme="dark"] .g-top {
+    background: rgba(7, 13, 30, .76) !important;
+    backdrop-filter: blur(8px) saturate(130%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(130%) !important;
+  }
+  /* Big outer container blocks: 45% opacity */
+  html[data-theme="dark"] #navSidebar,
+  html[data-theme="dark"] #formPanel,
+  html[data-theme="dark"] .tg-cfg-card,
+  html[data-theme="dark"] .tg-col-pal,
+  html[data-theme="dark"] .tg-col-mid,
+  html[data-theme="dark"] .tg-col-full,
+  html[data-theme="dark"] .tg-col-right,
+  html[data-theme="dark"] .st-nav,
+  html[data-theme="dark"] .st-toolbar,
+  html[data-theme="dark"] .st-col,
+  html[data-theme="dark"] .g-hero,
+  html[data-theme="dark"] .g-card,
+  html[data-theme="dark"] .g-prog-card,
+  html[data-theme="dark"] .g-lab,
+  html[data-theme="dark"] .g-tabs {
+    background: rgba(9, 16, 36, .45) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  /* Inner cards & editors: balanced readability */
+  html[data-theme="dark"] #formPanel [data-panel="meta"] > div:not(.pk-tab-banner),
+  html[data-theme="dark"] #formPanel [data-panel="body"] > div:not(.pk-tab-banner):not(.pk-body-nav),
+  html[data-theme="dark"] #formPanel [data-panel="io"] .io-card,
+  html[data-theme="dark"] #formPanel [data-panel="sub"] .sub-card,
+  html[data-theme="dark"] #formPanel [data-panel="solx"] .v2-card,
+  html[data-theme="dark"] #formPanel .ptg-card,
+  html[data-theme="dark"] #formPanel .pk-tab-banner,
+  html[data-theme="dark"] #navSidebar .folder-chip,
+  html[data-theme="dark"] #navSidebar .folder-row,
+  html[data-theme="dark"] #navSidebar .poke-chip,
+  html[data-theme="dark"] #navSidebar .poke-tool-btn,
+  html[data-theme="dark"] #navSidebar .folder-add-btn,
+  html[data-theme="dark"] .tg-blk,
+  html[data-theme="dark"] .tg-pal-item,
+  html[data-theme="dark"] .tg-sub-bar,
+  html[data-theme="dark"] .tg-sol-card,
+  html[data-theme="dark"] .tg-full-card,
+  html[data-theme="dark"] .g-squad-card,
+  html[data-theme="dark"] .g-chk {
+    background: rgba(11, 20, 42, .64) !important;
+  }
+  html[data-theme="dark"] #formPanel .field-input,
+  html[data-theme="dark"] #formPanel input[type="text"],
+  html[data-theme="dark"] #formPanel input[type="url"],
+  html[data-theme="dark"] #formPanel input[type="number"],
+  html[data-theme="dark"] #formPanel textarea:not(.ais-textarea),
+  html[data-theme="dark"] #formPanel select,
+  html[data-theme="dark"] .tg-field input,
+  html[data-theme="dark"] .tg-field select {
+    background: rgba(6, 12, 28, .74) !important;
+  }
+
+  /* ---------- LIGHT MODE: 45% Outer Panels + Crisp Inner Glass ---------- */
+  html:not([data-theme="dark"]) {
+    --st-card: rgba(255, 255, 255, .45);
+    --st-subbar: rgba(241, 246, 255, .64);
+    --st-ed-bg: rgba(255, 255, 255, .64);
+    --st-gut-bg: rgba(240, 246, 255, .64);
+    --g-surface: rgba(255, 255, 255, .45);
+    --g-surface-2: rgba(244, 248, 255, .62);
+  }
+  html:not([data-theme="dark"]) header.poke-topbar,
+  html:not([data-theme="dark"]) .g-top {
+    background: rgba(255, 255, 255, .82) !important;
+    backdrop-filter: blur(8px) saturate(130%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(130%) !important;
+  }
+  html:not([data-theme="dark"]) #navSidebar,
+  html:not([data-theme="dark"]) #formPanel,
+  html:not([data-theme="dark"]) .tg-cfg-card,
+  html:not([data-theme="dark"]) .tg-col-pal,
+  html:not([data-theme="dark"]) .tg-col-mid,
+  html:not([data-theme="dark"]) .tg-col-full,
+  html:not([data-theme="dark"]) .tg-col-right,
+  html:not([data-theme="dark"]) .st-nav,
+  html:not([data-theme="dark"]) .st-toolbar,
+  html:not([data-theme="dark"]) .st-col,
+  html:not([data-theme="dark"]) .g-hero,
+  html:not([data-theme="dark"]) .g-card,
+  html:not([data-theme="dark"]) .g-prog-card,
+  html:not([data-theme="dark"]) .g-lab,
+  html:not([data-theme="dark"]) .g-tabs {
+    background: rgba(255, 255, 255, .45) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  html:not([data-theme="dark"]) #formPanel [data-panel="meta"] > div:not(.pk-tab-banner),
+  html:not([data-theme="dark"]) #formPanel [data-panel="body"] > div:not(.pk-tab-banner):not(.pk-body-nav),
+  html:not([data-theme="dark"]) #formPanel [data-panel="io"] .io-card,
+  html:not([data-theme="dark"]) #formPanel [data-panel="sub"] .sub-card,
+  html:not([data-theme="dark"]) #formPanel [data-panel="solx"] .v2-card,
+  html:not([data-theme="dark"]) #formPanel .ptg-card,
+  html:not([data-theme="dark"]) #formPanel .pk-tab-banner,
+  html:not([data-theme="dark"]) #navSidebar .folder-chip,
+  html:not([data-theme="dark"]) #navSidebar .folder-row,
+  html:not([data-theme="dark"]) #navSidebar .poke-chip,
+  html:not([data-theme="dark"]) #navSidebar .poke-tool-btn,
+  html:not([data-theme="dark"]) #navSidebar .folder-add-btn,
+  html:not([data-theme="dark"]) .tg-blk,
+  html:not([data-theme="dark"]) .tg-pal-item,
+  html:not([data-theme="dark"]) .tg-sub-bar,
+  html:not([data-theme="dark"]) .tg-sol-card,
+  html:not([data-theme="dark"]) .tg-full-card,
+  html:not([data-theme="dark"]) .g-squad-card,
+  html:not([data-theme="dark"]) .g-chk {
+    background: rgba(255, 255, 255, .70) !important;
+  }
+  html:not([data-theme="dark"]) #formPanel .field-input,
+  html:not([data-theme="dark"]) #formPanel input[type="text"],
+  html:not([data-theme="dark"]) #formPanel input[type="url"],
+  html:not([data-theme="dark"]) #formPanel input[type="number"],
+  html:not([data-theme="dark"]) #formPanel textarea:not(.ais-textarea),
+  html:not([data-theme="dark"]) #formPanel select,
+  html:not([data-theme="dark"]) .tg-field input,
+  html:not([data-theme="dark"]) .tg-field select {
+    background: rgba(255, 255, 255, .78) !important;
+  }
+
+  /* ---------- Sinh Test Studio: firmer opacity for dense code/block readability ---------- */
+  html[data-theme="dark"] .tg-cfg-card,
+  html[data-theme="dark"] .tg-col-pal,
+  html[data-theme="dark"] .tg-col-mid,
+  html[data-theme="dark"] .tg-col-full,
+  html[data-theme="dark"] .tg-col-right {
+    background: rgba(9, 16, 36, .66) !important;
+  }
+  html[data-theme="dark"] .tg-blk,
+  html[data-theme="dark"] .tg-pal-item,
+  html[data-theme="dark"] .tg-sub-bar,
+  html[data-theme="dark"] .tg-sol-card,
+  html[data-theme="dark"] .tg-full-card {
+    background: rgba(11, 20, 42, .76) !important;
+  }
+  html[data-theme="dark"] .tg-field input,
+  html[data-theme="dark"] .tg-field select {
+    background: rgba(6, 12, 28, .82) !important;
+  }
+  html:not([data-theme="dark"]) .tg-cfg-card,
+  html:not([data-theme="dark"]) .tg-col-pal,
+  html:not([data-theme="dark"]) .tg-col-mid,
+  html:not([data-theme="dark"]) .tg-col-full,
+  html:not([data-theme="dark"]) .tg-col-right {
+    background: rgba(255, 255, 255, .66) !important;
+  }
+  html:not([data-theme="dark"]) .tg-blk,
+  html:not([data-theme="dark"]) .tg-pal-item,
+  html:not([data-theme="dark"]) .tg-sub-bar,
+  html:not([data-theme="dark"]) .tg-sol-card,
+  html:not([data-theme="dark"]) .tg-full-card {
+    background: rgba(255, 255, 255, .80) !important;
+  }
+  html:not([data-theme="dark"]) .tg-field input,
+  html:not([data-theme="dark"]) .tg-field select {
+    background: rgba(255, 255, 255, .86) !important;
+  }
+
+  /* Guarantee printable A4 sheets stay 100% solid pure white */
+  #printSheet,
+  .print-sheet,
+  #plainPreview,
+  #plainPreview .plain-doc,
+  #solPreview .sd-prevpaper,
+  #printAllContainer {
+    background: #FFFFFF !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+}
 
 /* Continuous top neon energy rail sweeping across every page */
 .plfx-top-rail {
@@ -52,11 +400,11 @@ html[data-theme="dark"] #plfxCanvas { opacity: .92; }
 /* Reactive glowing viewport corner brackets */
 .plfx-corner {
   position: fixed;
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   z-index: 8800;
   pointer-events: none;
-  opacity: .68;
+  opacity: .72;
   border: 2.5px solid var(--plfx-2);
   filter: drop-shadow(0 0 6px var(--plfx-2));
   transition: border-color .7s ease, filter .7s ease;
@@ -66,29 +414,13 @@ html[data-theme="dark"] #plfxCanvas { opacity: .92; }
 .plfx-corner.bl { bottom: 8px; left: 8px; border-right: 0; border-top: 0; border-color: var(--plfx-1); filter: drop-shadow(0 0 6px var(--plfx-1)); }
 .plfx-corner.br { bottom: 8px; right: 8px; border-left: 0; border-top: 0; }
 
-/* Ambient bottom aurora pulse */
-.plfx-glow {
-  position: fixed;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  background:
-    radial-gradient(ellipse 46% 36% at 10% 16%, color-mix(in srgb, var(--plfx-1) 18%, transparent), transparent 64%),
-    radial-gradient(ellipse 44% 34% at 92% 84%, color-mix(in srgb, var(--plfx-2) 18%, transparent), transparent 64%);
-}
-html[data-theme="light"] .plfx-glow {
-  background:
-    radial-gradient(ellipse 44% 34% at 8% 14%, color-mix(in srgb, var(--plfx-1) 12%, transparent), transparent 64%),
-    radial-gradient(ellipse 42% 32% at 92% 86%, color-mix(in srgb, var(--plfx-2) 12%, transparent), transparent 64%);
-}
-
-/* Sync subtle reactive accent glow onto the Donate button too! */
+/* Sync reactive accent glow onto the Donate button */
 #pokeDonateFab {
   border-color: var(--plfx-3) !important;
   box-shadow: 0 0 18px -4px color-mix(in srgb, var(--plfx-1) 55%, transparent) !important;
 }
 
-/* Neon burst shards on click accents */
+/* Neon burst shards on double-click accents */
 .plfx-shard {
   position: fixed;
   z-index: 99992;
@@ -103,20 +435,29 @@ html[data-theme="light"] .plfx-glow {
 
 /* Zero distraction in Lite Mode, Reduced Motion, or Print! */
 body.ui-lite-mode #plfxCanvas,
+body.ui-lite-mode #plfxMeteorCanvas,
+body.ui-lite-mode .plfx-nebula,
+body.ui-lite-mode .plfx-floor,
+body.ui-lite-mode .plfx-geo-wrap,
+body.ui-lite-mode .plfx-tickers,
 body.ui-lite-mode .plfx-top-rail,
-body.ui-lite-mode .plfx-corner,
-body.ui-lite-mode .plfx-glow { display: none !important; }
+body.ui-lite-mode .plfx-corner { display: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .plfx-top-rail { animation: none !important; }
-  #plfxCanvas { display: none !important; }
+  .plfx-top-rail, .plfx-floor, .plfx-geo, .plfx-tk-track { animation: none !important; }
+  #plfxCanvas, #plfxMeteorCanvas { display: none !important; }
 }
 
 @media print {
+  html, body { background: #FFFFFF !important; background-image: none !important; }
   #plfxCanvas,
+  #plfxMeteorCanvas,
+  .plfx-nebula,
+  .plfx-floor,
+  .plfx-geo-wrap,
+  .plfx-tickers,
   .plfx-top-rail,
   .plfx-corner,
-  .plfx-glow,
   .plfx-shard {
     display: none !important;
     opacity: 0 !important;
