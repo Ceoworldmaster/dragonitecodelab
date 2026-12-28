@@ -169,10 +169,12 @@
       <button type="button" class="g-tab on" data-gtab="all"><i class="fa-solid fa-grip"></i> Tất cả</button>
       <button type="button" class="g-tab" data-gtab="exam"><i class="fa-solid fa-pen-nib"></i> Soạn đề</button>
       <button type="button" class="g-tab" data-gtab="testgen"><i class="fa-solid fa-cubes"></i> Sinh test</button>
+      <button type="button" class="g-tab" data-gtab="stress"><i class="fa-solid fa-scale-balanced"></i> Stress &amp; ZIP</button>
       <button type="button" class="g-tab" data-gtab="ai"><i class="fa-solid fa-wand-magic-sparkles"></i> AI Studio</button>
       <button type="button" class="g-tab" data-gtab="skill"><i class="fa-solid fa-download"></i> Tải AI Skill</button>
       <button type="button" class="g-tab" data-gtab="print"><i class="fa-solid fa-print"></i> In &amp; Chia sẻ</button>
       <button type="button" class="g-tab" data-gtab="keys"><i class="fa-solid fa-keyboard"></i> Phím tắt &amp; FAQ</button>
+      <button type="button" class="g-tab" data-gtab="privacy"><i class="fa-solid fa-shield-halved"></i> Bảo mật</button>
     </nav>
 
     <!-- ==================== SECTION: SOẠN ĐỀ THI ==================== -->
@@ -523,6 +525,82 @@ có Ràng buộc chung riêng, 3 subtask (30/30/40 điểm), 2 test mẫu có gi
       </div>
     </section>
 
+    <!-- ==================== SECTION: STRESS TEST, CHECKER & GÓI .ZIP ==================== -->
+    <section class="g-sec" id="stress-zip-guide" data-cat="stress">
+      <div class="g-sec-head">
+        <h2><span class="g-sec-ico gold"><i class="fa-solid fa-scale-balanced"></i></span> Stress Test Arena · Checker · Sinh Test Tốc Độ Cao · Gói .ZIP</h2>
+        <a href="/stress-test" class="g-pill gold"><i class="fa-solid fa-bolt"></i> Mở Stress Arena</a>
+      </div>
+
+      <div class="g-grid c2">
+        <article class="g-card" data-search="stress test 4 cột kéo giãn streaming sinh tới đâu chấm tới đó verdict ac wa tle rte mle ce">
+          <div class="g-card-top">
+            <span class="g-ci a"><i class="fa-solid fa-bolt"></i></span>
+            <h3>Stress Test 4 cột kéo giãn &amp; Màu Verdict chuẩn</h3>
+          </div>
+          <p>Bố cục IDE 4 cột cố định <code>100vh</code>: <b>(1) Code sinh .INP</b> (C++/Python/JS) · <b>(2) Code chuẩn</b> · <b>(3) Code trâu</b> · <b>(4) Diff đối chiếu từng dòng</b>. Mọi vạch chia dọc/ngang đều kéo giãn mượt mà.</p>
+          <ul>
+            <li><b>Sinh tới đâu — chấm tới đó</b>: tiết kiệm RAM, dừng ngay ở test đầu tiên lệch khi bật <i>Dừng ngay khi WA</i>.</li>
+            <li>Hỗ trợ <code>Promise.allSettled</code> cho đợt C++/Python: 1 bên lỗi vẫn giữ đủ thông tin test lỗi &amp; verdict!</li>
+          </ul>
+          <div class="g-verdicts" aria-label="Bảng màu verdict">
+            <span class="g-vp ac">AC · Xanh lá</span>
+            <span class="g-vp wa">WA · Đỏ</span>
+            <span class="g-vp tle">TLE · Xám</span>
+            <span class="g-vp rte">RTE · Vàng</span>
+            <span class="g-vp mle">MLE · Cam</span>
+            <span class="g-vp ce">CE · Tím</span>
+          </div>
+        </article>
+
+        <article class="g-card" data-search="custom checker ai sinh checker 6 chế độ so sánh float unordered strict nocase">
+          <div class="g-card-top">
+            <span class="g-ci v"><i class="fa-solid fa-shield-check"></i></span>
+            <h3>Custom Checker &amp; AI tự sinh Checker</h3>
+          </div>
+          <p>Dùng chung giữa <b>Sinh test</b> và <b>Stress Test</b>! Chọn ngay <b>6 chế độ so sánh Offline</b> không cần server:</p>
+          <ul>
+            <li>Bỏ khoảng trắng thừa (<code>ws</code>), Chính xác tuyệt đối (<code>strict</code>), Số thực <code>1e-6</code> / <code>1e-9</code>, Không phân biệt hoa/thường (<code>nocase</code>), Không xét thứ tự (<code>unordered</code>).</li>
+            <li>Bài có nhiều đáp án đúng? Chọn <b>Custom Checker</b> — chưa có file thì bấm nút AI để tự sinh checker chuẩn <b>C++ / Python / JS</b> theo đề bài!</li>
+          </ul>
+          <span class="g-badge new">Tự động AI</span>
+        </article>
+
+        <article class="g-card" data-search="lặp theo biến k lần không in trùng tải file gen tự động chuyển cpp python sang js verify samples subtask phần trăm">
+          <div class="g-card-top">
+            <span class="g-ci g"><i class="fa-solid fa-gauge-high"></i></span>
+            <h3>Lặp theo biến · Tải file Gen · Tự chuyển C++/Py → JS</h3>
+          </div>
+          <ul>
+            <li><b>Lặp theo biến / SL</b>: trong khối <i>Lặp T lần</i> chọn <code>Theo biến / SL</code> (vd <code>k</code>, <code>q</code>, <code>n+m</code>, <code>2*k</code>) — mặc định <b>không in lại biến</b>, hỗ trợ <code>k=0</code>, cảnh báo nếu biến chưa khai báo ở trên.</li>
+            <li><b>Tải file sinh test</b> (<code>gen.py</code> / <code>gen.cpp</code> / <code>gen.js</code>) trực tiếp trong tab Code Gen, <b>chạy đúng file</b> thay vì rơi về khối.</li>
+            <li><b>Tự động AI → JS</b>: vừa tải file C++/Python (hoặc bấm <code>⚡ → JS</code>), AI tự dịch sang JS, kiểm tra cú pháp và điền sẵn vào tab <b>JS</b> để sinh test cực nhanh ngay trên trình duyệt.</li>
+            <li><b>Verify Samples</b> kiểm tra <code>#test1, #test2…</code> trong đề; ô <b>Tỉ lệ % Subtask</b> cho phép xoá trắng/nhập tay mượt mà không bị kẹt số 1.</li>
+          </ul>
+          <span class="g-badge new">Tăng tốc 10×</span>
+        </article>
+
+        <article class="g-card" data-search="xuất gói zip 3 thư mục 5 file color.pdf raw.pdf docx editorial.pdf editorial.docx import.json">
+          <div class="g-card-top">
+            <span class="g-ci"><i class="fa-solid fa-box-archive"></i></span>
+            <h3>Cấu trúc Gói .ZIP hoàn chỉnh (1-click)</h3>
+          </div>
+          <p>Dù bấm tải gói từ <b>Trang chính (/)</b> hay <b>Sinh Test (/sinhtest-studio)</b>, PDF luôn được kết xuất bằng <b>đúng CSS chính của trang soạn đề</b> (qua iframe ẩn <code>/?pkg_helper=1</code>) và gom gọn như sau:</p>
+          <div class="g-tree-box">&lt;MÃ BÀI&gt;/
+├── README.txt
+├── &lt;MÃ BÀI&gt;_import.json         # Nhập lại nguyên đề vào web (v2)
+├── 01_De_Thi/                   # Đúng 5 file PDF/DOCX sắc nét
+│   ├── &lt;MÃ BÀI&gt;_color.pdf       # Bản màu 80% (không lời giải)
+│   ├── &lt;MÃ BÀI&gt;_raw.pdf         # Thuần đen trắng (không lời giải)
+│   ├── &lt;MÃ BÀI&gt;.docx            # Word đề bài (tiêu đề bảng căn giữa)
+│   ├── &lt;MÃ BÀI&gt;_editorial.pdf   # Lời giải riêng (nếu có)
+│   └── &lt;MÃ BÀI&gt;_editorial.docx  # Word lời giải riêng (nếu có)
+├── 02_Test_Va_Cham/             # samples/, tests/, yaml/ini/domjudge
+└── 03_Code/                     # gen/solve/checker đủ C++ / Py / JS</div>
+        </article>
+      </div>
+    </section>
+
     <!-- ==================== SECTION: PHÍM TẮT & FAQ ==================== -->
     <section class="g-sec" data-cat="keys">
       <div class="g-sec-head">
@@ -568,6 +646,66 @@ có Ràng buộc chung riêng, 3 subtask (30/30/40 điểm), 2 test mẫu có gi
           <summary>Khi code C++ solution bị lỗi biên dịch, làm sao xem chi tiết lỗi?</summary>
           <div class="ans">Popup <b>Psyduck</b> sẽ tự mở và hiển thị <code>output.log</code> được tô màu rõ ràng, đã lược bỏ đường dẫn thư mục tạm. Bấm nút <b>Copy log</b> để sao chép nhanh hoặc nhấn <code>Esc</code> để đóng.</div>
         </details>
+        <details data-search="argc is not defined lỗi js gen.cpp">
+          <summary>Vì sao code JS dịch từ <code>gen.cpp</code> từng báo <code>argc is not defined</code>?</summary>
+          <div class="ans">Do bản C++ có <code>int main(int argc, char* argv[])</code>. Hệ thống giờ đã cung cấp sẵn <code>argc</code>, <code>argv</code>, <code>seed</code>, <code>rand</code>, <code>randint</code> trong sandbox JS ở cả Sinh Test và Stress Arena — đồng thời siết prompt AI để bản dịch mới dùng thẳng <code>testIdx</code>, <code>totalTests</code> và <code>rng(l, r)</code>.</div>
+        </details>
+        <details data-search="render offline ngủ thanh trạng thái đánh thức">
+          <summary>Thanh trạng thái báo Render đang ngủ hoặc Offline thì làm sao?</summary>
+          <div class="ans">Bấm trực tiếp vào pill <b>Render / Server</b> trên thanh tiêu đề để đánh thức hoặc kiểm tra lại. Chế độ Soạn đề, Preview, Lưu nháp, Stress JS Offline và xuất Word/JSON vẫn chạy bình thường ngay cả khi mất mạng.</div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ==================== SECTION: PRIVACY POLICY & TERMS ==================== -->
+    <section class="g-sec" id="privacy-policy" data-cat="privacy">
+      <div class="g-sec-head">
+        <h2><span class="g-sec-ico green"><i class="fa-solid fa-shield-halved"></i></span> Chính sách Bảo mật &amp; Quyền riêng tư (Privacy Policy)</h2>
+      </div>
+
+      <div class="g-priv-banner">
+        <div>
+          <b>Cam kết minh bạch — Tôn trọng tuyệt đối dữ liệu đề thi của bạn</b>
+          <small>Cập nhật gần nhất: 28/12/2026 · Áp dụng cho toàn bộ hệ sinh thái <b>PokéLab Studio</b> (<code>pokelabstudio.vercel.app</code>)</small>
+        </div>
+        <span class="g-badge">Local-First · Không bán dữ liệu</span>
+      </div>
+
+      <div class="g-priv-grid">
+        <article class="g-priv-card" data-search="privacy policy lưu trữ cục bộ localstorage indexeddb dữ liệu riêng tư">
+          <h3><i class="fa-solid fa-hard-drive"></i> 1. Dữ liệu được lưu ở đâu?</h3>
+          <p>PokéLab Studio hoạt động theo nguyên tắc <b>Local-First</b>. Toàn bộ đề thi, thư mục, bài mẫu, cài đặt trang bìa, phông chữ tuỳ chỉnh và bản nháp Sinh test / Stress Test được lưu trực tiếp trong trình duyệt của bạn (<code>localStorage</code> &amp; <code>IndexedDB</code>).</p>
+          <ul>
+            <li>Chúng tôi <b>không yêu cầu đăng ký tài khoản</b> và không lưu mật khẩu cá nhân.</li>
+            <li>Bạn có toàn quyền xuất sao lưu (<code>.json</code> / <code>.zip</code>) hoặc xoá sạch dữ liệu bất cứ lúc nào.</li>
+          </ul>
+        </article>
+
+        <article class="g-priv-card" data-search="privacy policy gemini ai render biên dịch xử lý tạm thời">
+          <h3><i class="fa-solid fa-microchip"></i> 2. Xử lý khi dùng AI &amp; Máy chủ biên dịch</h3>
+          <p>Chỉ khi bạn chủ động bấm các tính năng trực tuyến, dữ liệu mới được gửi qua kết nối mã hoá HTTPS:</p>
+          <ul>
+            <li><b>Biên dịch &amp; sinh test C++/Python / Xuất PDF</b>: gửi tạm lên máy chủ biên dịch (Render/Local) trong thư mục tạm và <b>tự xoá ngay sau khi trả kết quả</b>.</li>
+            <li><b>AI Studio / Test Architect / Chuyển C++/Py → JS / AI Checker</b>: gửi nội dung liên quan qua API Gemini chỉ để phản hồi yêu cầu của bạn; không tự ý gửi đề khi bạn không kích hoạt tính năng AI.</li>
+          </ul>
+        </article>
+
+        <article class="g-priv-card" data-search="privacy policy link chia sẻ share tạm thời qr ủng hộ donate">
+          <h3><i class="fa-solid fa-share-nodes"></i> 3. Link chia sẻ tạm &amp; Ủng hộ (Donate)</h3>
+          <ul>
+            <li><b>Link chia sẻ (<code>?share=</code>)</b>: chỉ tạo khi bạn bấm Chia sẻ, tự hết hạn theo thời lượng bạn chọn (1h–6h). Người nhận mở trên phiên cô lập — không ghi đè dữ liệu gốc của bạn.</li>
+            <li><b>Mã QR Ủng hộ</b>: là ảnh tĩnh <code>assets/img/qr.png</code>. Web <b>không thu thập, không lưu trữ và không xử lý</b> bất kỳ thông tin thẻ hay tài khoản ngân hàng nào.</li>
+          </ul>
+        </article>
+
+        <article class="g-priv-card" data-search="privacy policy điều khoản sử dụng bản quyền cookie theo dõi quảng cáo">
+          <h3><i class="fa-solid fa-scale-balanced"></i> 4. Cookie, Quảng cáo &amp; Điều khoản</h3>
+          <ul>
+            <li><b>Không quảng cáo · Không tracking bán dữ liệu</b>: web không cài cookie theo dõi bên thứ ba nhằm mục đích tiếp thị.</li>
+            <li>Mọi đề thi, bộ test và mã nguồn bạn tạo ra thuộc <b>toàn quyền sở hữu của bạn</b>.</li>
+            <li>Vui lòng không tải lên mã độc hoặc sử dụng máy chủ biên dịch để tấn công hệ thống. Đội ngũ <b>PokéLab Studio</b> có thể cập nhật chính sách này để phù hợp tính năng mới.</li>
+          </ul>
+        </article>
       </div>
     </section>
 
@@ -576,9 +714,55 @@ có Ràng buộc chung riêng, 3 subtask (30/30/40 điểm), 2 test mẫu có gi
       Không tìm thấy mục nào khớp từ khoá. Thử xoá ô tìm kiếm hoặc chuyển tab <b>Tất cả</b> nhé!
     </div>
 
-    <footer class="g-foot">
-      <span class="g-ball" aria-hidden="true"></span>
-      <span>Chúc Trainer soạn đề &amp; sinh test thật mượt — bắt trọn mọi bài toán!</span>
+    <footer class="g-foot-pro" aria-label="Thông tin nhóm phát triển">
+      <div class="g-foot-grid">
+        <div>
+          <div class="g-foot-brand">
+            <img src="assets/img/logomain.png" alt="PokéLab Studio">
+            <div>
+              <b>PokéLab Studio</b>
+              <small>OI / HSG EXAM &amp; TEST ECOSYSTEM</small>
+            </div>
+          </div>
+          <p class="g-foot-desc">
+            Nền tảng soạn đề thi Tin học chuẩn in, sinh bộ test đa ngôn ngữ, Stress Test đối chiếu &amp; đóng gói <code>.ZIP</code> hoàn chỉnh — miễn phí cho cộng đồng giáo viên và học sinh yêu thuật toán.
+          </p>
+        </div>
+
+        <div class="g-foot-col">
+          <h4>// Người phát triển</h4>
+          <div class="g-creator-chip">
+            <i class="fa-solid fa-dragon" style="color:#F97316;font-size:1.1rem"></i>
+            <div>
+              <b>Ceo_dragonite</b>
+              <small>Ý tưởng · Kiến trúc · Core Studio</small>
+            </div>
+          </div>
+          <div class="g-creator-chip">
+            <i class="fa-solid fa-crown" style="color:#38BDF8;font-size:1.05rem"></i>
+            <div>
+              <b>Ceoworldmaster</b>
+              <small>Đồng sáng lập · Hệ thống &amp; Trải nghiệm</small>
+            </div>
+          </div>
+        </div>
+
+        <div class="g-foot-col">
+          <h4>// Điều hướng nhanh</h4>
+          <nav class="g-foot-links">
+            <a href="/"><i class="fa-solid fa-pen-nib"></i> Trình soạn đề thi</a>
+            <a href="/sinhtest-studio"><i class="fa-solid fa-cubes"></i> Sinh bộ test Studio</a>
+            <a href="/stress-test"><i class="fa-solid fa-scale-balanced"></i> Stress Test Arena</a>
+            <a href="/pokelabstudiothanks"><i class="fa-solid fa-heart"></i> Trang Cảm ơn &amp; Ủng hộ</a>
+            <a href="#privacy-policy"><i class="fa-solid fa-shield-halved"></i> Chính sách bảo mật</a>
+          </nav>
+        </div>
+      </div>
+
+      <div class="g-foot-bot">
+        <span>© 2026 <b>PokéLab Studio</b> · Phát triển bởi <b>Ceo_dragonite &amp; Ceoworldmaster</b></span>
+        <span>Chúc tất cả thí sinh <b>AC xanh rực</b> · Made with ⚡ &amp; Pokédex vibes</span>
+      </div>
     </footer>
   </main>
 

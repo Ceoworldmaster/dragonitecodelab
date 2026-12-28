@@ -396,4 +396,124 @@
       });
     }
   }
+
+  // ---------- DonaSky-Style Scroll-Triggered Particle Reveal Engine ----------
+  (function initRevealParticles() {
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const targets = Array.from(document.querySelectorAll('.g-hero, .g-prog-card, .g-sec, .g-card, .g-priv-card, .g-foot-pro'));
+    if (!targets.length) return;
+    if (reduced || !('IntersectionObserver' in window)) {
+      targets.forEach((el) => el.classList.add('g-in'));
+      return;
+    }
+
+    const canvas = document.createElement('canvas');
+    canvas.id = 'gBurstCanvas';
+    canvas.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+    let W = 0, H = 0, raf = 0;
+    const particles = [];
+
+    const resize = () => {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    const readNeon = () => {
+      const st = getComputedStyle(document.documentElement);
+      return [
+        (st.getPropertyValue('--plfx-1') || '').trim() || '#FF5500',
+        (st.getPropertyValue('--plfx-2') || '').trim() || '#0099FF',
+        (st.getPropertyValue('--plfx-3') || '').trim() || '#FFB700',
+        '#FFFFFF',
+      ];
+    };
+
+    function spawnBurst(rect) {
+      if (document.hidden || document.body.classList.contains('ui-lite-mode')) return;
+      const cols = readNeon();
+      const count = rect.width > 560 ? 28 : 16;
+      const baseY = Math.max(20, Math.min(H - 20, rect.top + 14));
+      for (let i = 0; i < count; i++) {
+        const px = rect.left + Math.random() * Math.max(40, rect.width);
+        const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.9;
+        const speed = 0.7 + Math.random() * 2.1;
+        particles.push({
+          x: Math.max(4, Math.min(W - 4, px)),
+          y: baseY + (Math.random() - 0.5) * 18,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.35,
+          r: 1.4 + Math.random() * 2.2,
+          life: 1,
+          decay: 0.014 + Math.random() * 0.014,
+          col: cols[i % cols.length],
+        });
+      }
+      if (!raf) raf = requestAnimationFrame(tick);
+    }
+
+    function tick() {
+      ctx.clearRect(0, 0, W, H);
+      // Connecting tech lines between nearby live particles (DonaSky aesthetic)
+      ctx.lineWidth = 0.8;
+      for (let i = 0; i < particles.length; i++) {
+        const a = particles[i];
+        for (let j = i + 1; j < particles.length; j++) {
+          const b = particles[j];
+          const d = Math.hypot(a.x - b.x, a.y - b.y);
+          if (d < 68) {
+            ctx.globalAlpha = Math.min(a.life, b.life) * (1 - d / 68) * 0.34;
+            ctx.strokeStyle = a.col;
+            ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+          }
+        }
+      }
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.018;
+        p.life -= p.decay;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        ctx.globalAlpha = Math.max(0, p.life);
+        ctx.fillStyle = p.col;
+        ctx.shadowColor = p.col;
+        ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.shadowBlur = 0;
+      ctx.globalAlpha = 1;
+      raf = particles.length ? requestAnimationFrame(tick) : 0;
+    }
+
+    targets.forEach((el) => el.classList.add('g-reveal'));
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((en) => {
+        if (!en.isIntersecting) return;
+        const el = en.target;
+        if (!el.classList.contains('g-in')) {
+          el.classList.add('g-in');
+          spawnBurst(el.getBoundingClientRect());
+        }
+        io.unobserve(el);
+      });
+    }, { threshold: 0.08, rootMargin: '0px 0px -30px 0px' });
+
+    targets.forEach((el) => io.observe(el));
+    // Re-trigger subtle reveal when user switches filter tab
+    document.querySelectorAll('[data-gtab]').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        setTimeout(() => {
+          document.querySelectorAll('.g-sec:not(.g-hidden), .g-sec:not(.g-hidden) .g-card').forEach((el) => {
+            el.classList.add('g-in');
+            const r = el.getBoundingClientRect();
+            if (r.top < window.innerHeight && r.bottom > 0 && el.classList.contains('g-sec')) spawnBurst(r);
+          });
+        }, 40);
+      });
+    });
+  })();
 })();
