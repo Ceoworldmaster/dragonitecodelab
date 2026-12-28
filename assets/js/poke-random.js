@@ -131,35 +131,59 @@
     };
   }
 
+  // Rate-limited name queue (max 2 concurrent fetches — stops background API bursts!)
   const inflightNames = new Map();
+  const nameQueue = [];
+  let activeNameFetches = 0;
+  function pumpNameQueue() {
+    while (activeNameFetches < 2 && nameQueue.length) {
+      const job = nameQueue.shift();
+      activeNameFetches++;
+      fetch(`https://pokeapi.co/api/v2/pokemon/${job.id}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j) => {
+          if (!j || !j.name) { job.resolve(''); return; }
+          const nm = titleCaseName(j.name);
+          nameCache[String(job.id)] = nm;
+          saveNames();
+          job.resolve(nm);
+        })
+        .catch(() => job.resolve(''))
+        .finally(() => {
+          activeNameFetches--;
+          inflightNames.delete(String(job.id));
+          pumpNameQueue();
+        });
+    }
+  }
   function resolveName(id) {
     const key = String(id);
     if (nameCache[key]) return Promise.resolve(nameCache[key]);
     if (inflightNames.has(key)) return inflightNames.get(key);
-    const p = fetch(`https://pokeapi.co/api/v2/pokemon/${id}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((j) => {
-        if (!j || !j.name) return '';
-        const nm = titleCaseName(j.name);
-        nameCache[key] = nm;
-        saveNames();
-        return nm;
-      })
-      .catch(() => '')
-      .finally(() => inflightNames.delete(key));
+    const gfx = window.PokeGfx && window.PokeGfx.getProfile ? window.PokeGfx.getProfile() : null;
+    if (gfx && gfx.level <= 2) return Promise.resolve('');
+    const p = new Promise((resolve) => {
+      nameQueue.push({ id, resolve });
+      pumpNameQueue();
+    });
     inflightNames.set(key, p);
     return p;
   }
 
+  // Single reusable 24x24 offscreen canvas (avoids allocating dozens of canvases!)
+  let _sharedCanvas = null, _sharedCtx = null;
   function sampleDominantHex(imgEl, id) {
     const key = String(id);
     if (colorCache[key]) return colorCache[key];
     try {
-      const c = document.createElement('canvas');
-      c.width = 28; c.height = 28;
-      const ctx = c.getContext('2d', { willReadFrequently: true });
-      ctx.drawImage(imgEl, 0, 0, 28, 28);
-      const data = ctx.getImageData(0, 0, 28, 28).data;
+      if (!_sharedCanvas) {
+        _sharedCanvas = document.createElement('canvas');
+        _sharedCanvas.width = 24; _sharedCanvas.height = 24;
+        _sharedCtx = _sharedCanvas.getContext('2d', { willReadFrequently: true });
+      }
+      _sharedCtx.clearRect(0, 0, 24, 24);
+      _sharedCtx.drawImage(imgEl, 0, 0, 24, 24);
+      const data = _sharedCtx.getImageData(0, 0, 24, 24).data;
       // Bucket vivid hues (12 buckets of 30deg) weighted by saturation
       const buckets = Array.from({ length: 12 }, () => ({ w: 0, r: 0, g: 0, b: 0 }));
       for (let i = 0; i < data.length; i += 4) {
@@ -216,6 +240,7 @@
     imgEl.src = o.pixel ? pk.pixelUrl : pk.artUrl;
 
     imgEl.addEventListener('load', () => {
+      if (o.skipSample) return;
       const realHex = sampleDominantHex(imgEl, pk.id);
       if (realHex && realHex !== pk.color) {
         const pal = makePaletteFromHex(realHex);
@@ -287,8 +312,10 @@
         }
       };
 
+      const isAmb = img.classList.contains('tg-amb-poke') || img.classList.contains('cfx-poke');
       bindImageWithColor(img, region || img.parentElement, pk, {
         pixel: isPixel,
+        skipSample: isAmb,
         vars: ['--bc', '--pk-c', '--tc', '--gc'],
         onPalette,
         onName: (lbl) => {
@@ -332,7 +359,7 @@
         }
         if (!hasImg) return;
         clearTimeout(timer);
-        timer = setTimeout(() => autoRandomizeDom(document), 320);
+        timer = setTimeout(() => autoRandomizeDom(document), 600);
       }).observe(document.body, { childList: true, subtree: true });
     }
   }

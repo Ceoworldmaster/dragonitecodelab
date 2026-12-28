@@ -274,14 +274,16 @@
       });
     });
 
-    // Keep synced when external code (folder switch / preset) flips real checkboxes
+    // Keep synced when external code (folder switch / preset) flips real checkboxes — NO layout-thrashing setInterval!
     SECTIONS.forEach((s) => {
       const cb = document.getElementById(s.chkId);
       if (cb) cb.addEventListener('change', syncUI);
     });
-    setInterval(() => {
-      if (card.offsetParent !== null) syncUI();
-    }, 900);
+    document.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('#folderTabsRow, .pk-preset-btn, #pkHubCats')) {
+        setTimeout(syncUI, 120);
+      }
+    }, { passive: true });
 
     syncUI();
   }

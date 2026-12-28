@@ -406,7 +406,12 @@
       });
     }
 
-    // Re-sync end block whenever #printSheet or #plainPreview updates
+    // Re-sync end block whenever #printSheet or #plainPreview updates (debounced to cut lag!)
+    let endSyncTimer = null;
+    const scheduleEndSync = () => {
+      clearTimeout(endSyncTimer);
+      endSyncTimer = setTimeout(syncAllEndBlocks, 180);
+    };
     ['printSheet', 'plainPreview', 'printAllContainer'].forEach((id) => {
       const node = document.getElementById(id);
       if (!node) return;
@@ -414,7 +419,7 @@
         const onlySelf = muts.every((m) =>
           Array.from(m.addedNodes).concat(Array.from(m.removedNodes)).every((n) => n && n.classList && n.classList.contains('ef-end-block')),
         );
-        if (!onlySelf) syncAllEndBlocks();
+        if (!onlySelf) scheduleEndSync();
       }).observe(node, { childList: true });
     });
 

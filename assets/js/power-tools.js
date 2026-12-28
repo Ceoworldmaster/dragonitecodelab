@@ -1772,16 +1772,19 @@
     setTimeout(mountIntoPrintDropdown, 600);
     setTimeout(mountIntoPrintDropdown, 1200);
     let lastTypeAt = 0;
-    document.addEventListener('input', () => { lastTypeAt = Date.now(); }, { passive: true });
-    setTimeout(captureSnapshot, 1200);
+    let snapDirty = false;
+    document.addEventListener('input', () => { lastTypeAt = Date.now(); snapDirty = true; }, { passive: true });
+    document.addEventListener('change', () => { snapDirty = true; }, { passive: true });
+    setTimeout(captureSnapshot, 1800);
     setInterval(() => {
-      if (document.hidden || Date.now() - lastTypeAt < 1800) return;
+      if (!snapDirty || document.hidden || Date.now() - lastTypeAt < 2500) return;
+      snapDirty = false;
       captureSnapshot();
-    }, 9000);
-    setTimeout(checkOrphanFooter, 1200);
+    }, 20000);
+    setTimeout(checkOrphanFooter, 2000);
     setInterval(() => {
       if (!document.hidden) checkOrphanFooter();
-    }, 6000);
+    }, 12000);
     setTimeout(checkBackupReminder, 2500);
 
     document.addEventListener('keydown', (e) => {

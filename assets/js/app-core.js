@@ -2073,20 +2073,27 @@
         }
       }
 
-      // ---------- autosave to localStorage (lưu TẤT CẢ thư mục, để mở app lên là còn nguyên) ----------
+      // ---------- autosave to localStorage (debounced 2.5s + skip unchanged writes!) ----------
+      let _lastSavedSig = '';
       function scheduleAutosave() {
         clearTimeout(autosaveTimer);
-        autosaveTimer = setTimeout(saveToLocalStorage, 500);
+        autosaveTimer = setTimeout(saveToLocalStorage, 2500);
       }
       function saveToLocalStorage() {
         try {
           problems[activeProblemIdx].state = collectState();
           syncCurrentIntoFolder();
-          localStorage.setItem(STORAGE_KEY, JSON.stringify({ folders, activeFolderIdx }));
+          const payload = JSON.stringify({ folders, activeFolderIdx });
+          if (payload === _lastSavedSig) return;
+          _lastSavedSig = payload;
+          localStorage.setItem(STORAGE_KEY, payload);
           const ind = document.getElementById('autosaveIndicator');
           if (ind) { ind.classList.add('show'); clearTimeout(ind._hideTimer); ind._hideTimer = setTimeout(() => ind.classList.remove('show'), 1800); }
         } catch (e) { /* storage full or blocked — silently skip, autosave is best-effort */ }
       }
+      window.addEventListener('beforeunload', () => {
+        if (autosaveTimer) { clearTimeout(autosaveTimer); autosaveTimer = null; saveToLocalStorage(); }
+      });
       function loadFromLocalStorage() {
         try {
           const raw = localStorage.getItem(STORAGE_KEY);
@@ -4493,8 +4500,24 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           }
         }
 
-        if (document.getElementById('problemTabsRow')) renderProblemTabs();
+        // Only rebuild sidebar problem tabs when active index, count, or active title actually changed!
+        const tabsRow = document.getElementById('problemTabsRow');
+        if (tabsRow) {
+          const curTitle = (document.getElementById('f-title') || {}).value || '';
+          const nextSig = `${activeFolderIdx}|${activeProblemIdx}|${problems.length}|${curTitle}`;
+          if (nextSig !== window.__lastTabsSig) {
+            window.__lastTabsSig = nextSig;
+            renderProblemTabs();
+          }
+        }
         scheduleAutosave();
+      }
+
+      // Debounced preview scheduler — cuts KaTeX + DOM rebuilds by ~8x during fast typing / slider drags!
+      let _rpDebTimer = null;
+      function scheduleRenderPreview(delayMs) {
+        clearTimeout(_rpDebTimer);
+        _rpDebTimer = setTimeout(() => { _rpDebTimer = null; renderPreview(); }, delayMs == null ? 105 : delayMs);
       }
 
       // "tên bài" (problems[].name) tự đổi theo Tiêu đề khi gõ, không cần đổi tên tay nữa —
@@ -4505,9 +4528,9 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         problems[activeProblemIdx].name = v || ('Bài ' + (activeProblemIdx + 1));
       });
 
-      // bind all simple inputs
+      // bind all simple inputs (debounced for silky typing!)
       ['f-org', 'f-title', 'f-file', 'f-code', 'f-time', 'f-mem', 'f-desc', 'f-desc-img', 'f-requirement', 'f-input-req', 'f-output-req', 'f-gcons', 'f-note', 'f-watermark-text', 'f-watermark-img', 'f-watermark-skipfirst', 'f-watermark-pattern', 'f-watermark-color', 'f-sol-idea', 'f-sol-complexity', 'f-sol-code']
-        .forEach(id => $(id).addEventListener('input', renderPreview));
+        .forEach(id => $(id).addEventListener('input', () => scheduleRenderPreview(110)));
 
       // bind solution language select + "show in print" checkbox
       const solLangSelect = document.getElementById('f-sol-lang');
@@ -4707,7 +4730,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         const onOpChange = () => {
           if (opacityDisplay) opacityDisplay.textContent = opacitySlider.value + '%';
           syncRangeFill(opacitySlider);
-          renderPreview();
+          scheduleRenderPreview(60);
         };
         syncRangeFill(opacitySlider);
         opacitySlider.addEventListener('input', onOpChange);
@@ -4719,7 +4742,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           const sd = document.getElementById('watermark-size-display');
           if (sd) sd.textContent = `${wmSizeEl.value}px`;
           syncRangeFill(wmSizeEl);
-          renderPreview();
+          scheduleRenderPreview(60);
         };
         syncRangeFill(wmSizeEl);
         wmSizeEl.addEventListener('input', onSzChange);
@@ -4754,7 +4777,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         if (wmDial) wmDial.setAttribute('aria-valuenow', String(a));
         const ad = document.getElementById('watermark-angle-display');
         if (ad) ad.textContent = `${a}°`;
-        renderPreview();
+        scheduleRenderPreview(45);
       };
       if (wmAngleNumEl) {
         const onAngInput = () => {

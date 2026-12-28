@@ -433,7 +433,7 @@
       searchInp.focus();
     });
 
-    setInterval(() => { if (!document.hidden) updateTelemetry(); }, 5000);
+    setInterval(() => { if (!document.hidden && !wm.classList.contains('hidden')) updateTelemetry(); }, 12000);
 
     // Bind events
     hub.querySelectorAll('.pk-cat').forEach((btn) => {
@@ -740,7 +740,7 @@
     initSettingsHub();
     enhanceAllEditorTabs();
     setTimeout(enhanceAllEditorTabs, 500);
-    setInterval(() => { if (!document.hidden) refreshTabStats(); }, 4000);
+    setInterval(() => { if (!document.hidden) refreshTabStats(); }, 10000);
   }
 
   if (document.readyState === 'loading') {
