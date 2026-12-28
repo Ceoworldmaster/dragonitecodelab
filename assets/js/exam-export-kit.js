@@ -1632,10 +1632,10 @@ document.addEventListener('DOMContentLoaded', function () {
     const container = res.container;
     const prevCss = container.getAttribute('style') || '';
     const prevClass = container.className || '';
-    // Make #printAllContainer visible offscreen at exact A4 width (794px) so html2canvas renders identical pixels!
+    // Render #printAllContainer at (0,0) behind the UI backdrop at exact A4 width (794px) so html2canvas never clips offscreen!
     container.classList.remove('no-print');
-    container.style.cssText = 'display:block!important;position:fixed!important;left:-12000px!important;top:0!important;width:794px!important;background:#ffffff!important;color:#000000!important;z-index:-1!important;padding:0!important;margin:0!important;box-sizing:border-box!important;';
-    await new Promise((r) => setTimeout(r, 120));
+    container.style.cssText = 'display:block!important;position:absolute!important;left:0!important;top:0!important;width:794px!important;background:#ffffff!important;color:#000000!important;z-index:-9999!important;pointer-events:none!important;padding:0!important;margin:0!important;box-sizing:border-box!important;';
+    await new Promise((r) => setTimeout(r, 140));
     try {
       const pdfBuf = await html2pdf()
         .set({
@@ -1648,6 +1648,8 @@ document.addEventListener('DOMContentLoaded', function () {
             backgroundColor: '#ffffff',
             logging: false,
             windowWidth: 794,
+            scrollX: 0,
+            scrollY: 0,
           },
           jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
           pagebreak: { mode: ['css', 'legacy'] },
@@ -1660,6 +1662,51 @@ document.addEventListener('DOMContentLoaded', function () {
       if (prevCss) container.setAttribute('style', prevCss);
       else container.removeAttribute('style');
       if (typeof bridge.clearPrintContainer === 'function') bridge.clearPrintContainer();
+    }
+  }
+
+  // Fallback for pages without main-page #printAllContainer (e.g. Sinh Test Studio): render standalone KaTeX HTML via hidden iframe -> real PDF!
+  async function captureHtmlEditionPdfBytes(htmlContent, filename) {
+    const html2pdf = await loadHtml2Pdf();
+    const iframe = document.createElement('iframe');
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.style.cssText = 'position:fixed;left:0;top:0;width:794px;height:1123px;border:0;z-index:-9999;pointer-events:none;background:#ffffff;opacity:0.01;';
+    document.body.appendChild(iframe);
+    try {
+      const doc = iframe.contentDocument;
+      doc.open();
+      doc.write(htmlContent);
+      doc.close();
+      await new Promise((r) => setTimeout(r, 500));
+      if (iframe.contentWindow && iframe.contentWindow.document.fonts && iframe.contentWindow.document.fonts.ready) {
+        await Promise.race([iframe.contentWindow.document.fonts.ready, new Promise((r) => setTimeout(r, 1500))]);
+      }
+      const target = doc.body;
+      target.style.background = '#ffffff';
+      target.style.color = '#000000';
+      target.style.width = '794px';
+      const pdfBuf = await html2pdf()
+        .set({
+          margin: [8, 8, 8, 8],
+          filename: filename || 'exam.pdf',
+          image: { type: 'jpeg', quality: 0.94 },
+          html2canvas: {
+            scale: 1.6,
+            useCORS: true,
+            backgroundColor: '#ffffff',
+            logging: false,
+            windowWidth: 794,
+            scrollX: 0,
+            scrollY: 0,
+          },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+          pagebreak: { mode: ['css', 'legacy'] },
+        })
+        .from(target)
+        .outputPdf('arraybuffer');
+      return new Uint8Array(pdfBuf);
+    } finally {
+      iframe.remove();
     }
   }
 
@@ -1681,7 +1728,8 @@ document.addEventListener('DOMContentLoaded', function () {
     const o = opts || {};
     const onProg = typeof o.onProgress === 'function' ? o.onProgress : () => {};
     const { code, files, problemCount, hasAnySol } = buildContestPackageFiles(o);
-    const incPdf = o.includePdf !== false && Boolean(window.__aiStudioBridge && typeof window.__aiStudioBridge.buildPrintContainer === 'function');
+    const hasMainBridge = Boolean(window.__aiStudioBridge && typeof window.__aiStudioBridge.buildPrintContainer === 'function');
+    const incPdf = o.includePdf !== false;
     const incColor = o.includeColor !== false;
     const incPlain = o.includePlain !== false;
     const incSol = o.includeSolution !== false && hasAnySol;
@@ -1690,10 +1738,10 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const pdfJobs = [];
     if (incPdf) {
-      if (incColor) pdfJobs.push({ mode: 'color', includeSolutions: false, path: `${code}/01_pdf_in/01_DE_BAN_MAU.pdf`, label: 'Bản màu' });
-      if (incPlain) pdfJobs.push({ mode: 'plain', includeSolutions: false, path: `${code}/01_pdf_in/02_DE_THUAN_VAN_BAN.pdf`, label: 'Bản thuần' });
-      if (incColor && incSol) pdfJobs.push({ mode: 'color', includeSolutions: true, path: `${code}/01_pdf_in/03_DE_BAN_MAU_VA_LOI_GIAI.pdf`, label: 'Màu + Lời giải' });
-      if (incPlain && incSol) pdfJobs.push({ mode: 'plain', includeSolutions: true, path: `${code}/01_pdf_in/04_DE_THUAN_VA_LOI_GIAI.pdf`, label: 'Thuần + Lời giải' });
+      if (incColor) pdfJobs.push({ mode: 'color', includeSolutions: false, path: `${code}/01_pdf_in/01_DE_BAN_MAU.pdf`, htmlSuffix: '01_de_thi_in/01_DE_BAN_MAU.html', label: 'Bản màu' });
+      if (incPlain) pdfJobs.push({ mode: 'plain', includeSolutions: false, path: `${code}/01_pdf_in/02_DE_THUAN_VAN_BAN.pdf`, htmlSuffix: '01_de_thi_in/02_DE_THUAN_VAN_BAN.html', label: 'Bản thuần' });
+      if (incColor && incSol) pdfJobs.push({ mode: 'color', includeSolutions: true, path: `${code}/01_pdf_in/03_DE_BAN_MAU_VA_LOI_GIAI.pdf`, htmlSuffix: '01_de_thi_in/03_DE_BAN_MAU_VA_LOI_GIAI.html', label: 'Màu + Lời giải' });
+      if (incPlain && incSol) pdfJobs.push({ mode: 'plain', includeSolutions: true, path: `${code}/01_pdf_in/04_DE_THUAN_VA_LOI_GIAI.pdf`, htmlSuffix: '01_de_thi_in/04_DE_THUAN_VA_LOI_GIAI.html', label: 'Thuần + Lời giải' });
     }
 
     const pdfErrors = [];
@@ -1701,15 +1749,25 @@ document.addEventListener('DOMContentLoaded', function () {
       const job = pdfJobs[i];
       onProg(`Tạo PDF ${i + 1}/${pdfJobs.length}: ${job.label}…`);
       try {
-        const bytes = await captureMainPagePdfBytes({
-          mode: job.mode,
-          includeSolutions: job.includeSolutions,
-          scope,
-          pageBreakEach,
-          filename: job.path.split('/').pop(),
-        });
+        let bytes = null;
+        if (hasMainBridge) {
+          bytes = await captureMainPagePdfBytes({
+            mode: job.mode,
+            includeSolutions: job.includeSolutions,
+            scope,
+            pageBreakEach,
+            filename: job.path.split('/').pop(),
+          });
+        } else {
+          const htmlEntry = files.find((f) => f.name.endsWith(job.htmlSuffix));
+          if (htmlEntry && typeof htmlEntry.data === 'string') {
+            bytes = await captureHtmlEditionPdfBytes(htmlEntry.data, job.path.split('/').pop());
+          }
+        }
         if (bytes && bytes.length > 500) {
           files.push({ name: job.path, data: bytes });
+        } else {
+          pdfErrors.push(`${job.label}: không tạo được dữ liệu PDF (bytes rỗng).`);
         }
       } catch (err) {
         pdfErrors.push(`${job.label}: ${err.message || err}`);

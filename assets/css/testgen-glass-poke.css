@@ -593,6 +593,50 @@ html[data-theme="dark"] .tg-amb-poke {
   border-radius: 8px !important;
 }
 .tg-dice { width: 29px !important; }
+.tg-checker-btn {
+  width: 100%;
+  height: 29px;
+  padding: 0 .65rem;
+  border-radius: 8px;
+  border: 1.5px solid #D5E2F5;
+  background: #FFFFFF;
+  color: #334155;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .36rem;
+  font-family: inherit;
+  font-size: .7rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: border-color .14s, background .14s, color .14s, box-shadow .14s;
+}
+.tg-checker-btn i { font-size: .68rem; color: #38BDF8; }
+.tg-checker-btn:hover {
+  border-color: #38BDF8;
+  background: #EFF6FF;
+  color: #1D4ED8;
+}
+html[data-theme="dark"] .tg-checker-btn {
+  background: #0B142B;
+  border-color: rgba(56, 189, 248, .24);
+  color: #CBD5E1;
+}
+html[data-theme="dark"] .tg-checker-btn:hover {
+  border-color: #38BDF8;
+  background: rgba(56, 189, 248, .12);
+  color: #7DD3FC;
+}
+.tg-checker-btn.on,
+html[data-theme="dark"] .tg-checker-btn.on {
+  border-color: #10B981;
+  background: rgba(16, 185, 129, .14);
+  color: #059669;
+}
+html[data-theme="dark"] .tg-checker-btn.on { color: #34D399; }
+.tg-checker-btn.on i { color: #10B981; }
 .tg-build-btn {
   height: 32px !important;
   padding: 0 1.05rem !important;

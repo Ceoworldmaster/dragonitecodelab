@@ -503,16 +503,17 @@
         outputs = await runCodeOnInputs(st.solMode, st.solCode, inputs, st.timeLimit || 10);
       }
       const tests = inputs.map((inp, i) => ({ input: inp, output: outputs ? outputs[i] : null }));
-      const res = kit.downloadContestZip({
+      const res = await kit.downloadContestZip({
         code: st.code,
         timeLimit: st.timeLimit,
         solutionCode: st.solCode,
         solutionLang: st.solMode,
         genPy: st.genPy,
         tests,
+        includePdf: true,
       });
       if (btn) btn.innerHTML = '<i class="fa-solid fa-check"></i>';
-      if (typeof b.showToast === 'function') b.showToast(`Đã tải gói ${res.code}_CONTEST_PACKAGE.zip (${res.fileCount} file)!`);
+      if (typeof b.showToast === 'function') b.showToast(`Đã tải gói ${res.code}_FULL_PACKAGE.zip (${res.fileCount} file · ${res.pdfCount || 0} PDF)!`);
       setTimeout(() => { if (btn) { btn.innerHTML = oldHtml; btn.disabled = false; } }, 1200);
     } catch (err) {
       alert(`Lỗi xuất gói bài thi: ${err.message || err}`);

@@ -2469,12 +2469,10 @@ ${body || '    // Thêm khối input!'}
       const st = window.PokeChecker.loadState();
       if (st.enabled) {
         lbl.textContent = st.mode === 'custom' ? 'Custom' : st.mode.toUpperCase();
-        btn.style.borderColor = '#10B981';
-        btn.style.color = '#10B981';
+        btn.classList.add('on');
       } else {
         lbl.textContent = 'Tắt';
-        btn.style.borderColor = '';
-        btn.style.color = '';
+        btn.classList.remove('on');
       }
     };
     syncCheckerBtn();
