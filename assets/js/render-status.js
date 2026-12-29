@@ -123,6 +123,7 @@
     });
     if (t.mode === 'prepend') t.host.prepend(pillEl);
     else t.host.appendChild(pillEl);
+    window.dispatchEvent(new CustomEvent('pokelab:rs-mounted', { detail: pillEl }));
     return pillEl;
   }
 
@@ -322,7 +323,7 @@
   }
 
   async function wake() {
-    if (waking) return;
+    if (waking || navigator.onLine === false) return;
     waking = true;
     wakeCancelled = false;
     userCancelledWake = false;
@@ -366,6 +367,15 @@
     const o = opts || {};
     const force = Boolean(o.force);
     const allowAutoWake = o.allowAutoWake !== undefined ? Boolean(o.allowAutoWake) : isRemoteHost;
+
+    if (navigator.onLine === false) {
+      if (waking) cancelWake();
+      state = 'err';
+      lastData = null;
+      renderPill();
+      window.dispatchEvent(new CustomEvent('render-status-update', { detail: { ok: false, offline: true, state, data: null, ms: 0 } }));
+      return { ok: false, offline: true };
+    }
 
     if (!force) {
       const c = readCache();
@@ -442,6 +452,18 @@
 
   window.__renderStatus = api;
   window.__renderWake = api;
+
+  window.addEventListener('offline', () => {
+    if (waking) cancelWake();
+    state = 'err';
+    lastData = null;
+    renderPill();
+    window.dispatchEvent(new CustomEvent('render-status-update', { detail: { ok: false, offline: true, state, data: null, ms: 0 } }));
+  });
+  window.addEventListener('online', () => {
+    userCancelledWake = false;
+    check({ force: true, allowAutoWake: isRemoteHost });
+  });
 
   function boot() {
     ensurePill();

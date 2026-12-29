@@ -1391,6 +1391,10 @@ ${body || '    // Thêm khối input!'}
     });
     const missing = allLangs.filter((l) => !result[l]);
     if (missing.length && result[primaryLang]) {
+      if (!navigator.onLine) {
+        notes.push(`${label} (${missing.map((m) => '.' + m).join(', ')}): đang Offline nên bỏ qua tự chuyển đổi AI (vẫn đóng gói đầy đủ file hiện có & bộ test!).`);
+        return result;
+      }
       setP(87, `Đang tự chuyển ${label}.${primaryLang} → ${missing.map((m) => `.${m}`).join(', ')}…`);
       try {
         const converted = await requestAiConvert(result[primaryLang], primaryLang, missing, role);
@@ -1555,6 +1559,10 @@ ${body || '    // Thêm khối input!'}
   }
 
   async function checkServerStatus() {
+    if (!navigator.onLine) {
+      applyServerHealth(null);
+      return;
+    }
     try {
       if (window.__renderStatus && typeof window.__renderStatus.getHealth === 'function') {
         const h = await window.__renderStatus.getHealth(false);
@@ -1567,6 +1575,9 @@ ${body || '    // Thêm khối input!'}
       applyServerHealth(null);
     }
   }
+
+  window.addEventListener('offline', () => applyServerHealth(null));
+  window.addEventListener('online', () => checkServerStatus());
 
   window.addEventListener('render-status-update', (e) => {
     const st = e.detail && e.detail.data && e.detail.data.sinhtest;

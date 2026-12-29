@@ -4469,10 +4469,8 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         }
         window.__buildWatermarkOverlay = buildWatermarkOverlay;
 
-        // apply watermark — chèn lớp .wm-overlay thật vào tờ giấy (xem trước + in); in ra thì lặp ở mọi trang
+        // apply watermark — chèn lớp .wm-overlay thật vào tờ giấy (chỉ dựng lại khi cấu hình thay đổi để chống nhấp nháy/reload liên tục)
         const printSheet = document.getElementById('printSheet');
-        const oldWm = printSheet.querySelector(':scope > .wm-overlay, :scope > .wm-first-wrap');
-        if (oldWm) oldWm.remove();
         const wmSkipFirst = (document.getElementById('f-watermark-skipfirst') || {}).value === '1';
         const wmCfgNow = {
           'f-watermark-text': (document.getElementById('f-watermark-text') || {}).value || '',
@@ -4485,19 +4483,35 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           'f-watermark-size': (document.getElementById('f-watermark-size') || {}).value || '120',
           'f-watermark-color': (document.getElementById('f-watermark-color') || {}).value || '#94a3b8',
         };
-        const wmBuilt = buildWatermarkOverlay(wmCfgNow);
-        if (wmBuilt) {
-          printSheet.insertBefore(wmSkipFirst ? wmWrapSkipFirst(wmBuilt) : wmBuilt, printSheet.firstChild);
-        }
-        // Keep watermark live on Plain Preview too when user switches to Văn bản thuần
-        const plainDocNow = document.querySelector('#plainPreview .plain-doc');
-        if (plainDocNow) {
-          plainDocNow.querySelectorAll(':scope > .wm-overlay, :scope > .wm-first-wrap').forEach(el => el.remove());
-          const wmPlain = buildWatermarkOverlay(wmCfgNow);
-          if (wmPlain) {
-            plainDocNow.style.position = 'relative';
-            plainDocNow.insertBefore(wmSkipFirst ? wmWrapSkipFirst(wmPlain) : wmPlain, plainDocNow.firstChild);
-          }
+        const wmSigOf = (c) => JSON.stringify([
+          String(c['f-watermark-text'] || ''),
+          String(c['f-watermark-img'] || ''),
+          String(c['f-watermark-img-size'] || '120'),
+          String(c['f-watermark-opacity'] ?? '20'),
+          String(c['f-watermark-skipfirst'] === '1' ? '1' : '0'),
+          String(c['f-watermark-pattern'] || 'single'),
+          String(c['f-watermark-angle'] ?? '-45'),
+          String(c['f-watermark-size'] || '120'),
+          String(c['f-watermark-color'] || '#94a3b8').toLowerCase(),
+        ]);
+        window.__wmSigOf = wmSigOf;
+        const wmSig = wmSigOf(wmCfgNow);
+        const mountWmIfChanged = (hostEl) => {
+          if (!hostEl) return;
+          const existing = hostEl.querySelector(':scope > .wm-overlay, :scope > .wm-first-wrap');
+          if (existing && existing.dataset && existing.dataset.wmSig === wmSig) return;
+          hostEl.querySelectorAll(':scope > .wm-overlay, :scope > .wm-first-wrap').forEach(el => el.remove());
+          const built = buildWatermarkOverlay(wmCfgNow);
+          if (!built) return;
+          const node = wmSkipFirst ? wmWrapSkipFirst(built) : built;
+          node.dataset.wmSig = wmSig;
+          if (hostEl.classList && hostEl.classList.contains('plain-doc')) hostEl.style.position = 'relative';
+          hostEl.insertBefore(node, hostEl.firstChild);
+        };
+        mountWmIfChanged(printSheet);
+        // Keep watermark live on Plain Preview ONLY when Plain View is active
+        if (document.body.classList.contains('v2-plain-view')) {
+          mountWmIfChanged(document.querySelector('#plainPreview .plain-doc'));
         }
 
         // Only rebuild sidebar problem tabs when active index, count, or active title actually changed!
@@ -4531,6 +4545,9 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
       // bind all simple inputs (debounced for silky typing!)
       ['f-org', 'f-title', 'f-file', 'f-code', 'f-time', 'f-mem', 'f-desc', 'f-desc-img', 'f-requirement', 'f-input-req', 'f-output-req', 'f-gcons', 'f-note', 'f-watermark-text', 'f-watermark-img', 'f-watermark-skipfirst', 'f-watermark-pattern', 'f-watermark-color', 'f-sol-idea', 'f-sol-complexity', 'f-sol-code']
         .forEach(id => $(id).addEventListener('input', () => scheduleRenderPreview(110)));
+      // Ensure <select> / color watermark controls fire immediately on change across all browsers
+      ['f-watermark-pattern', 'f-watermark-skipfirst', 'f-watermark-color']
+        .forEach(id => { const el = document.getElementById(id); if (el) el.addEventListener('change', () => renderPreview()); });
 
       // bind solution language select + "show in print" checkbox
       const solLangSelect = document.getElementById('f-sol-lang');
@@ -6806,7 +6823,9 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
                 const wmPl = (pd && window.__buildWatermarkOverlay) ? window.__buildWatermarkOverlay(wCfg) : null;
                 if (wmPl && pd) {
                   pd.style.position = 'relative';
-                  pd.insertBefore(String(wCfg['f-watermark-skipfirst']) === '1' ? wmWrapSkipFirst(wmPl) : wmPl, pd.firstChild);
+                  const node = String(wCfg['f-watermark-skipfirst']) === '1' ? wmWrapSkipFirst(wmPl) : wmPl;
+                  node.dataset.wmSig = window.__wmSigOf ? window.__wmSigOf(wCfg) : JSON.stringify(wCfg);
+                  pd.insertBefore(node, pd.firstChild);
                 }
               }
               if (window.renderMathInElement) renderMathInElement(host, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });

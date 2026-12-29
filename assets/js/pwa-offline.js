@@ -34,7 +34,55 @@
       }
       #pkPwaBanner button:hover{filter:brightness(1.08)}
       #pkPwaBanner button.ghost{background:transparent;color:#94A3B8;padding:2px 6px}
-      @media print{#pkPwaBanner{display:none!important}}
+      /* Persistent Online / Offline Status Pill */
+      #pkNetPill{
+        position:fixed;left:16px;bottom:64px;z-index:99979;
+        display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 10px;
+        border-radius:8px;border:1px solid rgba(16,185,129,.36);
+        background:rgba(11,18,36,.92);color:#D1FAE5;
+        font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10.5px;font-weight:700;
+        letter-spacing:.04em;cursor:pointer;
+        box-shadow:0 8px 20px -10px rgba(0,0,0,.65);
+        transition:border-color .18s ease,color .18s ease,background .18s ease,transform .14s ease,left .16s ease;
+        user-select:none;
+      }
+      html:not([data-theme="dark"]) #pkNetPill{
+        background:rgba(255,255,255,.96);color:#065F46;border-color:rgba(16,185,129,.42);
+      }
+      #pkNetPill:hover{transform:translateY(-1px)}
+      #pkNetPill.in-nav{
+        position:static!important;left:auto!important;bottom:auto!important;
+        border-radius:999px;height:30px;padding:0 10px;flex-shrink:0;white-space:nowrap;
+        z-index:auto;box-shadow:0 3px 10px -6px rgba(15,42,102,.24);
+      }
+      @media (max-width:640px){
+        #pkNetPill.in-nav .pkn-lbl{display:none}
+        #pkNetPill.in-nav{padding:0 8px}
+      }
+      #pkNetPill .pkn-dot{
+        width:7px;height:7px;border-radius:50%;background:#10B981;flex-shrink:0;
+      }
+      #pkNetPill .pkn-ico{
+        width:12px;height:12px;flex-shrink:0;display:block;
+      }
+      #pkNetPill.is-offline{
+        border-color:rgba(245,158,11,.68);color:#FDE68A;
+        background:rgba(28,18,8,.94);
+      }
+      html:not([data-theme="dark"]) #pkNetPill.is-offline{
+        background:#FFFBEB;color:#92400E;border-color:rgba(217,119,6,.55);
+      }
+      #pkNetPill.is-offline .pkn-dot{
+        background:#F59E0B;
+        animation:pkNetPulse 2s ease-in-out infinite;
+      }
+      @keyframes pkNetPulse{
+        0%,100%{opacity:1;transform:scale(1)}
+        50%{opacity:.45;transform:scale(.85)}
+      }
+      html[data-gfx-lvl="1"] #pkNetPill .pkn-dot,
+      html[data-gfx-lvl="2"] #pkNetPill .pkn-dot{animation:none!important}
+      @media print{#pkPwaBanner,#pkNetPill{display:none!important}}
     `;
     document.head.appendChild(st);
   }
@@ -88,23 +136,125 @@
     }
   }
 
+  // ---------- Persistent Online / Offline Indicator Pill ----------
+  let netPill = null;
+  const WIFI_ON_SVG = '<svg class="pkn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>';
+  const WIFI_OFF_SVG = '<svg class="pkn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="1" y1="1" x2="23" y2="23"/><path d="M16.72 11.06A10.94 10.94 0 0 1 19 12.55"/><path d="M5 12.55a10.94 10.94 0 0 1 5.17-2.39"/><path d="M10.71 5.05A16 16 0 0 1 22.58 9"/><path d="M1.42 9a15.91 15.91 0 0 1 4.7-2.88"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>';
+
+  function dockNetPill() {
+    if (!netPill) return false;
+    const rs = document.getElementById('rsGlobalPill');
+    if (!rs || !rs.parentElement) return false;
+    const gfx = document.getElementById('pkGfxFab');
+    const anchor = (gfx && gfx.parentElement === rs.parentElement) ? gfx : rs;
+    if (netPill.previousElementSibling !== anchor) {
+      anchor.after(netPill);
+    }
+    netPill.classList.add('in-nav');
+    return true;
+  }
+
+  function positionNetPill() {
+    if (!netPill) return;
+    if (dockNetPill()) return;
+    netPill.classList.remove('in-nav');
+    const gfx = document.getElementById('pkGfxFab');
+    if (gfx && !gfx.classList.contains('in-nav')) {
+      const r = gfx.getBoundingClientRect();
+      if (r.width > 0) {
+        netPill.style.left = `${Math.round(r.right + 8)}px`;
+        netPill.style.bottom = '64px';
+        return;
+      }
+    }
+    const donate = document.getElementById('pokeDonateFab');
+    if (donate) {
+      netPill.style.left = '16px';
+      netPill.style.bottom = '64px';
+    } else {
+      netPill.style.left = '16px';
+      netPill.style.bottom = '16px';
+    }
+  }
+
+  function renderNetPill() {
+    if (!netPill) return;
+    const online = navigator.onLine !== false;
+    netPill.classList.toggle('is-offline', !online);
+    netPill.setAttribute('aria-label', online ? 'Trạng thái mạng: Online' : 'Trạng thái mạng: Offline');
+    netPill.title = online
+      ? 'Đang Online — Mọi tính năng máy chủ, AI & biên dịch C++/Python đều sẵn sàng.'
+      : 'Đang Offline — Soạn đề, In PDF/Word, Sinh test JS, Stress JS, Checker JS & đóng gói .zip vẫn chạy bình thường!';
+    netPill.innerHTML = `<span class="pkn-dot"></span>${online ? WIFI_ON_SVG : WIFI_OFF_SVG}<span class="pkn-lbl">${online ? 'ONLINE' : 'OFFLINE'}</span>`;
+    positionNetPill();
+  }
+
+  function notifyNetState(online, isInitial) {
+    renderNetPill();
+    if (!online) {
+      const msg = 'Đang Offline — Sinh test JS, Stress JS & Soạn đề vẫn chạy bình thường!';
+      if (typeof window.showPokeToast === 'function' && !isInitial) {
+        window.showPokeToast(msg, { tone: 'warn', title: 'CHẾ ĐỘ OFFLINE', duration: 5200 });
+      }
+      showBanner('warn', msg, null, null, 0);
+    } else if (!isInitial) {
+      const msg = 'Đã kết nối mạng trở lại! Server & AI sẵn sàng.';
+      if (typeof window.showPokeToast === 'function') {
+        window.showPokeToast(msg, { tone: 'ok', title: 'ĐÃ ONLINE', duration: 3500 });
+      }
+      showBanner('ok', msg, null, null, 3500);
+    }
+  }
+
+  function mountNetPill() {
+    if (!document.body || document.getElementById('pkNetPill')) return;
+    ensureCss();
+    netPill = document.createElement('button');
+    netPill.type = 'button';
+    netPill.id = 'pkNetPill';
+    netPill.className = 'no-print';
+    netPill.onclick = () => {
+      const online = navigator.onLine !== false;
+      const text = online
+        ? 'Đang Online — Kết nối ổn định. C++ / Python, AI & xuất PDF máy chủ hoạt động bình thường.'
+        : 'Đang Offline — Bạn vẫn dùng mượt: Sinh test JS (khối / gen.js), Stress JS (Worker), Checker JS, Soạn đề & xuất .zip!';
+      if (typeof window.showPokeToast === 'function') {
+        window.showPokeToast(text, { tone: online ? 'ok' : 'warn', title: online ? 'MẠNG ONLINE' : 'CHẾ ĐỘ OFFLINE', duration: 4800 });
+      } else {
+        showBanner(online ? 'ok' : 'warn', text, null, null, online ? 3500 : 0);
+      }
+    };
+    document.body.appendChild(netPill);
+    renderNetPill();
+    // Re-align once #pkGfxFab mounts or updates width (e.g. AUTO · 5 ↔ MANUAL · 10)
+    setTimeout(positionNetPill, 150);
+    setTimeout(positionNetPill, 700);
+    window.addEventListener('resize', positionNetPill);
+    window.addEventListener('pokelab:rs-mounted', () => dockNetPill());
+    window.addEventListener('pokelab:gfx-change', () => setTimeout(positionNetPill, 30));
+  }
+
   // Live online / offline awareness
   let wasOffline = !navigator.onLine;
   window.addEventListener('offline', () => {
     wasOffline = true;
-    showBanner('warn', 'Đang mất mạng — chế độ Offline bật, bạn vẫn soạn & in đề bình thường!', null, null, 0);
+    notifyNetState(false, false);
   });
   window.addEventListener('online', () => {
     if (wasOffline) {
       wasOffline = false;
-      showBanner('ok', 'Đã kết nối mạng trở lại!', null, null, 3500);
+      notifyNetState(true, false);
+    } else {
+      renderNetPill();
     }
   });
-  if (!navigator.onLine) {
-    const showInitOffline = () => showBanner('warn', 'Đang ở chế độ Offline — vẫn soạn & in đề mượt!', null, null, 0);
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showInitOffline);
-    else showInitOffline();
-  }
+
+  const onReady = () => {
+    mountNetPill();
+    if (!navigator.onLine) notifyNetState(false, true);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onReady);
+  else onReady();
 
   // Install prompt API hook
   window.addEventListener('beforeinstallprompt', (e) => {

@@ -803,6 +803,10 @@
   }
 
   async function checkServer() {
+    if (!navigator.onLine) {
+      applyServerHealth(null);
+      return;
+    }
     try {
       if (window.__renderStatus && typeof window.__renderStatus.getHealth === 'function') {
         const h = await window.__renderStatus.getHealth(false);
@@ -815,6 +819,9 @@
       applyServerHealth(null);
     }
   }
+
+  window.addEventListener('offline', () => applyServerHealth(null));
+  window.addEventListener('online', () => checkServer());
 
   window.addEventListener('render-status-update', (e) => {
     const st = e.detail && e.detail.data && e.detail.data.sinhtest;

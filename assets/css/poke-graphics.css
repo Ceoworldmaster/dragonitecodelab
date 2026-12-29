@@ -1,12 +1,14 @@
-/* PokéLab Studio — Roblox-Style 10-Level Manual Graphics Quality System */
+/* PokéLab Studio — Refined Roblox-Standard Graphics Quality System (Auto / Manual 1..10) */
 
-/* Level-driven CSS gates on <html data-gfx-lvl="1..10"> */
+/* Progressive level-driven gates on <html data-gfx-lvl="1..10"> */
 html[data-gfx-lvl="1"] #plfxCanvas,
 html[data-gfx-lvl="1"] #plfxMeteorCanvas,
 html[data-gfx-lvl="1"] .plfx-tickers,
 html[data-gfx-lvl="1"] .plfx-geo-wrap,
 html[data-gfx-lvl="1"] .plfx-floor,
 html[data-gfx-lvl="1"] .plfx-nebula,
+html[data-gfx-lvl="1"] .plfx-top-rail,
+html[data-gfx-lvl="1"] .plfx-corner,
 html[data-gfx-lvl="1"] .tg-amb-poke,
 html[data-gfx-lvl="1"] .cfx-poke,
 html[data-gfx-lvl="2"] #plfxCanvas,
@@ -14,28 +16,41 @@ html[data-gfx-lvl="2"] #plfxMeteorCanvas,
 html[data-gfx-lvl="2"] .plfx-tickers,
 html[data-gfx-lvl="2"] .plfx-geo-wrap,
 html[data-gfx-lvl="2"] .plfx-floor,
-html[data-gfx-lvl="2"] .plfx-nebula {
+html[data-gfx-lvl="2"] .plfx-nebula,
+html[data-gfx-lvl="2"] .plfx-corner {
   display: none !important;
 }
 
+/* Levels 3–4: Calm studio — gentle static nebula only, zero distracting motion */
 html[data-gfx-lvl="3"] #plfxCanvas,
 html[data-gfx-lvl="3"] #plfxMeteorCanvas,
 html[data-gfx-lvl="3"] .plfx-tickers,
 html[data-gfx-lvl="3"] .plfx-geo-wrap,
+html[data-gfx-lvl="3"] .plfx-floor,
 html[data-gfx-lvl="4"] #plfxCanvas,
 html[data-gfx-lvl="4"] #plfxMeteorCanvas,
 html[data-gfx-lvl="4"] .plfx-tickers,
-html[data-gfx-lvl="4"] .plfx-geo-wrap {
+html[data-gfx-lvl="4"] .plfx-geo-wrap,
+html[data-gfx-lvl="4"] .plfx-floor {
   display: none !important;
 }
 
+/* Levels 5–6: Balanced — soft nebula + calm slow stars, no tickers/geo/floor clutter */
 html[data-gfx-lvl="5"] .plfx-tickers,
 html[data-gfx-lvl="5"] .plfx-geo-wrap,
-html[data-gfx-lvl="6"] .plfx-tickers {
+html[data-gfx-lvl="5"] .plfx-floor,
+html[data-gfx-lvl="6"] .plfx-tickers,
+html[data-gfx-lvl="6"] .plfx-geo-wrap {
   display: none !important;
 }
 
-/* Disable heavy blur & expensive drop-shadows on levels 1..6 */
+/* Levels 7–8: Rich — adds delicate geo & static floor; tickers only at Ultra 9–10 */
+html[data-gfx-lvl="7"] .plfx-tickers,
+html[data-gfx-lvl="8"] .plfx-tickers {
+  display: none !important;
+}
+
+/* Disable heavy blur on levels 1..6 */
 html[data-gfx-lvl="1"] *,
 html[data-gfx-lvl="2"] *,
 html[data-gfx-lvl="3"] *,
@@ -46,6 +61,7 @@ html[data-gfx-lvl="6"] * {
   -webkit-backdrop-filter: none !important;
 }
 
+/* Full zero-motion focus mode at levels 1..2 */
 html[data-gfx-lvl="1"] *,
 html[data-gfx-lvl="1"] *::before,
 html[data-gfx-lvl="1"] *::after,
@@ -55,22 +71,28 @@ html[data-gfx-lvl="2"] *::after {
   animation-duration: 0.001ms !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
-  box-shadow: none !important;
-  filter: none !important;
 }
-
-html[data-gfx-lvl="3"] .plfx-floor,
-html[data-gfx-lvl="4"] .plfx-floor {
+html[data-gfx-lvl="1"] .poke-cursor,
+html[data-gfx-lvl="2"] .poke-cursor,
+html[data-gfx-lvl="3"] .poke-cursor,
+html[data-gfx-lvl="4"] .poke-cursor {
+  display: none !important;
+}
+/* Pause gentle sheen/float on levels 1..5 to keep reading calm */
+html[data-gfx-lvl="1"] .pk-poke-badge::after,
+html[data-gfx-lvl="2"] .pk-poke-badge::after,
+html[data-gfx-lvl="3"] .pk-poke-badge::after,
+html[data-gfx-lvl="4"] .pk-poke-badge::after,
+html[data-gfx-lvl="5"] .pk-poke-badge::after,
+html[data-gfx-lvl="1"] .pk-poke-badge-img,
+html[data-gfx-lvl="2"] .pk-poke-badge-img,
+html[data-gfx-lvl="3"] .pk-poke-badge-img,
+html[data-gfx-lvl="4"] .pk-poke-badge-img,
+html[data-gfx-lvl="5"] .pk-poke-badge-img {
   animation: none !important;
 }
 
-html[data-gfx-lvl="1"] .poke-cursor,
-html[data-gfx-lvl="2"] .poke-cursor,
-html[data-gfx-lvl="3"] .poke-cursor {
-  display: none !important;
-}
-
-/* Compact Floating Roblox-Style Graphics Trigger & Popover */
+/* Compact Floating Trigger Pill */
 #pkGfxFab {
   position: fixed;
   left: 16px;
@@ -80,56 +102,75 @@ html[data-gfx-lvl="3"] .poke-cursor {
   align-items: center;
   gap: 6px;
   height: 30px;
-  padding: 0 10px;
-  border: 1.5px solid rgba(56, 189, 248, 0.48);
-  background: rgba(8, 15, 34, 0.88);
-  color: #E0F2FE;
+  padding: 0 11px;
+  border: 1px solid rgba(148, 163, 184, 0.34);
+  background: rgba(11, 18, 36, 0.92);
+  color: #E2E8F0;
   font-family: 'JetBrains Mono', monospace;
   font-size: 10.5px;
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.04em;
+  border-radius: 8px;
   cursor: pointer;
-  clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
-  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.7);
+  box-shadow: 0 8px 20px -10px rgba(0, 0, 0, 0.65);
   transition: transform 0.14s ease, border-color 0.14s ease;
 }
 html:not([data-theme="dark"]) #pkGfxFab {
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.96);
   color: #0F172A;
-  border-color: rgba(14, 165, 233, 0.55);
+  border-color: rgba(15, 23, 42, 0.14);
 }
 #pkGfxFab:hover {
   transform: translateY(-1px);
   border-color: #38BDF8;
 }
+#pkGfxFab.in-nav {
+  position: static;
+  left: auto;
+  bottom: auto;
+  border-radius: 999px;
+  height: 30px;
+  padding: 0 10px;
+  flex-shrink: 0;
+  white-space: nowrap;
+  z-index: auto;
+  box-shadow: 0 3px 10px -6px rgba(15, 42, 102, 0.24);
+}
+#pkGfxPop.in-nav {
+  bottom: auto;
+  top: 56px;
+  left: 16px;
+}
 #pkGfxFab .gfx-dot {
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #10B981;
+  background: #38BDF8;
   flex-shrink: 0;
 }
-#pkGfxFab[data-tier="low"] .gfx-dot { background: #F59E0B; }
+#pkGfxFab[data-tier="low"] .gfx-dot { background: #10B981; }
+#pkGfxFab[data-tier="high"] .gfx-dot { background: #818CF8; }
 #pkGfxFab[data-tier="ultra"] .gfx-dot { background: #A855F7; }
 
+/* Roblox-Standard Settings Popover */
 #pkGfxPop {
   position: fixed;
   left: 16px;
   bottom: 102px;
   z-index: 99985;
-  width: min(310px, calc(100vw - 32px));
-  padding: 13px 14px;
-  background: rgba(9, 16, 36, 0.96);
+  width: min(334px, calc(100vw - 32px));
+  padding: 14px 15px;
+  background: rgba(10, 16, 32, 0.98);
   color: #E2E8F0;
-  border: 1.5px solid rgba(56, 189, 248, 0.52);
-  clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
-  box-shadow: 0 24px 54px -16px rgba(0, 0, 0, 0.78);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 12px;
+  box-shadow: 0 24px 56px -14px rgba(0, 0, 0, 0.78);
   font-family: 'Be Vietnam Pro', system-ui, sans-serif;
 }
 html:not([data-theme="dark"]) #pkGfxPop {
-  background: rgba(255, 255, 255, 0.98);
+  background: #FFFFFF;
   color: #0F172A;
-  border-color: rgba(14, 165, 233, 0.55);
+  border-color: rgba(15, 23, 42, 0.12);
 }
 #pkGfxPop.hidden { display: none !important; }
 
@@ -137,27 +178,27 @@ html:not([data-theme="dark"]) #pkGfxPop {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
-  padding-bottom: 7px;
-  border-bottom: 1px dashed rgba(148, 163, 184, 0.3);
+  margin-bottom: 11px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
 }
 .pkg-head b {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 11px;
+  font-size: 12.5px;
   font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #38BDF8;
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
-html:not([data-theme="dark"]) .pkg-head b { color: #0284C7; }
+.pkg-head b i { color: #38BDF8; }
 .pkg-fps {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 800;
   padding: 2px 7px;
-  background: rgba(16, 185, 129, 0.18);
+  border-radius: 5px;
+  background: rgba(16, 185, 129, 0.16);
   color: #34D399;
-  clip-path: polygon(4px 0, 100% 0, 100% calc(100% - 4px), calc(100% - 4px) 100%, 0 100%, 0 4px);
 }
 html:not([data-theme="dark"]) .pkg-fps { color: #059669; }
 
@@ -166,92 +207,117 @@ html:not([data-theme="dark"]) .pkg-fps { color: #059669; }
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 9px;
+  margin-bottom: 10px;
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 .pkg-seg {
   display: inline-flex;
-  border: 1px solid rgba(148, 163, 184, 0.35);
-  clip-path: polygon(5px 0, 100% 0, 100% calc(100% - 5px), calc(100% - 5px) 100%, 0 100%, 0 5px);
-  overflow: hidden;
+  padding: 2px;
+  border-radius: 7px;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid rgba(148, 163, 184, 0.2);
 }
 .pkg-seg button {
   border: 0;
   background: transparent;
   color: inherit;
-  padding: 4px 10px;
+  padding: 4px 11px;
+  border-radius: 5px;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 700;
   cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
 }
 .pkg-seg button.on {
   background: #0EA5E9;
   color: #fff;
 }
 
-/* Roblox-style 10-bar stepped quality selector */
+/* Roblox-standard draggable 10-bar stepped slider */
 .pkg-bars {
   display: grid;
   grid-template-columns: repeat(10, 1fr);
   gap: 4px;
   margin: 6px 0 8px;
+  touch-action: none;
+  user-select: none;
+  cursor: pointer;
 }
 .pkg-bar {
-  height: 22px;
-  border: 1px solid rgba(148, 163, 184, 0.32);
-  background: rgba(148, 163, 184, 0.16);
+  height: 20px;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  background: rgba(148, 163, 184, 0.12);
+  border-radius: 4px;
   cursor: pointer;
   padding: 0;
-  transition: transform 0.1s ease, background 0.12s ease;
-  clip-path: polygon(2px 0, 100% 0, 100% calc(100% - 2px), calc(100% - 2px) 100%, 0 100%, 0 2px);
+  transition: background 0.12s ease, transform 0.1s ease;
 }
-.pkg-bar:hover { transform: scaleY(1.12); }
+.pkg-bar:hover { transform: scaleY(1.08); }
 .pkg-bar.on {
-  background: linear-gradient(180deg, #38BDF8, #0284C7);
+  background: #0EA5E9;
   border-color: #38BDF8;
 }
-.pkg-bar.on.lvl-low {
-  background: linear-gradient(180deg, #FBBF24, #D97706);
-  border-color: #FBBF24;
+.pkg-bar.on.lvl-low { background: #10B981; border-color: #34D399; }
+.pkg-bar.on.lvl-high { background: #6366F1; border-color: #818CF8; }
+.pkg-bar.on.lvl-ultra { background: #A855F7; border-color: #C084FC; }
+.pkg-bars.disabled { opacity: 0.45; }
+
+.pkg-presets {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 5px;
+  margin: 8px 0;
 }
-.pkg-bar.on.lvl-high {
-  background: linear-gradient(180deg, #34D399, #059669);
-  border-color: #34D399;
+.pkg-pre-btn {
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: rgba(148, 163, 184, 0.08);
+  color: inherit;
+  border-radius: 6px;
+  padding: 5px 4px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.14s ease;
 }
-.pkg-bar.on.lvl-ultra {
-  background: linear-gradient(180deg, #C084FC, #7C3AED);
-  border-color: #C084FC;
+.pkg-pre-btn:hover,
+.pkg-pre-btn.on {
+  border-color: #38BDF8;
+  background: rgba(14, 165, 233, 0.16);
+  color: #38BDF8;
 }
-.pkg-bars.disabled {
-  opacity: 0.45;
-  pointer-events: none;
+html:not([data-theme="dark"]) .pkg-pre-btn:hover,
+html:not([data-theme="dark"]) .pkg-pre-btn.on {
+  color: #0284C7;
 }
 
 .pkg-desc {
   font-size: 11px;
-  line-height: 1.42;
-  opacity: 0.8;
-  margin: 4px 0 8px;
+  line-height: 1.4;
+  opacity: 0.78;
+  margin: 2px 0 9px;
 }
 .pkg-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(148, 163, 184, 0.15);
 }
 .pkg-chip {
   font-family: 'JetBrains Mono', monospace;
   font-size: 9.5px;
-  font-weight: 800;
+  font-weight: 700;
   padding: 2px 6px;
-  border: 1px solid rgba(148, 163, 184, 0.28);
-  opacity: 0.45;
+  border-radius: 4px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  opacity: 0.42;
 }
 .pkg-chip.on {
   opacity: 1;
   color: #38BDF8;
-  border-color: rgba(56, 189, 248, 0.55);
-  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.12);
 }
 html:not([data-theme="dark"]) .pkg-chip.on { color: #0284C7; }
 

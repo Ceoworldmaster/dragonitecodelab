@@ -289,6 +289,9 @@ int main(int argc, char** argv) {
     const hasAny = Boolean(code.cpp || code.py || code.js);
 
     if (!hasAny) {
+      if (!navigator.onLine) {
+        throw new Error('Đang Offline nên không thể gọi AI tự sinh Checker. Hãy dán mã Checker JS cục bộ hoặc tắt Custom Checker.');
+      }
       prog(`Đang dùng AI sinh Checker cho ${o.problemCode || 'bài thi'}…`);
       const gen = await aiGenerateChecker(o.problemCtx || {}, base);
       code.cpp = gen.cpp || '';
@@ -300,7 +303,7 @@ int main(int argc, char** argv) {
 
     const primary = code[st.lang] ? st.lang : (code.cpp ? 'cpp' : code.py ? 'py' : 'js');
     const missing = ['cpp', 'py', 'js'].filter((l) => !code[l]);
-    if (missing.length) {
+    if (missing.length && navigator.onLine) {
       prog(`Đang chuyển checker.${primary} → ${missing.map((m) => '.' + m).join(', ')}…`);
       try {
         const r = await fetch(`${base}/api/ai-convert-code`, {

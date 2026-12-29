@@ -1,5 +1,5 @@
 /* PokéLab Studio Service Worker — Offline-ready static shell & CDN cache */
-const SW_VERSION = 'pokelab-v18';
+const SW_VERSION = 'pokelab-v22';
 const SHELL_CACHE = `pokelab-shell-${SW_VERSION}`;
 const RUNTIME_CACHE = `pokelab-runtime-${SW_VERSION}`;
 
@@ -44,6 +44,27 @@ const CORE_SHELL = [
   '/assets/css/main-glass-poke.css',
   '/assets/css/pokedex-studio.css',
   '/assets/css/poke-live-fx.css',
+  // Full offline cache for Sinh test JS & Stress test JS engines
+  '/assets/js/testgen-browser.js',
+  '/assets/js/testgen-stress.js',
+  '/assets/js/stress-page.js',
+  '/assets/js/checker-engine.js',
+  '/assets/js/testgen-tour.js',
+  '/assets/js/render-status.js',
+  '/assets/js/poke-alert.js',
+  '/assets/js/poke-tooltip.js',
+  '/assets/js/poke-cursor.js',
+  '/assets/js/poke-donate.js',
+  '/assets/js/poke-live-fx.js',
+  '/assets/css/testgen-browser.css',
+  '/assets/css/testgen-glass-poke.css',
+  '/assets/css/testgen-stress.css',
+  '/assets/css/stress-page.css',
+  '/assets/css/poke-alert.css',
+  '/assets/css/render-status.css',
+  '/assets/css/poke-tooltip.css',
+  '/assets/css/poke-cursor.css',
+  '/assets/css/cosmic-fx.css',
 ];
 
 const CACHEABLE_CDN_HOSTS = new Set([

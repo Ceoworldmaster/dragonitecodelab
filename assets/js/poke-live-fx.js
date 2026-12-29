@@ -6,12 +6,13 @@
 (function () {
   'use strict';
 
+  // Cohesive, eye-friendly studio elemental palettes (no jarring neon strobe!)
   const PALETTES = [
-    { name: 'Dragonite', n1: '#FF5500', n2: '#0099FF', n3: '#FFB700' },
-    { name: 'Pikachu',   n1: '#FFE600', n2: '#FF2A2A', n3: '#FF9900' },
-    { name: 'Lucario',   n1: '#00C8FF', n2: '#4F46E5', n3: '#00FFCC' },
-    { name: 'Mew',       n1: '#FF0080', n2: '#7C3AED', n3: '#00F5FF' },
-    { name: 'Charizard', n1: '#FF1E1E', n2: '#FF9900', n3: '#FFEE00' },
+    { name: 'Lucario',   n1: '#38BDF8', n2: '#6366F1', n3: '#14B8A6' },
+    { name: 'Dragonite', n1: '#F59E0B', n2: '#3B82F6', n3: '#38BDF8' },
+    { name: 'Rayquaza',  n1: '#10B981', n2: '#0EA5E9', n3: '#818CF8' },
+    { name: 'Umbreon',   n1: '#6366F1', n2: '#0EA5E9', n3: '#F59E0B' },
+    { name: 'Sylveon',   n1: '#A855F7', n2: '#38BDF8', n3: '#EC4899' },
   ];
 
   function boot() {
@@ -29,13 +30,13 @@
       root.style.setProperty('--plfx-3', p.n3);
     };
     applyPalette(0);
-    // Smoothly cycle Pokémon elemental color theme every 6.5s (respects Graphics Level!)
+    // Gentle palette shift every 18s — ONLY on high graphics levels (>= 7) so eyes stay relaxed!
     setInterval(() => {
-      const prof = window.PokeGfx ? window.PokeGfx.getProfile() : { enableCycle: true };
+      const prof = window.PokeGfx ? window.PokeGfx.getProfile() : { enableCycle: false };
       if (prof.enableCycle && !document.hidden && !document.body.classList.contains('ui-lite-mode')) {
         applyPalette(pIdx + 1);
       }
-    }, 6500);
+    }, 18000);
 
     // Exact Thanks-Page ambient backdrop stack (pointer-events: none, hidden in @media print)
     const nebula = document.createElement('div');
@@ -135,12 +136,13 @@
       if (document.body.classList.contains('ui-lite-mode')) return;
       const p = PALETTES[pIdx];
       const cols = [p.n1, p.n2, p.n3, '#FFFFFF'];
-      for (let i = 0; i < 16; i++) {
+      if (window.PokeGfx && window.PokeGfx.getProfile().level < 7) return;
+      for (let i = 0; i < 10; i++) {
         const el = document.createElement('span');
         el.className = 'plfx-shard no-print';
-        const sz = 5 + Math.random() * 6;
-        const a = (Math.PI * 2 * i) / 16 + (Math.random() - 0.5) * 0.3;
-        const dist = 42 + Math.random() * 90;
+        const sz = 4 + Math.random() * 4;
+        const a = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.3;
+        const dist = 34 + Math.random() * 68;
         el.style.left = e.clientX + 'px';
         el.style.top = e.clientY + 'px';
         el.style.width = sz + 'px';

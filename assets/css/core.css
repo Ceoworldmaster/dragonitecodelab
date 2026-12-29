@@ -2901,6 +2901,7 @@
     /* ---------- watermark (chữ + logo ảnh) ---------- */
     #printSheet, [id^="printSheet-clone"] { position: relative; isolation: isolate; }
     .wm-overlay { position: absolute; inset: 0; z-index: 50; pointer-events: none; overflow: hidden; user-select: none; }
+    @media screen { .wm-overlay { contain: layout style paint; } }
     @media screen { .wm-overlay .wm-text, .wm-overlay .wm-img { mix-blend-mode: multiply; } } /* chỉ xem trước: nằm trên mọi khối nhưng nền trắng của ảnh không che chữ. Khi IN bỏ blend vì blend khiến trình duyệt rasterize (làm bể nét) cả trang bên dưới */
     .wm-text {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(var(--wm-angle, -45deg));
@@ -2912,12 +2913,12 @@
       height: auto; max-width: 100%; max-height: 100%; object-fit: contain;
     }
     .wm-grid {
-      position: absolute; inset: -35%; display: grid; place-items: center; align-content: space-evenly; justify-content: space-evenly;
-      grid-template-columns: repeat(3, auto); gap: 64px 52px;
+      position: absolute; inset: -14% -20%; display: grid; place-items: center; align-content: space-evenly; justify-content: space-evenly;
+      grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 72px 44px;
       transform: rotate(var(--wm-angle, -45deg)); transform-origin: center center;
     }
     .wm-grid.dense {
-      inset: -42%; grid-template-columns: repeat(5, auto); gap: 38px 34px;
+      inset: -16% -24%; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 44px 28px;
     }
     .wm-grid .wm-tile-txt {
       font-size: var(--wm-size, 34px); font-weight: 800; color: var(--wm-color, #94A3B8);
