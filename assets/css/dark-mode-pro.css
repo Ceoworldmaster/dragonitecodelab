@@ -1,0 +1,469 @@
+/* =========================================================================
+ * PokéLab Studio — DARK MODE PRO (High-Contrast OLED × Electric Pokédex)
+ * Purely visual contrast, elevation & accent upgrade across ALL 4 pages:
+ *   • Layer 0 Canvas   : Deep OLED Carbon #04060C + subtle vivid aurora pools
+ *   • Layer 1 Chrome   : Velvet Midnight #0C1222 + crisp specular top rim
+ *   • Layer 2 Cards    : Elevated Indigo-Slate #131C36 + sharp 1px rim borders
+ *   • Layer 3 Inputs   : Recessed Jet Black #060A14 (syntax & text pop!)
+ *   • Text Hierarchy   : #F8FAFC primary / #DDE7F5 body / #A8B9D4 muted (WCAG AA+)
+ *
+ * 100% strictly @media screen + html[data-theme="dark"]!
+ * NEVER alters layout, Light Mode, or pure-white printable A4 exam sheets!
+ * ========================================================================= */
+
+@media screen {
+  html[data-theme="dark"] {
+    --dm-canvas: #04060C;
+    --dm-layer1: #0C1222;
+    --dm-layer1-glass: rgba(10, 16, 32, 0.94);
+    --dm-layer2: #141E38;
+    --dm-layer2-hi: #1A2747;
+    --dm-layer3: #060A14;
+    --dm-ink: #F8FAFC;
+    --dm-body: #DCE6F5;
+    --dm-muted: #A9BBD6;
+    --dm-line: rgba(125, 211, 252, 0.24);
+    --dm-line-strong: rgba(56, 189, 248, 0.42);
+    --dm-spec: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    --dm-shadow: 0 18px 44px -16px rgba(0, 0, 0, 0.88);
+    --dm-cyan: #38BDF8;
+    --dm-blue: #3B82F6;
+    --dm-violet: #A78BFA;
+    --dm-emerald: #34D399;
+    --dm-amber: #FBBF24;
+    --dm-rose: #FB7185;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 1. Layer 0 — Deep True-OLED Carbon Backdrop (Zero Muddy Gray-Navy!)
+   * ----------------------------------------------------------------------- */
+  html[data-theme="dark"],
+  html[data-theme="dark"] body,
+  html[data-theme="dark"] body.tech-grid {
+    background-color: var(--dm-canvas) !important;
+    background-image:
+      radial-gradient(ellipse 64% 40% at 8% -4%, rgba(14, 165, 233, 0.24), transparent 62%),
+      radial-gradient(ellipse 58% 38% at 94% 2%, rgba(139, 92, 246, 0.22), transparent 60%),
+      radial-gradient(ellipse 54% 34% at 50% 104%, rgba(16, 185, 129, 0.12), transparent 64%),
+      radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px) !important;
+    background-size: 100% 100%, 100% 100%, 100% 100%, 26px 26px !important;
+    background-attachment: fixed !important;
+    color: var(--dm-ink) !important;
+  }
+
+  /* Boost starfield vibrancy slightly on pure OLED canvas */
+  html[data-theme="dark"] #plfxCanvas {
+    opacity: calc(0.78 * var(--pk-fx-opacity, 0.85)) !important;
+  }
+  html[data-theme="dark"] .plfx-top-rail {
+    height: 2.5px !important;
+    opacity: 1 !important;
+    background: linear-gradient(90deg, #38BDF8 0%, #6366F1 35%, #A855F7 65%, #FBBF24 100%) !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 2. Layer 1 — Top Chrome, Main Panels & Footer Bar (Razor-Sharp Contrast!)
+   * ----------------------------------------------------------------------- */
+  html[data-theme="dark"] header.poke-topbar,
+  html[data-theme="dark"] .g-top,
+  html[data-theme="dark"] .st-nav,
+  html[data-theme="dark"] #pkFooterBar {
+    background: var(--dm-layer1-glass) !important;
+    border-color: var(--dm-line) !important;
+    box-shadow: var(--dm-spec), 0 12px 32px -14px rgba(0, 0, 0, 0.92) !important;
+  }
+  html[data-theme="dark"] #pkFooterBar {
+    border-top: 1px solid rgba(56, 189, 248, 0.34) !important;
+    box-shadow: 0 -10px 28px -12px rgba(0, 0, 0, 0.92), inset 0 1px 0 rgba(255, 255, 255, 0.1) !important;
+  }
+  html[data-theme="dark"] #pkFooterBar::before {
+    height: 2px !important;
+    opacity: 1 !important;
+    background: linear-gradient(90deg, #F43F5E 0 22%, #FBBF24 22% 40%, #38BDF8 40% 72%, #A78BFA 72% 100%) !important;
+  }
+
+  html[data-theme="dark"] #navSidebar,
+  html[data-theme="dark"] #formPanel,
+  html[data-theme="dark"] .tg-cfg-card,
+  html[data-theme="dark"] .tg-col-pal,
+  html[data-theme="dark"] .tg-col-mid,
+  html[data-theme="dark"] .tg-col-full,
+  html[data-theme="dark"] .tg-col-right,
+  html[data-theme="dark"] .st-toolbar,
+  html[data-theme="dark"] .st-col,
+  html[data-theme="dark"] .g-hero,
+  html[data-theme="dark"] .g-card,
+  html[data-theme="dark"] .g-prog-card,
+  html[data-theme="dark"] .g-lab,
+  html[data-theme="dark"] .g-tabs {
+    background: var(--dm-layer1) !important;
+    border: 1.5px solid var(--dm-line) !important;
+    box-shadow: var(--dm-spec), var(--dm-shadow) !important;
+  }
+
+  /* Crisp gradient hero contrast on Guide */
+  html[data-theme="dark"] .g-hero {
+    background:
+      radial-gradient(ellipse 50% 80% at 88% 18%, rgba(56, 189, 248, 0.2), transparent 64%),
+      radial-gradient(ellipse 46% 70% at 14% 85%, rgba(124, 58, 237, 0.18), transparent 64%),
+      linear-gradient(145deg, #0E172E 0%, #090F1E 60%, #10132C 100%) !important;
+    border-color: rgba(56, 189, 248, 0.42) !important;
+  }
+  html[data-theme="dark"] .g-hero h1 {
+    color: #FFFFFF !important;
+    letter-spacing: -0.02em !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 3. Layer 2 — Elevated Inner Cards, Blocks & Active States
+   * ----------------------------------------------------------------------- */
+  html[data-theme="dark"] #formPanel [data-panel="meta"] > div:not(.pk-tab-banner),
+  html[data-theme="dark"] #formPanel [data-panel="body"] > div:not(.pk-tab-banner):not(.pk-body-nav),
+  html[data-theme="dark"] #formPanel [data-panel="io"] .io-card,
+  html[data-theme="dark"] #formPanel [data-panel="sub"] .sub-card,
+  html[data-theme="dark"] #formPanel [data-panel="solx"] .v2-card,
+  html[data-theme="dark"] #formPanel .ptg-card,
+  html[data-theme="dark"] #navSidebar .folder-chip,
+  html[data-theme="dark"] #navSidebar .poke-chip,
+  html[data-theme="dark"] .tg-blk,
+  html[data-theme="dark"] .tg-pal-item,
+  html[data-theme="dark"] .tg-sol-card,
+  html[data-theme="dark"] .tg-full-card,
+  html[data-theme="dark"] .tg-tpl-btn,
+  html[data-theme="dark"] .g-squad-card,
+  html[data-theme="dark"] .g-chk {
+    background: var(--dm-layer2) !important;
+    border: 1px solid rgba(148, 197, 255, 0.24) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+  html[data-theme="dark"] #navSidebar .poke-chip:hover,
+  html[data-theme="dark"] .tg-pal-item:hover,
+  html[data-theme="dark"] .tg-tpl-btn:hover,
+  html[data-theme="dark"] .g-squad-card:hover,
+  html[data-theme="dark"] .g-chk:hover {
+    background: var(--dm-layer2-hi) !important;
+    border-color: rgba(56, 189, 248, 0.56) !important;
+  }
+  html[data-theme="dark"] #navSidebar .poke-chip.active,
+  html[data-theme="dark"] #navSidebar .folder-chip.active {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.28), rgba(99, 102, 241, 0.22)) !important;
+    border-color: #38BDF8 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 8px 20px -10px rgba(56, 189, 248, 0.5) !important;
+  }
+
+  /* Crisp Banner Contrast inside #formPanel */
+  html[data-theme="dark"] #formPanel .pk-tab-banner {
+    background: linear-gradient(135deg, rgba(37, 99, 235, 0.3), #111B33 55%, rgba(124, 58, 237, 0.24)) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.44) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 12px 26px -14px rgba(0, 0, 0, 0.85) !important;
+  }
+  html[data-theme="dark"] #formPanel .pk-tab-banner-t {
+    color: #FFFFFF !important;
+  }
+  html[data-theme="dark"] #formPanel .pk-tab-banner-s {
+    color: #BCD0EA !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 4. Layer 3 — Recessed Jet-Black Inputs & Ultra-Crisp Code Editors
+   * ----------------------------------------------------------------------- */
+  html[data-theme="dark"] #formPanel .field-input,
+  html[data-theme="dark"] #formPanel .field-textarea,
+  html[data-theme="dark"] #formPanel input[type="text"],
+  html[data-theme="dark"] #formPanel input[type="url"],
+  html[data-theme="dark"] #formPanel input[type="number"],
+  html[data-theme="dark"] #formPanel textarea:not(.ais-textarea),
+  html[data-theme="dark"] #formPanel select,
+  html[data-theme="dark"] .tg-field input,
+  html[data-theme="dark"] .tg-field select,
+  html[data-theme="dark"] .st-toolbar input,
+  html[data-theme="dark"] .st-toolbar select,
+  html[data-theme="dark"] .g-search,
+  html[data-theme="dark"] .g-search input {
+    background: var(--dm-layer3) !important;
+    border: 1px solid rgba(125, 211, 252, 0.28) !important;
+    color: #F8FAFC !important;
+  }
+  html[data-theme="dark"] #formPanel .field-input::placeholder,
+  html[data-theme="dark"] #formPanel .field-textarea::placeholder,
+  html[data-theme="dark"] input::placeholder,
+  html[data-theme="dark"] textarea::placeholder {
+    color: #7E96B8 !important;
+  }
+  html[data-theme="dark"] #formPanel .field-input:focus,
+  html[data-theme="dark"] #formPanel .field-textarea:focus,
+  html[data-theme="dark"] .tg-field input:focus,
+  html[data-theme="dark"] .tg-field select:focus,
+  html[data-theme="dark"] .g-search:focus-within {
+    border-color: #38BDF8 !important;
+    box-shadow: 0 0 0 2.5px rgba(56, 189, 248, 0.26) !important;
+  }
+
+  /* Recessed OLED code editors — syntax pops off true black! */
+  html[data-theme="dark"] .st-ed,
+  html[data-theme="dark"] .st-ed-wrap,
+  html[data-theme="dark"] .tg-code-ed,
+  html[data-theme="dark"] .tg-pv-body,
+  html[data-theme="dark"] .tg-pv-code {
+    background: #050811 !important;
+    color: #F1F5F9 !important;
+  }
+  html[data-theme="dark"] .st-gut,
+  html[data-theme="dark"] .tg-pv-list {
+    background: #080C17 !important;
+    border-right: 1px solid rgba(125, 211, 252, 0.16) !important;
+  }
+
+  /* Brighter high-contrast Tokyo-Night / OLED syntax tokens */
+  html[data-theme="dark"] {
+    --tk-kw: #D8B4FE;
+    --tk-str: #4ADE80;
+    --tk-num: #FCD34D;
+    --tk-com: #7B91B0;
+    --tk-fn: #60A5FA;
+    --tk-pre: #FDA4AF;
+    --tk-type: #38BDF8;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 5. Typography Contrast Floor (No Dusty Unreadable Gray Labels!)
+   * ----------------------------------------------------------------------- */
+  html[data-theme="dark"] .poke-title,
+  html[data-theme="dark"] .tg-title,
+  html[data-theme="dark"] .st-title,
+  html[data-theme="dark"] .g-brand-t,
+  html[data-theme="dark"] .tg-h1,
+  html[data-theme="dark"] #formPanel h2,
+  html[data-theme="dark"] #formPanel h3,
+  html[data-theme="dark"] .g-card h3,
+  html[data-theme="dark"] .g-squad-card b {
+    color: #FFFFFF !important;
+  }
+  html[data-theme="dark"] #formPanel .field-label,
+  html[data-theme="dark"] .tg-field label,
+  html[data-theme="dark"] .st-lbl,
+  html[data-theme="dark"] .tg-pal-group,
+  html[data-theme="dark"] .tg-pal-sub {
+    color: #B4C6E0 !important;
+    font-weight: 700 !important;
+  }
+  html[data-theme="dark"] .tg-sub,
+  html[data-theme="dark"] .st-sub,
+  html[data-theme="dark"] .g-hero p,
+  html[data-theme="dark"] .g-card p,
+  html[data-theme="dark"] .g-squad-card small,
+  html[data-theme="dark"] .tg-footer,
+  html[data-theme="dark"] .st-footer,
+  html[data-theme="dark"] .st-col-foot {
+    color: #CBD5E1 !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 6. High-Punch Status Pills, Action Buttons & Active Tabs
+   * ----------------------------------------------------------------------- */
+  html[data-theme="dark"] #pkNetPill,
+  html[data-theme="dark"] #pkGfxFab,
+  html[data-theme="dark"] #pkUiLangBtn,
+  html[data-theme="dark"] #rsGlobalPill,
+  html[data-theme="dark"] .tg-hbtn:not(.pri):not(.zip),
+  html[data-theme="dark"] .st-nbtn:not(.pri),
+  html[data-theme="dark"] .g-pill:not(.pri):not(.gold) {
+    background: #141E38 !important;
+    border: 1px solid rgba(125, 211, 252, 0.34) !important;
+    color: #F1F5F9 !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+  html[data-theme="dark"] #pkNetPill:hover,
+  html[data-theme="dark"] #pkGfxFab:hover,
+  html[data-theme="dark"] #pkUiLangBtn:hover,
+  html[data-theme="dark"] .tg-hbtn:not(.pri):not(.zip):hover,
+  html[data-theme="dark"] .st-nbtn:not(.pri):hover,
+  html[data-theme="dark"] .g-pill:not(.pri):not(.gold):hover {
+    background: #1C2B52 !important;
+    border-color: #38BDF8 !important;
+    color: #FFFFFF !important;
+  }
+
+  /* Electric crisp primary CTAs */
+  html[data-theme="dark"] #formPanel .poke-tab.active,
+  html[data-theme="dark"] .g-tab.on,
+  html[data-theme="dark"] .tg-pv-item.on {
+    background: linear-gradient(135deg, #2563EB 0%, #0EA5E9 100%) !important;
+    border-color: #7DD3FC !important;
+    color: #FFFFFF !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.32), 0 8px 20px -8px rgba(14, 165, 233, 0.72) !important;
+  }
+
+  /* Crisp high-contrast footer bar pills */
+  html[data-theme="dark"] #pkFooterBar .pkfb-link {
+    color: #C7D6EA !important;
+  }
+  html[data-theme="dark"] #pkFooterBar .pkfb-link:hover {
+    color: #FFFFFF !important;
+    background: rgba(56, 189, 248, 0.18) !important;
+    border-color: rgba(56, 189, 248, 0.45) !important;
+  }
+  html[data-theme="dark"] #pkFooterBar .pkfb-copy {
+    color: #A9BBD6 !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 7. Pokémon Dialog Popups (.pokewin-*) — Rename / Confirm / Alert!
+   *    Fixes stark white popup + unreadable dark input in Dark Mode!
+   * ----------------------------------------------------------------------- */
+  html[data-theme="dark"] .pokewin-overlay {
+    background: rgba(2, 5, 12, 0.74) !important;
+    backdrop-filter: blur(8px) saturate(135%) !important;
+    -webkit-backdrop-filter: blur(8px) saturate(135%) !important;
+  }
+  html[data-theme="dark"] .pokewin-dialogue-box {
+    background: linear-gradient(180deg, #101A32 0%, #0A1020 100%) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.46) !important;
+    border-radius: 20px !important;
+    box-shadow:
+      0 34px 80px -18px rgba(0, 0, 0, 0.94),
+      0 0 36px -14px rgba(56, 189, 248, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+    color: #F8FAFC !important;
+    overflow: hidden !important;
+  }
+  html[data-theme="dark"] .pokewin-art {
+    background:
+      radial-gradient(ellipse 68% 82% at 50% 42%, rgba(56, 189, 248, 0.2), transparent 72%),
+      radial-gradient(circle at 20% 18%, rgba(167, 139, 250, 0.16), transparent 56%),
+      linear-gradient(180deg, #142240 0%, #0D162B 100%) !important;
+    border-bottom: 1px solid rgba(125, 211, 252, 0.22) !important;
+  }
+  html[data-theme="dark"] .pokewin-art-glow {
+    opacity: 0.48 !important;
+    filter: blur(26px) saturate(140%) !important;
+  }
+  html[data-theme="dark"] .pokewin-art img {
+    filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.65)) !important;
+  }
+  html[data-theme="dark"] .pokewin-ball-badge {
+    background: rgba(9, 15, 30, 0.9) !important;
+    border: 1.5px solid rgba(56, 189, 248, 0.48) !important;
+    box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.8), 0 0 14px -4px rgba(56, 189, 248, 0.45) !important;
+  }
+  html[data-theme="dark"] .pokewin-dialogue-inner {
+    background: transparent !important;
+    color: #F8FAFC !important;
+  }
+  html[data-theme="dark"] .pokewin-flavor {
+    color: #38BDF8 !important;
+    letter-spacing: 0.08em !important;
+    font-weight: 800 !important;
+  }
+  html[data-theme="dark"] .pokewin-flavor-poke {
+    color: #BFD2EB !important;
+    font-weight: 700 !important;
+  }
+  html[data-theme="dark"] .pokewin-msg {
+    color: #FFFFFF !important;
+    font-weight: 700 !important;
+  }
+  html[data-theme="dark"] .pokewin-input {
+    background: #050914 !important;
+    color: #F8FAFC !important;
+    border: 1.5px solid rgba(125, 211, 252, 0.38) !important;
+    border-radius: 12px !important;
+    box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.45) !important;
+    caret-color: #38BDF8 !important;
+  }
+  html[data-theme="dark"] .pokewin-input::placeholder {
+    color: #7E96B8 !important;
+  }
+  html[data-theme="dark"] .pokewin-input:focus {
+    background: #060B18 !important;
+    border-color: #38BDF8 !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.28), inset 0 2px 6px rgba(0, 0, 0, 0.45) !important;
+    outline: none !important;
+  }
+  html[data-theme="dark"] .pokewin-btn-ghost {
+    background: #16213E !important;
+    color: #E2E8F0 !important;
+    border: 1px solid rgba(148, 197, 255, 0.32) !important;
+    border-radius: 10px !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  }
+  html[data-theme="dark"] .pokewin-btn-ghost:hover {
+    background: #1F3058 !important;
+    border-color: #38BDF8 !important;
+    color: #FFFFFF !important;
+  }
+  html[data-theme="dark"] .pokewin-btn-primary {
+    background: linear-gradient(135deg, #2563EB 0%, #0EA5E9 100%) !important;
+    color: #FFFFFF !important;
+    border: 1px solid #7DD3FC !important;
+    border-radius: 10px !important;
+    box-shadow: 0 10px 22px -8px rgba(14, 165, 233, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  }
+  html[data-theme="dark"] .pokewin-btn-primary:hover {
+    filter: brightness(1.08) !important;
+  }
+  html[data-theme="dark"] .pokewin-btn-danger {
+    background: linear-gradient(135deg, #E11D48 0%, #F43F5E 100%) !important;
+    color: #FFFFFF !important;
+    border: 1px solid #FDA4AF !important;
+    border-radius: 10px !important;
+    box-shadow: 0 10px 22px -8px rgba(244, 63, 94, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
+  }
+
+  /* Shortcuts & Backup Modal (#kbdSheet) Dark Mode Pro */
+  html[data-theme="dark"] #kbdSheet .kbd-card {
+    background: var(--dm-layer1) !important;
+    border: 1.5px solid var(--dm-line-strong) !important;
+    box-shadow: 0 32px 84px -20px rgba(0, 0, 0, 0.92), var(--dm-spec) !important;
+    color: var(--dm-ink) !important;
+  }
+  html[data-theme="dark"] #kbdSheet .kbd-search {
+    background: var(--dm-layer3) !important;
+    border-color: var(--dm-line) !important;
+    color: var(--dm-ink) !important;
+  }
+  html[data-theme="dark"] #kbdSheet .kbd-search:focus {
+    border-color: var(--dm-cyan) !important;
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18) !important;
+  }
+  html[data-theme="dark"] #kbdSheet .kbd-chip {
+    background: var(--dm-layer2) !important;
+    border-color: var(--dm-line) !important;
+    color: var(--dm-muted) !important;
+  }
+  html[data-theme="dark"] #kbdSheet .kbd-chip.on {
+    background: #2563EB !important;
+    border-color: #38BDF8 !important;
+    color: #FFFFFF !important;
+  }
+  html[data-theme="dark"] #kbdSheet .kbd-row {
+    color: var(--dm-body) !important;
+  }
+  html[data-theme="dark"] #kbdSheet .kbd-row:hover {
+    background: var(--dm-layer2) !important;
+  }
+  html[data-theme="dark"] #kbdSheet .kbd-foot {
+    border-top-color: var(--dm-line) !important;
+    color: var(--dm-muted) !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 8. Strict Pure-White A4 Paper Preservation (Zero Dark Bleed on Print!)
+   * ----------------------------------------------------------------------- */
+  html[data-theme="dark"] #printSheet,
+  html[data-theme="dark"] #plainPreview,
+  html[data-theme="dark"] #plainPreview .plain-doc,
+  html[data-theme="dark"] #colorMultiPreview .pt-cm-page,
+  html[data-theme="dark"] #solPreview .sd-prevpaper {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+}
+
+@media print {
+  html[data-theme="dark"],
+  html[data-theme="dark"] body {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+}

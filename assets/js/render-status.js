@@ -81,7 +81,13 @@
     if (brandTitle && brandTitle.parentElement && brandTitle.parentElement.parentElement) {
       return { host: brandTitle.parentElement.parentElement, mode: 'append' };
     }
-    // 2. Sinh Test Studio (sinh-test-trinh-duyet.html)
+    // 2. Sinh Test Studio (sinh-test-trinh-duyet.html) — prefer dedicated top-right status strip!
+    const tgStatus = document.getElementById('tgStatusStrip');
+    if (tgStatus) {
+      const old = document.getElementById('tgSrvPill');
+      if (old) old.style.display = 'none';
+      return { host: tgStatus, mode: 'prepend' };
+    }
     const tgRight = document.querySelector('.tg-h-right');
     if (tgRight) {
       const old = document.getElementById('tgSrvPill');
@@ -323,7 +329,7 @@
   }
 
   async function wake() {
-    if (waking || navigator.onLine === false) return;
+    if (waking || navigator.onLine === false || window.__pokeNetOnline === false) return;
     waking = true;
     wakeCancelled = false;
     userCancelledWake = false;
@@ -368,10 +374,11 @@
     const force = Boolean(o.force);
     const allowAutoWake = o.allowAutoWake !== undefined ? Boolean(o.allowAutoWake) : isRemoteHost;
 
-    if (navigator.onLine === false) {
+    if (navigator.onLine === false || window.__pokeNetOnline === false) {
       if (waking) cancelWake();
       state = 'err';
       lastData = null;
+      try { localStorage.removeItem(CACHE_KEY); } catch {}
       renderPill();
       window.dispatchEvent(new CustomEvent('render-status-update', { detail: { ok: false, offline: true, state, data: null, ms: 0 } }));
       return { ok: false, offline: true };
@@ -402,6 +409,7 @@
       state = 'err';
       renderPill();
       window.dispatchEvent(new CustomEvent('render-status-update', { detail: { ok: false, state, data: null, ms: 0 } }));
+      if (typeof window.__checkNetNow === 'function') window.__checkNetNow();
       if (allowAutoWake && !userCancelledWake) wake();
       return { ok: false, err: r.err };
     })();
@@ -453,6 +461,20 @@
   window.__renderStatus = api;
   window.__renderWake = api;
 
+  window.addEventListener('pokelab:net-change', (e) => {
+    const online = Boolean(e && e.detail && e.detail.online);
+    if (!online) {
+      if (waking) cancelWake();
+      state = 'err';
+      lastData = null;
+      try { localStorage.removeItem(CACHE_KEY); } catch {}
+      renderPill();
+      window.dispatchEvent(new CustomEvent('render-status-update', { detail: { ok: false, offline: true, state, data: null, ms: 0 } }));
+    } else {
+      userCancelledWake = false;
+      check({ force: true, allowAutoWake: isRemoteHost });
+    }
+  });
   window.addEventListener('offline', () => {
     if (waking) cancelWake();
     state = 'err';

@@ -1,0 +1,206 @@
+/* =========================================================================
+ * PokéLab Studio — Targeted Visual, Font, Multi-Preview & Theme Fixes
+ * Keeps 100% of the beloved original layout intact while fixing real bugs:
+ *   1. #pokeDonateFab overlap on Sinh Test, Stress Arena & Guide bottom bars
+ *   2. Baloo 2 Vietnamese diacritic line-height & crisp font rendering
+ *   3. Multi-problem preview (#colorMultiPreview) solid white sheets & spacing
+ *   4. Seamless Light ↔ Dark mode contrast, disabled CTAs, selection & scrollbars
+ *   5. Guide .g-hero::after ugly gray orb removal & search bar polish
+ *   6. Smooth tactile :active press feedback (GPU-only, reduced-motion safe)
+ * ========================================================================= */
+
+@media screen {
+  /* -----------------------------------------------------------------------
+   * 1. Fix #pokeDonateFab Overlapping Bottom Status/Tab Bars on Sub-Pages
+   * ----------------------------------------------------------------------- */
+  html body #pokeDonateFab {
+    left: auto !important;
+    right: 16px !important;
+    bottom: 44px !important;
+    width: auto !important;
+    max-width: max-content !important;
+    height: 30px !important;
+    padding: 0 12px !important;
+    font-size: 11px !important;
+    z-index: 8800 !important;
+  }
+  @media (max-width: 720px) {
+    html body #pokeDonateFab {
+      right: 10px !important;
+      bottom: 56px !important;
+      height: 28px !important;
+      padding: 0 10px !important;
+    }
+  }
+
+  /* -----------------------------------------------------------------------
+   * 2. Typography & Vietnamese Diacritic Clarity (Zero Clipping!)
+   * ----------------------------------------------------------------------- */
+  .poke-title,
+  .pk-tab-banner-t,
+  .g-hero h1,
+  .tg-title,
+  .st-title,
+  #formPanel .poke-tab.active .poke-tab-label {
+    line-height: 1.2 !important;
+  }
+  /* Crisp non-wrapping status badge in Sinh Test Studio ("Đã lưu") */
+  #tgSaveDot,
+  .tg-save-dot,
+  .tg-saved-badge,
+  .tg-save-pill {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    width: auto !important;
+  }
+  /* Tabular numbers for counters, page counts & timers */
+  #v2Pages,
+  #autosaveIndicator,
+  #pkGfxFab,
+  #pkNetPill,
+  #rsGlobalPill,
+  .folder-chip-count,
+  .pkg-fps,
+  .g-prog-pct {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 3. Multi-Problem Preview (#colorMultiPreview) & Plain View Clarity
+   * ----------------------------------------------------------------------- */
+  #colorMultiPreview {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    gap: 24px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  #colorMultiPreview.hidden {
+    display: none !important;
+  }
+  #colorMultiPreview .pt-cm-page {
+    width: 100% !important;
+    max-width: 794px !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+    border-radius: 6px !important;
+    overflow: hidden !important;
+    box-shadow: 0 20px 50px -18px rgba(15, 23, 42, 0.42), 0 0 0 1px rgba(15, 23, 42, 0.08) !important;
+  }
+  html[data-theme="dark"] #colorMultiPreview .pt-cm-page {
+    box-shadow: 0 24px 60px -18px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(148, 163, 184, 0.16) !important;
+  }
+  #colorMultiPreview .pt-cm-page > .print-sheet {
+    box-shadow: none !important;
+    border: 0 !important;
+    margin: 0 auto !important;
+  }
+  /* Plain View: clean crisp solid white sheet */
+  #plainPreview,
+  #plainPreview .plain-doc {
+    background: #FFFFFF !important;
+    color: #000000 !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 4. Light ↔ Dark Mode Contrast, Browser Surfaces & Polish
+   * ----------------------------------------------------------------------- */
+  html[data-theme="dark"] ::selection {
+    background: rgba(56, 189, 248, 0.34);
+    color: #F8FAFC;
+  }
+  html:not([data-theme="dark"]) ::selection {
+    background: rgba(37, 99, 235, 0.2);
+    color: #0F172A;
+  }
+  :where(button, a, input, select, textarea, .poke-tab, .folder-chip, .poke-chip):focus-visible {
+    outline: 2px solid rgba(56, 189, 248, 0.8) !important;
+    outline-offset: 2px !important;
+  }
+  html:not([data-theme="dark"]) :where(button, a, input, select, textarea, .poke-tab, .folder-chip, .poke-chip):focus-visible {
+    outline-color: rgba(37, 99, 235, 0.75) !important;
+  }
+
+  /* Fix unreadable disabled primary button in Light Mode (Sinh Test / Editor) */
+  html:not([data-theme="dark"]) .tg-build-btn:disabled,
+  html:not([data-theme="dark"]) #tgBuildBtn:disabled,
+  html:not([data-theme="dark"]) .tg-go:disabled,
+  html:not([data-theme="dark"]) .btn-primary-teal:disabled {
+    background: #E2E8F0 !important;
+    color: #334155 !important;
+    border: 1px solid #CBD5E1 !important;
+    opacity: 1 !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  html[data-theme="dark"] .tg-build-btn:disabled,
+  html[data-theme="dark"] #tgBuildBtn:disabled,
+  html[data-theme="dark"] .tg-go:disabled {
+    background: rgba(51, 65, 85, 0.85) !important;
+    color: #CBD5E1 !important;
+    border: 1px solid rgba(148, 163, 184, 0.3) !important;
+    opacity: 1 !important;
+  }
+
+  /* Clean subtle scrollbars in both modes */
+  html[data-theme="dark"] * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(96, 165, 250, 0.34) transparent;
+  }
+  html:not([data-theme="dark"]) * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.36) transparent;
+  }
+
+  /* Guide Page: remove ugly gray circle orb & widen search placeholder cleanly */
+  .g-hero::after {
+    display: none !important;
+    content: none !important;
+  }
+  .g-top .g-search,
+  .g-search-wrap {
+    min-width: 240px !important;
+  }
+  html[data-theme="dark"] .g-squad-card {
+    box-shadow: 0 12px 28px -18px rgba(0, 0, 0, 0.75) !important;
+  }
+  html:not([data-theme="dark"]) .g-squad-card {
+    box-shadow: 0 10px 24px -18px rgba(15, 42, 102, 0.22) !important;
+  }
+
+  /* Crisp Sinh Test status badge & Light Mode code block clarity */
+  html:not([data-theme="dark"]) .tg-pal-item small,
+  html:not([data-theme="dark"]) .tg-pal-sub {
+    color: #475569 !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 5. Subtle GPU-Only Tactile Press Feedback (Respects Reduced Motion)
+   * ----------------------------------------------------------------------- */
+  @media (prefers-reduced-motion: no-preference) {
+    button:not(:disabled):active,
+    .chip-btn:active,
+    .poke-tab:active,
+    .folder-chip:active,
+    .poke-chip:active,
+    .tg-hbtn:active,
+    .st-nbtn:active,
+    .g-pill:active {
+      transform: scale(0.97);
+      transition-property: transform;
+      transition-duration: 110ms;
+      transition-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+    }
+  }
+}
+
+@media print {
+  #pokeDonateFab,
+  .pk-fix-only {
+    display: none !important;
+  }
+}

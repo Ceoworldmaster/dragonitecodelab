@@ -10,7 +10,6 @@ const PUBLIC_FILES = [
   'sinhtest-loading.html',
   'sinh-test-trinh-duyet.html',
   'stress-test.html',
-  'trinh-soan-van-ban.html',
   'Pokelabstudiothanks.html',
   'manifest.json',
   'sw.js',

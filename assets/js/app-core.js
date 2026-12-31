@@ -125,13 +125,37 @@
       function getPrintOpts() {
         let o = {};
         try { o = JSON.parse(localStorage.getItem(PRINT_OPT_KEY) || '{}') || {}; } catch (e) { o = {}; }
-        return { lang: o.lang === 'en' ? 'en' : 'vi', io: o.io === 'std' ? 'std' : 'file' };
+        const lang = (o.lang === 'en' || o.lang === 'bi') ? o.lang : 'vi';
+        return { lang, io: o.io === 'std' ? 'std' : 'file' };
       }
       function setPrintOpts(p) {
         const c = Object.assign(getPrintOpts(), p);
         try { localStorage.setItem(PRINT_OPT_KEY, JSON.stringify(c)); } catch (e) { /* bỏ qua */ }
       }
+      // Sync exam language + auto-translate whenever the top-nav VI / EN button is toggled!
+      window.addEventListener('pokelab:ui-lang', (e) => {
+        const next = e && e.detail && e.detail.lang === 'en' ? 'en' : 'vi';
+        setPrintOpts({ lang: next });
+        document.querySelectorAll(`.po-seg[data-po="lang"] input[value="${next}"]`).forEach((inp) => { inp.checked = true; });
+        try { if (typeof renderPreview === 'function') renderPreview(); } catch (_) { }
+        if (document.body.classList.contains('v2-plain-view') && typeof window.__redrawPlainNow === 'function') {
+          try { window.__redrawPlainNow(); } catch (_) { }
+        }
+        if (next === 'en' && typeof window.__ensureExamTranslation === 'function') {
+          window.__ensureExamTranslation('en', false);
+        }
+      });
+      // Auto-run translation once on load if exam print mode was previously left on English / Bilingual
+      window.addEventListener('load', () => {
+        setTimeout(() => {
+          const cur = getPrintOpts().lang;
+          if ((cur === 'en' || cur === 'bi') && typeof window.__ensureExamTranslation === 'function') {
+            window.__ensureExamTranslation(cur, false);
+          }
+        }, 450);
+      });
       function isEn() { return getPrintOpts().lang === 'en'; }
+      function isBi() { return getPrintOpts().lang === 'bi'; }
       function isStd() { return getPrintOpts().io === 'std'; }
       const pl1 = (n, one, many) => (n === 1 ? one : many);
       const I18N = {
@@ -194,15 +218,25 @@
         const v = I18N[key];
         if (!v) return key;
         const x = v[isEn() ? 1 : 0];
-        return typeof x === 'function' ? x(...a) : x;
+        const txt = typeof x === 'function' ? x(...a) : x;
+        if (isBi() && !a.length) {
+          const enTxt = typeof v[1] === 'function' ? '' : v[1];
+          const biKeys = new Set(['statement', 'task', 'constraints', 'gconstraints', 'scoring', 'samples', 'explanation', 'note', 'solution', 'overviewTitle']);
+          if (biKeys.has(key) && enTxt && enTxt !== txt) return `${txt} / ${enTxt}`;
+        }
+        return txt;
       }
       // dịch các GIÁ TRỊ MẶC ĐỊNH tiếng Việt của đầu đề / bảng điểm khi in tiếng Anh (chỉ khớp đúng mẫu; chữ tự gõ giữ nguyên)
       const TR_EXACT = {
         'bộ giáo dục và đào tạo': 'Ministry of Education and Training',
-        'đề thi chính thức': 'Official Exam',
-        'kỳ thi chọn học sinh giỏi quốc gia': 'National Exam for Gifted Students',
+        'sở giáo dục và đào tạo': 'Department of Education and Training',
+        'đề thi chính thức': 'Official Examination',
+        'đề thi thử': 'Mock Examination',
+        'kỳ thi chọn học sinh giỏi quốc gia': 'National Contest for Gifted Students',
+        'kỳ thi chọn học sinh giỏi quốc gia trung học phổ thông': 'National High School Contest for Gifted Students',
+        'kỳ thi chọn học sinh giỏi tỉnh': 'Provincial Contest for Gifted Students',
         'tin học': 'Informatics',
-        'không kể thời gian giao đề': 'excluding time for handing out the paper',
+        'không kể thời gian giao đề': 'excluding time for paper distribution',
         'clb techaifriends — vòng loại online': 'TechAIFriends Club — Online Qualifying Round',
         'pokélab studio — vòng tuyển chọn huấn luyện viên': 'PokéLab Studio — Trainer Selection Round',
         'tổng quan đề thi': 'Exam Overview',
@@ -1398,6 +1432,7 @@
         syncOverviewSettingsUI();
         syncExamHeaderSettingsUI();
         scheduleAutosave();
+        scheduleAutoRetranslate();
       }
 
       function addFolder() {
@@ -1416,6 +1451,7 @@
         syncOverviewSettingsUI();
         syncExamHeaderSettingsUI();
         scheduleAutosave();
+        scheduleAutoRetranslate();
       }
 
       async function deleteFolder(idx) {
@@ -1431,6 +1467,7 @@
         syncOverviewSettingsUI();
         syncExamHeaderSettingsUI();
         scheduleAutosave();
+        scheduleAutoRetranslate();
       }
 
       async function renameFolder(idx) {
@@ -1449,6 +1486,7 @@
         activeFolderIdx = folders.indexOf(activeObj);
         renderFolderTabs();
         scheduleAutosave();
+        scheduleAutoRetranslate();
       }
 
       function reorderProblems(from, to) {
@@ -1457,6 +1495,7 @@
         activeProblemIdx = problems.indexOf(activeObj);
         renderProblemTabs();
         scheduleAutosave();
+        scheduleAutoRetranslate();
       }
 
       // ---------- thanh điều hướng dọc: lọc bài, thu gọn, phím tắt ----------
@@ -1510,32 +1549,154 @@
       })();
 
       // ---------- phím tắt toàn trang + bảng phím tắt ----------
-      const KBD_ROWS = [
-        ['Thêm nhanh', null],
-        ['Bài mới', 'Ctrl + Alt + N'], ['Thư mục mới', 'Ctrl + Alt + F'], ['Nhân bản bài đang mở', 'Ctrl + Alt + D'],
-        ['Mở bài / thư mục', null],
-        ['Chuyển tới bài số 1–9', 'Ctrl + Alt + 1…9'], ['Bài trước / sau', 'Alt + ↑ / ↓'], ['Thư mục trước / sau', 'Ctrl + Alt + ↑ / ↓'],
-        ['Biên dịch nhanh nội dung vừa copy', 'Ctrl + Alt + V'], ['Biên dịch nội dung trong ô Nhập AI', 'Ctrl + Enter'],
-        ['Mở file .json', 'Ctrl + O'], ['Lưu file .json', 'Ctrl + S'],
-        ['Sao lưu nhanh vào trình duyệt', 'Ctrl + Alt + S'], ['Lưu nhanh (ghi đè bản cũ)', 'Ctrl + Shift + S'], ['Khôi phục bản sao lưu', 'Ctrl + Alt + R'],
-        ['In', null],
-        ['In bài đang mở', 'Ctrl + P'], ['In gộp', 'Ctrl + Shift + P'],
-        ['Soạn thảo (trong ô văn bản)', null],
-        ['In đậm', 'Ctrl + B'], ['In nghiêng', 'Ctrl + I'], ['Chèn công thức', 'Ctrl + M'], ['Chèn khung code', 'Ctrl + E'],
-        ['Chèn ảnh', 'Ctrl + Alt + A'], ['Chèn bảng', 'Ctrl + Alt + B'], ['Tô nền vàng', 'Ctrl + Shift + H'],
-        ['Căn trái / giữa / phải', 'Ctrl + Alt + L / E / R'], ['Hoàn tác / làm lại', 'Ctrl + Z / Y'],
-        ['Chung', null], ['Mở bảng phím tắt', 'Ctrl + /']
+      const KBD_SECTIONS = [
+        {
+          id: 'nav', label: 'Điều hướng & Menu tròn', rows: [
+            ['Mở Menu vòng tròn đồng hồ (mọi nơi)', ['Chuột phải']],
+            ['Bật / tắt Menu vòng tròn', ['Alt + Q', 'Ctrl + Shift + Space']],
+            ['Chuyển vòng lặp giữa các trang', ['Alt + `', 'Ctrl + Shift + →']],
+            ['Chọn mục trong Menu vòng tròn', ['1…8', '↑ ↓ ← →', 'Enter']],
+            ['Mở bảng lệnh nhanh (Command Palette)', ['Ctrl + K']],
+            ['Mở / đóng bảng phím tắt này', ['Ctrl + /']],
+            ['Đóng hộp thoại / popup / menu đang mở', ['Esc']],
+          ]
+        },
+        {
+          id: 'manage', label: 'Bài tập & Thư mục', rows: [
+            ['Bài mới', ['Ctrl + Alt + N']],
+            ['Thư mục mới', ['Ctrl + Alt + F']],
+            ['Nhân bản bài đang mở', ['Ctrl + Alt + D']],
+            ['Chuyển tới bài số 1–9', ['Ctrl + Alt + 1…9']],
+            ['Bài trước / sau', ['Alt + ↑ / ↓']],
+            ['Thư mục trước / sau', ['Ctrl + Alt + ↑ / ↓']],
+            ['Tìm nhanh cài đặt (tab Cài đặt)', ['/']],
+          ]
+        },
+        {
+          id: 'io', label: 'AI, Lưu trữ & In ấn', rows: [
+            ['Biên dịch nhanh nội dung vừa copy', ['Ctrl + Alt + V']],
+            ['Biên dịch trong ô Nhập AI', ['Ctrl + Enter']],
+            ['Dán ảnh trực tiếp vào AI Studio', ['Ctrl + V']],
+            ['Gửi / xuống dòng trong AI Studio', ['Enter', 'Shift + Enter']],
+            ['Mở file .json', ['Ctrl + O']],
+            ['Lưu file .json', ['Ctrl + S']],
+            ['Lưu nhanh (ghi đè bản cũ)', ['Ctrl + Shift + S']],
+            ['Sao lưu nhanh (giữ 10 bản)', ['Ctrl + Alt + S']],
+            ['Xem / khôi phục bản sao lưu', ['Ctrl + Alt + R']],
+            ['In bài đang mở', ['Ctrl + P']],
+            ['In gộp nhiều bài', ['Ctrl + Shift + P']],
+            ['Chuyển bước hộp thoại In', ['Alt + ← / →']],
+          ]
+        },
+        {
+          id: 'edit', label: 'Soạn thảo, LaTeX & Watermark', rows: [
+            ['In đậm / in nghiêng', ['Ctrl + B', 'Ctrl + I']],
+            ['Chèn công thức (hộp thoại)', ['Ctrl + M']],
+            ['Gợi ý & chèn nhanh LaTeX', ['\\', '↑ / ↓', 'Tab / Enter']],
+            ['Chèn khung code', ['Ctrl + E']],
+            ['Chèn ảnh / chèn bảng', ['Ctrl + Alt + A', 'Ctrl + Alt + B']],
+            ['Tô nền vàng', ['Ctrl + Shift + H']],
+            ['Căn trái / giữa / phải', ['Ctrl + Alt + L / E / R']],
+            ['Hoàn tác / làm lại', ['Ctrl + Z', 'Ctrl + Y']],
+            ['Thụt lề / bỏ thụt lề code (4 khoảng trắng)', ['Tab', 'Shift + Tab']],
+            ['Xoay góc watermark (±5° / giữ Shift ±1°)', ['↑ / ↓ / ← / →']],
+            ['Đặt góc watermark về 0°', ['Home']],
+          ]
+        },
+        {
+          id: 'testgen', label: 'Sinh bộ test Studio', rows: [
+            ['Sinh xem trước toàn bộ bộ test', ['Ctrl + Enter']],
+            ['Duyệt nhanh test trước / sau', ['↑ / ↓']],
+            ['Hoàn tác / làm lại khối & Subtask', ['Ctrl + Z', 'Ctrl + Y']],
+            ['Thụt lề 4 dấu cách (gen / solve)', ['Tab']],
+            ['Đóng cửa sổ Stress / Verify / Tour', ['Esc']],
+          ]
+        },
+        {
+          id: 'stress', label: 'Stress Arena', rows: [
+            ['Chạy Stress Test ngay', ['Ctrl + Enter']],
+            ['Dừng Stress Test đang chạy', ['Esc']],
+            ['Duyệt qua lại ca test kết quả', ['↑ / ↓']],
+            ['Thụt lề 4 dấu cách (Gen / Sol / Brute)', ['Tab']],
+          ]
+        },
+        {
+          id: 'guide', label: 'Tour, Đồ họa & Hướng dẫn', rows: [
+            ['Tìm kiếm trên trang Hướng dẫn', ['Ctrl + K', '/']],
+            ['Chuyển bước Tour hướng dẫn', ['← / →']],
+            ['Về bước đầu / cuối (Tour Soạn đề)', ['Home', 'End']],
+            ['Tăng / giảm mức đồ họa Manual', ['↑ / ↓ / ← / →']],
+            ['Đóng Tour hướng dẫn', ['Esc']],
+          ]
+        },
       ];
       function toggleKbdSheet() {
         const old = document.getElementById('kbdSheet');
         if (old) { old.remove(); return; }
+        const escK = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const total = KBD_SECTIONS.reduce((sum, sec) => sum + sec.rows.length, 0);
         const ov = document.createElement('div');
         ov.id = 'kbdSheet'; ov.className = 'no-print';
-        ov.innerHTML = '<div class="kbd-card"><h3><span><i class="fa-solid fa-keyboard"></i> Phím tắt</span><span class="kbd-x" title="Đóng (Esc)">✕</span></h3><div class="kbd-grid">' +
-          KBD_ROWS.map(r => r[1] === null ? '<div class="kbd-grp">' + r[0] + '</div>'
-            : '<div class="kbd-row"><span>' + r[0] + '</span><kbd>' + r[1] + '</kbd></div>').join('') + '</div></div>';
+        ov.innerHTML =
+          '<div class="kbd-card" role="dialog" aria-modal="true" aria-label="Bảng phím tắt">' +
+            '<h3>' +
+              '<span><i class="fa-solid fa-keyboard"></i> Phím tắt PokéLab <small class="kbd-count">' + total + '</small></span>' +
+              '<span class="kbd-x" title="Đóng (Esc)">✕</span>' +
+            '</h3>' +
+            '<div class="kbd-tools">' +
+              '<div class="kbd-search-wrap">' +
+                '<i class="fa-solid fa-magnifying-glass"></i>' +
+                '<input type="search" class="kbd-search" placeholder="Lọc phím tắt… (vd: vòng tròn, latex, stress, in)" autocomplete="off">' +
+              '</div>' +
+              '<div class="kbd-chips">' +
+                '<button type="button" class="kbd-chip on" data-kcat="all">Tất cả (' + total + ')</button>' +
+                KBD_SECTIONS.map(sec => '<button type="button" class="kbd-chip" data-kcat="' + sec.id + '">' + escK(sec.label) + '</button>').join('') +
+              '</div>' +
+            '</div>' +
+            '<div class="kbd-grid" id="kbdGrid"></div>' +
+            '<div class="kbd-foot">' +
+              '<span>Mẹo: <b>Chuột phải</b> ở mọi nơi để mở Menu vòng tròn · <b>Alt + `</b> để xoay vòng trang</span>' +
+              '<span>Nhấn <kbd>Ctrl + /</kbd> hoặc <kbd>Esc</kbd> để đóng</span>' +
+            '</div>' +
+          '</div>';
+        const grid = ov.querySelector('#kbdGrid');
+        const searchInp = ov.querySelector('.kbd-search');
+        let activeCat = 'all';
+        function renderRows() {
+          const q = (searchInp.value || '').trim().toLowerCase();
+          let html = '';
+          let shown = 0;
+          for (const sec of KBD_SECTIONS) {
+            if (activeCat !== 'all' && sec.id !== activeCat) continue;
+            const matched = sec.rows.filter(r => {
+              if (!q) return true;
+              const hay = (sec.label + ' ' + r[0] + ' ' + r[1].join(' ')).toLowerCase();
+              return hay.includes(q);
+            });
+            if (!matched.length) continue;
+            html += '<div class="kbd-grp">' + escK(sec.label) + ' <span class="kbd-grp-n">' + matched.length + '</span></div>';
+            for (const [desc, keys] of matched) {
+              shown++;
+              html += '<div class="kbd-row"><span>' + escK(desc) + '</span><span class="kbd-keys">' +
+                keys.map(k => '<kbd>' + escK(k) + '</kbd>').join('') + '</span></div>';
+            }
+          }
+          grid.innerHTML = shown
+            ? html
+            : '<div class="kbd-empty">Không tìm thấy phím tắt khớp từ khóa “' + escK(q) + '”.</div>';
+        }
+        ov.querySelectorAll('.kbd-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeCat = btn.dataset.kcat;
+            ov.querySelectorAll('.kbd-chip').forEach(b => b.classList.toggle('on', b === btn));
+            renderRows();
+          });
+        });
+        searchInp.addEventListener('input', renderRows);
         ov.addEventListener('mousedown', e => { if (e.target === ov || e.target.closest('.kbd-x')) ov.remove(); });
+        renderRows();
         document.body.appendChild(ov);
+        setTimeout(() => searchInp.focus(), 40);
       }
       // ---------- sao lưu nhanh vào localStorage (giữ 10 bản gần nhất) ----------
       const BACKUP_KEY = 'examBuilder_backups_v1', BACKUP_MAX = 10;
@@ -2028,6 +2189,7 @@
         applyState(problems[idx].state);
         renderProblemTabs();
         scheduleAutosave();
+        scheduleAutoRetranslate();
       }
 
       function addProblem() {
@@ -2040,6 +2202,7 @@
         applyState(blank);
         renderProblemTabs();
         scheduleAutosave();
+        scheduleAutoRetranslate();
       }
 
       function duplicateProblem() {
@@ -2051,6 +2214,7 @@
         applyState(copy.state);
         renderProblemTabs();
         scheduleAutosave();
+        scheduleAutoRetranslate();
       }
 
       async function deleteProblem(idx) {
@@ -2062,6 +2226,7 @@
         applyState(problems[activeProblemIdx].state);
         renderProblemTabs();
         scheduleAutosave();
+        scheduleAutoRetranslate();
       }
 
       async function renameProblem(idx) {
@@ -3174,6 +3339,7 @@ int main(){
         applyState(problems[activeProblemIdx].state);
         renderProblemTabs();
         scheduleAutosave();
+        scheduleAutoRetranslate();
       }
       // thêm 1 hoặc nhiều thư mục mới (không đụng thư mục đang có), rồi mở thư mục mới đầu tiên
       function addFolderObjects(arr) {
@@ -3188,6 +3354,7 @@ int main(){
         syncOverviewSettingsUI();
         syncExamHeaderSettingsUI();
         scheduleAutosave();
+        scheduleAutoRetranslate();
       }
       function validFolderColor(c, i) {
         return (typeof c === 'string' && /^#[0-9a-f]{3,8}$/i.test(c)) ? c : FOLDER_COLORS[i % FOLDER_COLORS.length];
@@ -4107,8 +4274,251 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         if (GCONS_BLOCK_RE.test(t)) return `<div class="subtask-row side-accent-teal">${toParagraphs(t)}</div>`;
         return `<div class="subtask-row side-accent-teal"><ul class="subtask-cond-list" style="margin-top:0">${gconsItems(t).map(l => `<li>${inlineMath(l)}</li>`).join('')}</ul></div>`;
       }
+      // ---------- Non-destructive Exam Translation Cache (en / bi print modes) ----------
+      const _biCache = new WeakMap();
+      const _metaTrCache = {};
+      const META_TR_KEYS = [
+        'overviewNotes',
+        'coverOrg', 'coverTitle', 'coverSub', 'coverNotesTitle', 'coverNotes', 'coverCmTitle', 'coverCm',
+        'storyTitle', 'storyBody', 'storyNote',
+        'examHeaderOrg', 'examHeaderOrgSub', 'examHeaderType', 'examHeaderName', 'examHeaderNameSub',
+        'examHeaderSubject', 'examHeaderDuration', 'examHeaderDurationNote', 'examHeaderDayLabel',
+      ];
+      let _trBusy = false;
+      function _getProbTr(probObj, tgt) {
+        if (!probObj || !tgt || tgt === 'vi') return null;
+        const mem = _biCache.get(probObj);
+        if (mem && mem[tgt]) return mem[tgt];
+        if (probObj.translations && probObj.translations[tgt]) return probObj.translations[tgt];
+        return null;
+      }
+      function _setProbTr(probObj, tgt, hash, data) {
+        if (!probObj) return;
+        const rec = { hash, data };
+        const mem = _biCache.get(probObj) || {};
+        mem[tgt] = rec;
+        _biCache.set(probObj, mem);
+        probObj.translations = probObj.translations || {};
+        probObj.translations[tgt] = rec;
+      }
+      function _stateForLang(pr, rawSt) {
+        const pl = getPrintOpts().lang;
+        if ((pl !== 'en' && pl !== 'bi') || !window.PokeTranslate || !rawSt) return rawSt;
+        const rec = _getProbTr(pr, 'en');
+        if (!rec || !rec.data) return rawSt;
+        if (pl === 'en') return window.PokeTranslate.applyFields(rawSt, rec.data);
+        const d = rec.data;
+        const m = JSON.parse(JSON.stringify(rawSt));
+        const pair = (a, b) => (b && String(b).trim() && String(b).trim() !== String(a || '').trim()) ? `${a || ''}\n[EN] ${b}` : (a || '');
+        const pairInline = (a, b) => (b && String(b).trim() && String(b).trim() !== String(a || '').trim()) ? `${a || ''} / ${b}` : (a || '');
+        const hasProse = (s) => /\p{L}{2,}/u.test(String(s || '').replace(/\$\$[\s\S]*?\$\$/g, '').replace(/\$[^$]*\$/g, ''));
+        m.meta = m.meta || {}; m.body = m.body || {}; m.note = m.note || {};
+        if (d.title && d.title !== m.meta['f-title']) m.meta['f-title'] = `${m.meta['f-title'] || ''} / ${d.title}`;
+        if (d.time && d.time !== m.meta['f-time']) m.meta['f-time'] = `${m.meta['f-time'] || ''} / ${d.time}`;
+        m.body['f-desc'] = pair(m.body['f-desc'], d.desc);
+        m.body['f-requirement'] = pair(m.body['f-requirement'], d.req);
+        m.body['f-input-req'] = pair(m.body['f-input-req'], d.inReq);
+        m.body['f-output-req'] = pair(m.body['f-output-req'], d.outReq);
+        if (hasProse(m.body['f-gcons'])) m.body['f-gcons'] = pair(m.body['f-gcons'], d.gcons);
+        m.note['f-note'] = pair(m.note['f-note'], d.note);
+        if (Array.isArray(m.sub)) {
+          m.sub.forEach((s, i) => {
+            if (s && d[`sub_${i}`]) s.desc = pairInline(s.desc, d[`sub_${i}`]);
+          });
+        }
+        if (Array.isArray(m.io)) {
+          m.io.forEach((t, i) => {
+            if (t && d[`io_exp_${i}`]) t.explain = pair(t.explain, d[`io_exp_${i}`]);
+          });
+        }
+        if (m.score) {
+          if (d.sc_title) m.score.title = pairInline(m.score.title, d.sc_title);
+          if (d.sc_intro) m.score.intro = pair(m.score.intro, d.sc_intro);
+          if (d.sc_outro) m.score.outro = pair(m.score.outro, d.sc_outro);
+        }
+        return m;
+      }
+      function _trProbTitle(p) {
+        const meta = (p && p.state && p.state.meta) || {};
+        const orig = meta['f-title'] || (p && p.name) || '';
+        const pl = getPrintOpts().lang;
+        if (pl === 'vi') return orig;
+        const rec = _getProbTr(p, 'en');
+        const trT = rec && rec.data && rec.data.title;
+        if (!trT || trT === orig) return orig;
+        return pl === 'en' ? trT : `${orig} / ${trT}`;
+      }
+      function _metaForLang(m) {
+        if (!m) return m;
+        const pl = getPrintOpts().lang;
+        if (pl !== 'en' && pl !== 'bi') return m;
+        const rec = _metaTrCache[activeFolderIdx];
+        if (!rec || !rec.data) return m;
+        const d = rec.data;
+        const out = Object.assign({}, m);
+        const pairLines = (orig, en, inlineSep) => {
+          const a = String(orig || '').split('\n').map(x => x.trim()).filter(Boolean);
+          const b = String(en || '').split('\n').map(x => x.trim()).filter(Boolean);
+          if (!b.length) return orig;
+          if (a.length === b.length) {
+            return a.map((line, i) => (b[i] && b[i] !== line) ? (inlineSep ? `${line} ||BI_EN|| ${b[i]}` : `${line}\n[EN] ${b[i]}`) : line).join('\n');
+          }
+          return `${String(orig || '').trim()}\n[EN] ${String(en || '').trim()}`;
+        };
+        META_TR_KEYS.forEach((k) => {
+          const enVal = d[`__meta_${k}`];
+          if (!enVal || !String(enVal).trim()) return;
+          const origVal = String(m[k] || '').trim();
+          if (pl === 'en') {
+            out[k] = enVal;
+          } else if (origVal && enVal.trim() !== origVal) {
+            if (k === 'overviewNotes') {
+              out[k] = pairLines(origVal, enVal, true);
+            } else if (k === 'coverNotes' || k === 'storyBody') {
+              out[k] = pairLines(origVal, enVal, false);
+            } else if (k === 'storyTitle' || k === 'coverSub' || k === 'coverTitle') {
+              out[k] = `${origVal} / ${enVal}`;
+            }
+          }
+        });
+        return out;
+      }
+      let _autoTrTimer = null;
+      let _lastTrFailAt = 0;
+      let _suppressAutoTr = false;
+      function scheduleAutoRetranslate() {
+        if (_suppressAutoTr || _trBusy) return;
+        const pl = getPrintOpts().lang;
+        if (pl !== 'en' && pl !== 'bi') return;
+        if (!window.PokeTranslate || !problems[activeProblemIdx]) return;
+        if (Date.now() <= (window.__efUpdatingPagesUntil || 0)) return;
+        if (Date.now() - _lastTrFailAt < 8000) return;
+        // Quick hash pre-check — skip scheduling completely if already translated & fresh!
+        const pr = problems[activeProblemIdx];
+        const st = collectState();
+        const fields = window.PokeTranslate.extractFields(st);
+        const em = (folders[activeFolderIdx] && folders[activeFolderIdx].examMeta) || examMeta || {};
+        const metaFields = {};
+        META_TR_KEYS.forEach((k) => {
+          const v = String(em[k] || '').trim();
+          if (v) metaFields[`__meta_${k}`] = v;
+        });
+        const hash = window.PokeTranslate.fnv(JSON.stringify(fields));
+        const mHash = window.PokeTranslate.fnv(JSON.stringify(metaFields));
+        const cur = _getProbTr(pr, 'en');
+        const curM = _metaTrCache[activeFolderIdx];
+        if (cur && cur.hash === hash && cur.data && (!Object.keys(metaFields).length || (curM && curM.hash === mHash))) {
+          return;
+        }
+        clearTimeout(_autoTrTimer);
+        _autoTrTimer = setTimeout(() => {
+          const curPl = getPrintOpts().lang;
+          if ((curPl !== 'en' && curPl !== 'bi') || _trBusy || _suppressAutoTr) return;
+          window.__ensureExamTranslation(curPl, false, true);
+        }, 900);
+      }
+
+      window.__ensureAllProblemsTranslated = async function ensureAllProblemsTranslated(items, mode) {
+        if ((mode !== 'en' && mode !== 'bi') || !window.PokeTranslate || !Array.isArray(items)) return;
+        const origFi = activeFolderIdx;
+        const em = (folders[origFi] && folders[origFi].examMeta) || examMeta || {};
+        for (const it of items) {
+          const f = folders[it.fi];
+          const pr = f && f.problems && f.problems[it.pi];
+          if (!pr || !pr.state) continue;
+          const fields = window.PokeTranslate.extractFields(pr.state);
+          const hash = window.PokeTranslate.fnv(JSON.stringify(fields));
+          const cur = _getProbTr(pr, 'en');
+          if (!cur || cur.hash !== hash || !cur.data) {
+            try {
+              const res = await window.PokeTranslate.translateBatch(fields, 'en', { force: false });
+              _setProbTr(pr, 'en', hash, res.translations || {});
+            } catch (_) { /* keep existing */ }
+          }
+        }
+        // Ensure active folder's examMeta (cover/overview/story/header) is also fresh
+        await window.__ensureExamTranslation(mode, false, true);
+        void em;
+      };
+
+      window.__ensureExamTranslation = async function ensureExamTranslation(mode, force, silent) {
+        if (mode !== 'en' && mode !== 'bi') return null;
+        if (!window.PokeTranslate || !problems[activeProblemIdx]) return null;
+        if (_trBusy) return null;
+        const pr = problems[activeProblemIdx];
+        const st = collectState();
+        const fields = window.PokeTranslate.extractFields(st);
+        // Include Overview notes, Cover page, Story & Exam Header in the SAME translation batch!
+        const em = (folders[activeFolderIdx] && folders[activeFolderIdx].examMeta) || examMeta || {};
+        const metaFields = {};
+        META_TR_KEYS.forEach((k) => {
+          const v = String(em[k] || '').trim();
+          if (v) metaFields[`__meta_${k}`] = v;
+        });
+        const allFields = Object.assign({}, fields, metaFields);
+        const hash = window.PokeTranslate.fnv(JSON.stringify(fields));
+        const mHash = window.PokeTranslate.fnv(JSON.stringify(metaFields));
+        const cur = _getProbTr(pr, 'en');
+        const curM = _metaTrCache[activeFolderIdx];
+        if (!force && cur && cur.hash === hash && cur.data && (!Object.keys(metaFields).length || (curM && curM.hash === mHash))) {
+          return cur.data;
+        }
+        _trBusy = true;
+        const stEl = document.getElementById('pkTrStatus');
+        if (stEl) stEl.textContent = 'Đang tự dịch đề, tổng quan, trang bìa & cốt truyện…';
+        if (!silent && typeof window.showPokeToast === 'function') {
+          window.showPokeToast('Đang tự dịch đề, tổng quan, trang bìa & câu chuyện sang Tiếng Anh…', { tone: 'info', title: 'AUTO TRANSLATE', duration: 3000 });
+        }
+        try {
+          const res = await window.PokeTranslate.translateBatch(allFields, 'en', { force: Boolean(force) });
+          const probData = {};
+          const metaData = {};
+          Object.keys(res.translations || {}).forEach((k) => {
+            if (k.startsWith('__meta_')) metaData[k] = res.translations[k];
+            else probData[k] = res.translations[k];
+          });
+          _setProbTr(pr, 'en', hash, probData);
+          if (Object.keys(metaData).length) _metaTrCache[activeFolderIdx] = { hash: mHash, data: metaData };
+          const engLabel = res.engine === 'gemini' ? 'Gemini AI' : res.engine === 'google' ? 'Google Translate' : res.engine === 'cache' ? 'Bộ nhớ đệm' : 'Từ điển Offline';
+          if (stEl) stEl.textContent = `Đã dịch (${engLabel}) · gồm bìa, tổng quan & cốt truyện`;
+          if (!silent && typeof window.showPokeToast === 'function') {
+            window.showPokeToast(
+              res.engine === 'offline'
+                ? 'Đang Offline — áp dụng từ điển thuật ngữ OI cơ bản.'
+                : `Đã dịch xong đề, tổng quan, bìa & cốt truyện (${engLabel})!`,
+              { tone: res.engine === 'offline' ? 'warn' : 'ok', title: mode === 'bi' ? 'SONG NGỮ VI · EN' : 'ENGLISH PRINT', duration: 3600 },
+            );
+          }
+          _suppressAutoTr = true;
+          try {
+            renderPreview();
+          } finally {
+            _suppressAutoTr = false;
+          }
+          if (document.body.classList.contains('v2-plain-view') && typeof window.__redrawPlainNow === 'function') {
+            window.__redrawPlainNow();
+          }
+          return probData;
+        } catch (err) {
+          _lastTrFailAt = Date.now();
+          if (stEl) stEl.textContent = 'Chưa dịch được — giữ nguyên bản gốc.';
+          if (!silent && typeof window.showPokeToast === 'function') {
+            window.showPokeToast('Chưa dịch được đề: ' + (err && err.message ? err.message : err), { tone: 'err', duration: 4000 });
+          }
+          return null;
+        } finally {
+          _trBusy = false;
+        }
+      };
+      const _biWrap = (enHtml, isTitle) => enHtml
+        ? `<div class="bi-en-block${isTitle ? ' bi-title' : ''}"><span class="bi-en-tag">EN</span><div class="bi-en-body">${enHtml}</div></div>`
+        : '';
+
       function renderPreview() {
         applySheetI18n();
+        const _pLang = getPrintOpts().lang;
+        const _trRec = (_pLang === 'en' || _pLang === 'bi') ? _getProbTr(problems[activeProblemIdx], 'en') : null;
+        const _tr = (_trRec && _trRec.data) || null;
         $('p-org').textContent = trVal($('f-org').value) || '\u00A0';
         {
           const orgSub = $('f-org-sub').value.trim();
@@ -4116,27 +4526,37 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           orgSubEl.textContent = orgSub;
           orgSubEl.classList.toggle('hidden', !orgSub);
         }
-        $('p-title').textContent = $('f-title').value || 'Tiêu đề bài tập';
+        {
+          const origTitle = $('f-title').value || 'Tiêu đề bài tập';
+          if (_pLang === 'en' && _tr && _tr.title) {
+            $('p-title').textContent = _tr.title;
+          } else if (_pLang === 'bi' && _tr && _tr.title && _tr.title !== origTitle) {
+            $('p-title').innerHTML = `${esc(origTitle)}<span class="bi-title-sub">${esc(_tr.title)}</span>`;
+          } else {
+            $('p-title').textContent = origTitle;
+          }
+        }
         $('p-code').textContent = $('f-code').value || '—';
         $('p-file').textContent = $('f-file').value || '—';
-        $('p-time').textContent = trVal($('f-time').value) || '—';
+        $('p-time').textContent = (_pLang === 'en' && _tr && _tr.time) ? _tr.time : (trVal($('f-time').value) || '—');
         $('p-mem').textContent = $('f-mem').value || '—';
 
         // official exam letterhead (đầu đề thi — dùng chung cho mọi trang)
-        $('p-header-org').textContent = trVal($('f-header-org').value) || '\u00A0';
-        $('p-header-org-sub').textContent = trVal($('f-header-org-sub').value) || '';
-        $('p-header-examtype').textContent = trVal($('f-header-examtype').value) || '\u00A0';
+        const _emLang = _metaForLang(examMeta || {});
+        $('p-header-org').textContent = trVal(_emLang.examHeaderOrg || $('f-header-org').value) || '\u00A0';
+        $('p-header-org-sub').textContent = trVal(_emLang.examHeaderOrgSub || $('f-header-org-sub').value) || '';
+        $('p-header-examtype').textContent = trVal(_emLang.examHeaderType || $('f-header-examtype').value) || '\u00A0';
         {
           const typeColor = $('f-header-examtype-color').value || '#ff0000';
           $('p-header-examtype').style.color = typeColor;
           $('p-header-examtype').style.borderColor = typeColor;
         }
-        $('p-header-examname').textContent = trVal($('f-header-examname').value) || '\u00A0';
-        $('p-header-examname-sub').textContent = trVal($('f-header-examname-sub').value) || '\u00A0';
-        $('p-header-subject').textContent = trVal($('f-header-subject').value) || '—';
-        $('p-header-duration').textContent = trVal($('f-header-duration').value) || '—';
-        $('p-header-duration-note').textContent = trVal($('f-header-duration-note').value) || '';
-        $('p-header-day-label').textContent = trVal($('f-header-day-label').value) || T('examDay');
+        $('p-header-examname').textContent = trVal(_emLang.examHeaderName || $('f-header-examname').value) || '\u00A0';
+        $('p-header-examname-sub').textContent = trVal(_emLang.examHeaderNameSub || $('f-header-examname-sub').value) || '\u00A0';
+        $('p-header-subject').textContent = trVal(_emLang.examHeaderSubject || $('f-header-subject').value) || '—';
+        $('p-header-duration').textContent = trVal(_emLang.examHeaderDuration || $('f-header-duration').value) || '—';
+        $('p-header-duration-note').textContent = trVal(_emLang.examHeaderDurationNote || $('f-header-duration-note').value) || '';
+        $('p-header-day-label').textContent = trVal(_emLang.examHeaderDayLabel || $('f-header-day-label').value) || T('examDay');
         $('p-header-day').textContent = $('f-header-day').value || '—';
         {
           // "Đề thi gồm .. trang, .. bài" / "This exam has .. pages, .. problems" (giữ id để in gộp còn cập nhật được tổng số bài)
@@ -4159,23 +4579,51 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         pImg.classList.add('hidden');
 
         // Render description image if provided
-        let descHtml = toParagraphs($('f-desc').value);
+        const _descSrc = (_pLang === 'en' && _tr && _tr.desc) ? _tr.desc : $('f-desc').value;
+        let descHtml = toParagraphs(_descSrc);
+        if (_pLang === 'bi' && _tr && _tr.desc && _tr.desc.trim() !== $('f-desc').value.trim()) {
+          descHtml += _biWrap(toParagraphs(_tr.desc));
+        }
         const descImg = $('f-desc-img').value.trim();
         if (descImg) {
           const imgSize = document.getElementById('f-desc-img-size')?.value || '250';
           descHtml += `<div class="desc-img-wrapper"><img src="${esc(descImg)}" alt="Ảnh minh họa mô tả" class="desc-img" style="max-height:${imgSize}px;" onerror="this.outerHTML='<div class=img-broken-note>⚠️ Không tải được ảnh minh hoạ — kiểm tra lại link</div>'"></div>`;
         }
         $('p-desc').innerHTML = descHtml;
-        $('p-requirement').innerHTML = toParagraphs($('f-requirement').value);
+        {
+          const _reqSrc = (_pLang === 'en' && _tr && _tr.req) ? _tr.req : $('f-requirement').value;
+          let reqHtml = toParagraphs(_reqSrc);
+          if (_pLang === 'bi' && _tr && _tr.req && _tr.req.trim() !== $('f-requirement').value.trim()) {
+            reqHtml += _biWrap(toParagraphs(_tr.req));
+          }
+          $('p-requirement').innerHTML = reqHtml;
+        }
         {
           // dòng tự động thêm đầu mục Input/Output: tên tệp lấy theo Mã bài (ô "Ký hiệu bài"), in đậm + nghiêng
           const codeVal = $('f-code').value.trim();
           const std = isStd(); // stdin/stdout: luôn hiện dòng tự động, không cần mã bài
           const autoLine = txt => txt ? `<p class="io-auto-line"><strong><em>${txt}</em></strong></p>` : '';
-          $('p-input-req').innerHTML = autoLine(std ? T('inStdLine') : (codeVal ? T('inFileLine', esc(codeVal)) : '')) + toParagraphs($('f-input-req').value);
-          $('p-output-req').innerHTML = autoLine(std ? T('outStdLine') : (codeVal ? T('outFileLine', esc(codeVal)) : '')) + toParagraphs($('f-output-req').value);
+          const _inSrc = (_pLang === 'en' && _tr && _tr.inReq) ? _tr.inReq : $('f-input-req').value;
+          const _outSrc = (_pLang === 'en' && _tr && _tr.outReq) ? _tr.outReq : $('f-output-req').value;
+          let inHtml = autoLine(std ? T('inStdLine') : (codeVal ? T('inFileLine', esc(codeVal)) : '')) + toParagraphs(_inSrc);
+          if (_pLang === 'bi' && _tr && _tr.inReq && _tr.inReq.trim() !== $('f-input-req').value.trim()) {
+            inHtml += _biWrap(toParagraphs(_tr.inReq));
+          }
+          let outHtml = autoLine(std ? T('outStdLine') : (codeVal ? T('outFileLine', esc(codeVal)) : '')) + toParagraphs(_outSrc);
+          if (_pLang === 'bi' && _tr && _tr.outReq && _tr.outReq.trim() !== $('f-output-req').value.trim()) {
+            outHtml += _biWrap(toParagraphs(_tr.outReq));
+          }
+          $('p-input-req').innerHTML = inHtml;
+          $('p-output-req').innerHTML = outHtml;
         }
-        $('p-note').innerHTML = toParagraphs($('f-note').value);
+        {
+          const _noteSrc = (_pLang === 'en' && _tr && _tr.note) ? _tr.note : $('f-note').value;
+          let noteHtml = toParagraphs(_noteSrc);
+          if (_pLang === 'bi' && _tr && _tr.note && _tr.note.trim() !== $('f-note').value.trim()) {
+            noteHtml += _biWrap(toParagraphs(_tr.note));
+          }
+          $('p-note').innerHTML = noteHtml;
+        }
 
         // ràng buộc chung (in ngay trước Subtask); khi có thì mục bên dưới đổi tên thành "Subtask" cho khỏi trùng chữ "Ràng buộc"
         {
@@ -4183,7 +4631,12 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           const gSec = document.getElementById('gcons-section');
           if (gSec) {
             gSec.classList.toggle('hidden', !gRaw);
-            $('p-gcons').innerHTML = gconsColorHtml(gRaw);
+            const _gSrc = (_pLang === 'en' && _tr && _tr.gcons) ? _tr.gcons : gRaw;
+            let gHtml = gconsColorHtml(_gSrc);
+            if (_pLang === 'bi' && _tr && _tr.gcons && _tr.gcons.trim() !== gRaw) {
+              gHtml += _biWrap(gconsColorHtml(_tr.gcons));
+            }
+            $('p-gcons').innerHTML = gHtml;
             $('p-gcons-title').textContent = T('gconstraints');
           }
           const subTitleEl = document.getElementById('p-sub-title');
@@ -4197,19 +4650,25 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           subSection.classList.add('hidden');
         } else {
           subSection.classList.remove('hidden');
-          pSub.innerHTML = subtasks.map(s => {
+          pSub.innerHTML = subtasks.map((s, si) => {
             const condLines = (s.cond || '').split('\n').map(l => l.trim()).filter(Boolean);
+            const trSubDesc = (_tr && _tr[`sub_${si}`]) || '';
+            const descShow = (_pLang === 'en' && trSubDesc)
+              ? esc(trSubDesc)
+              : (_pLang === 'bi' && trSubDesc && trSubDesc !== s.desc)
+                ? `${esc(s.desc)} <span class="text-xs italic text-sky-700">(${esc(trSubDesc)})</span>`
+                : esc(trVal(s.desc));
             if (condLines.length > 1) {
               return `
             <div class="subtask-row side-accent-teal">
-              <div class="font-bold text-sm">${esc(trVal(s.desc))}</div>
+              <div class="font-bold text-sm">${descShow}</div>
               <ul class="subtask-cond-list">${condLines.map(l => `<li>${inlineMath(l)}</li>`).join('')}</ul>
             </div>
           `;
             }
             return `
           <div class="subtask-row side-accent-teal flex items-baseline gap-2">
-            <span class="font-bold text-sm shrink-0">${esc(trVal(s.desc))}</span>
+            <span class="font-bold text-sm shrink-0">${descShow}</span>
             <span class="text-sm text-stone-600">${inlineMath(condLines[0] || '')}</span>
           </div>
         `;
@@ -4265,9 +4724,14 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         pIo.innerHTML = ioSamples.map((s, i) => {
           migrateIOExplain(s);
           const sp = ioExplainSplit(s);
-          const hasCol3 = !!sp.col3;
-          const belowText = sp.below;
+          const trExp = (_tr && _tr[`io_exp_${i}`]) || '';
+          const col3Raw = (_pLang === 'en' && sp.col3 && trExp) ? trExp : sp.col3;
+          const belowRaw = (_pLang === 'en' && sp.below && trExp && !sp.col3) ? trExp : sp.below;
+          const hasCol3 = !!col3Raw;
+          const belowText = belowRaw;
           const hasExplain = !!(belowText && belowText.trim());
+          const col3Bi = (_pLang === 'bi' && sp.col3 && trExp && trExp.trim() !== sp.col3.trim()) ? _biWrap(toParagraphs(trExp)) : '';
+          const belowBi = (_pLang === 'bi' && sp.below && !sp.col3 && trExp && trExp.trim() !== sp.below.trim()) ? _biWrap(toParagraphs(trExp)) : '';
           return `
       <div class="test-card">
         <div class="test-card-core avoid-break">
@@ -4292,13 +4756,13 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             </div>
             ${hasCol3 ? `<div class="test-card-body test-card-col3">
               <p class="test-sub-label"><span class="dot" style="background:#7C3AED"></span>${T('explanation')} ${i + 1}</p>
-              <div class="test-box explain3"><div class="test-explain-rich">${toParagraphs(sp.col3)}</div></div>
+              <div class="test-box explain3"><div class="test-explain-rich">${toParagraphs(col3Raw)}${col3Bi}</div></div>
             </div>` : ''}
           </div>
         </div>
         ${hasExplain ? `<div class="test-card-explain-block">
           <p class="test-sub-label test-explain-label"><span class="dot" style="background:#7C3AED"></span>${hasCol3 ? T('moreExplanation') : T('explanation')}</p>
-          <div class="test-explain-rich">${toParagraphs(belowText)}</div>
+          <div class="test-explain-rich">${toParagraphs(belowText)}${belowBi}</div>
         </div>` : ''}
       </div>
     `;
@@ -4525,6 +4989,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           }
         }
         scheduleAutosave();
+        scheduleAutoRetranslate();
       }
 
       // Debounced preview scheduler — cuts KaTeX + DOM rebuilds by ~8x during fast typing / slider drags!
@@ -4944,6 +5409,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
       }
       function buildStoryHTML(m) {
         if (!storyActive(m)) return '';
+        m = _metaForLang(m);
         const th = storyTheme(m.storyTheme);
         const tP = storyAlignParse(String(m.storyTitle || '').trim()), nP = storyAlignParse(String(m.storyNote || '').trim());
         const title = tP.text.trim(), note = nP.text.trim();
@@ -4961,6 +5427,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
       }
       function buildPlainStory(m) {
         if (!storyActive(m)) return '';
+        m = _metaForLang(m);
         const tP = storyAlignParse(String(m.storyTitle || '').trim()), nP = storyAlignParse(String(m.storyNote || '').trim());
         const title = tP.text.trim(), note = nP.text.trim();
         const body = storyBlocks(m.storyBody).map(b => b.quote
@@ -5037,6 +5504,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         };
       }
       function buildCoverHTML(m) {
+        m = _metaForLang(m);
         const c = coverParts(m);
         return `<section class="cover-card${c.cls}">
         ${c.logo ? `<div class="cv-logo">${c.logo}</div>` : ''}
@@ -5052,6 +5520,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         return `<article class="print-sheet paper-sheet rounded-3xl border border-stone-200 w-full max-w-[794px] mx-auto px-8 sm:px-12 py-9" style="margin:0 auto;">${buildCoverHTML(m)}</article>`;
       }
       function buildPlainCover(m) {
+        m = _metaForLang(m);
         const c = coverParts(m);
         const story = storyOnCover(m) ? buildPlainStory(m).replace(' pl-story-sep', '') : '';
         return `<section class="pl-cover${c.cls}">
@@ -5128,7 +5597,10 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
       ];
       function getPlainFs() {
         let o = {}; try { o = JSON.parse(localStorage.getItem(PLAIN_FS_KEY) || '{}') || {}; } catch (e) { o = {}; }
-        const r = {}; PLAIN_FS_GROUPS.forEach(([k]) => { const v = parseFloat(o[k]); r[k] = (v >= 40 && v <= 300) ? v : 100; });
+        const r = {}; PLAIN_FS_GROUPS.forEach(([k]) => {
+          const v = parseFloat(o[k]);
+          r[k] = (v >= 40 && v <= 300) ? v : 100;
+        });
         return r;
       }
       function setPlainFs(o) { try { localStorage.setItem(PLAIN_FS_KEY, JSON.stringify(o)); } catch (e) { /* bỏ qua */ } }
@@ -5157,16 +5629,34 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
       applyPlainFs();
       document.addEventListener('input', e => {
         const t = e.target;
-        if (!t || !t.classList || !t.classList.contains('pl-fs')) return;
-        const f = getPlainFs(); f[t.dataset.k] = Math.max(40, Math.min(300, parseFloat(t.value) || 100));
+        if (!t || !t.classList || !(t.classList.contains('pl-fs') || t.classList.contains('pl-all'))) return;
+        const v = Math.max(40, Math.min(300, parseFloat(t.value) || 100));
+        if (t.classList.contains('pl-all')) {
+          const f = {};
+          PLAIN_FS_GROUPS.forEach(([k]) => { f[k] = v; });
+          setPlainFs(f); applyPlainFs();
+          document.querySelectorAll('.pl-all').forEach(i => { if (i !== t) i.value = v; });
+          PLAIN_FS_GROUPS.forEach(([k]) => {
+            document.querySelectorAll('.pl-fs[data-k="' + k + '"]').forEach(i => { i.value = f[k]; });
+          });
+          syncHlines();
+          return;
+        }
+        const f = getPlainFs(); f[t.dataset.k] = v;
         setPlainFs(f); applyPlainFs();
         document.querySelectorAll('.pl-fs[data-k="' + t.dataset.k + '"]').forEach(i => { if (i !== t) i.value = f[t.dataset.k]; });
+        syncHlines();
       });
       document.addEventListener('click', e => {
         const b = e.target && e.target.closest && e.target.closest('[data-plfsreset]');
         if (!b) return;
         setPlainFs({}); applyPlainFs();
-        document.querySelectorAll('.pl-fs').forEach(i => { i.value = 100; });
+        const def = getPlainFs();
+        document.querySelectorAll('.pl-all').forEach(i => { i.value = 100; });
+        PLAIN_FS_GROUPS.forEach(([k]) => {
+          document.querySelectorAll('.pl-fs[data-k="' + k + '"]').forEach(i => { i.value = def[k]; });
+        });
+        syncHlines();
       });
       // ---------- kích cỡ từng phần của BẢN IN MÀU (đơn vị %; mặc định 80 = thu nhỏ còn 80% so với trước, 100 = cỡ cũ) ----------
       // Mỗi phần được phóng/thu bằng CSS `zoom` trên đúng khối của nó (chữ, khoảng cách, icon, ảnh… co giãn cùng nhau),
@@ -5260,6 +5750,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
       // ---------- print all problems combined into one document ----------
       function buildOverviewHTML(items, ovMeta) {
         // items: [{ fi, pi }] — các bài sẽ in (có thể thuộc nhiều thư mục), đúng thứ tự in; ovMeta: examMeta của thư mục "nguồn" (đầu đề + ghi chú chung)
+        ovMeta = _metaForLang(ovMeta);
         const first = items[0];
         const firstMeta = ((folders[first.fi].problems[first.pi].state) || {}).meta || {};
         const ovOrg = trVal(firstMeta['f-org'] || 'PokéLab Studio');
@@ -5268,7 +5759,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           const p = folders[fi].problems[pi];
           const st = p.state || {};
           const meta = st.meta || {};
-          const title = meta['f-title'] || p.name;
+          const title = _trProbTitle(p);
           const fileRaw = (meta['f-file'] || '').trim();
           const base = (fileRaw.split('.')[0] || fileRaw || '—').trim() || '—';
           const timeRaw = (meta['f-time'] || '').trim();
@@ -5295,7 +5786,13 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           <i class="fa-solid fa-circle-info" style="color:var(--amber-deep);"></i>
           <p class="font-extrabold text-sm" style="color:var(--amber-deep);">${T('generalNotes')}</p>
         </div>
-        <ul class="ov-notes-list">${notesLines.map(l => `<li>${inlineMath(l)}</li>`).join('')}</ul>
+        <ul class="ov-notes-list">${notesLines.map(l => {
+          if (l.includes(' ||BI_EN|| ')) {
+            const [vi, en] = l.split(' ||BI_EN|| ');
+            return `<li>${inlineMath(vi)}<br><span style="font-style:italic;color:#475569;font-size:.92em">[EN] ${inlineMath(en)}</span></li>`;
+          }
+          return `<li>${inlineMath(l)}</li>`;
+        }).join('')}</ul>
       </div>` : '';
         return `<article class="print-sheet paper-sheet rounded-3xl border border-stone-200 w-full max-w-[794px] mx-auto px-8 sm:px-12 py-9" style="margin:0 auto;">
 
@@ -5460,7 +5957,13 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           <i class="fa-solid fa-circle-info" style="color:var(--amber-deep);"></i>
           <p class="font-extrabold text-sm" style="color:var(--amber-deep);">${T('generalNotes')}</p>
         </div>
-        <ul class="ov-notes-list">${notesLines.map(l => `<li>${inlineMath(l)}</li>`).join('')}</ul>
+        <ul class="ov-notes-list">${notesLines.map(l => {
+          if (l.includes(' ||BI_EN|| ')) {
+            const [vi, en] = l.split(' ||BI_EN|| ');
+            return `<li>${inlineMath(vi)}<br><span style="font-style:italic;color:#475569;font-size:.92em">[EN] ${inlineMath(en)}</span></li>`;
+          }
+          return `<li>${inlineMath(l)}</li>`;
+        }).join('')}</ul>
       </div>` : '';
         return `<article class="print-sheet paper-sheet rounded-3xl border border-stone-200 w-full max-w-[794px] mx-auto px-8 sm:px-12 py-9" style="margin:0 auto;">
       ${headerHTML}
@@ -5743,10 +6246,14 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         const container = document.getElementById('printAllContainer');
         container.innerHTML = '';
         const originalFolderIdx = activeFolderIdx;
+        const originalProblemIdx = activeProblemIdx;
         const hasOverview = !!srcMeta.overviewEnabled;
         const parts = []; // [{ html, ov }]
 
         try {
+          if (getPrintOpts().lang !== 'vi' && typeof window.__ensureAllProblemsTranslated === 'function') {
+            await window.__ensureAllProblemsTranslated(items, getPrintOpts().lang);
+          }
           // các ô Đầu đề luôn hiển thị giá trị của thư mục "nguồn" -> mọi trang dựng ra đều dùng chung 1 đầu đề
           printSettingsTarget = srcMeta;
           syncExamHeaderSettingsUI();
@@ -5762,6 +6269,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             const folderName = folders[fi].name;
             idxs.forEach(pi => {
               const p = problems[pi];
+              activeProblemIdx = pi; // ensure renderPreview picks THIS problem's translation!
               solHook.n = k + 1;
               applyState(p.state || blankState());
               k++;
@@ -5777,6 +6285,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           printSettingsTarget = null;
           syncCurrentIntoFolder();
           loadFolderIntoCurrent(originalFolderIdx);
+          activeProblemIdx = originalProblemIdx;
           syncExamHeaderSettingsUI();
           syncOverviewSettingsUI();
           applyState(problems[activeProblemIdx].state);
@@ -5915,10 +6424,16 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           </label>
           <p class="po-hint" style="margin-top:-.35rem;margin-bottom:.65rem;">Bật để áp dụng khổ giấy, hướng, lề và tỷ lệ bên dưới vào bản in (trong hộp thoại in Chrome/Edge hãy để <b>Margins: Default</b> và <b>Scale: 100%</b> để không bị nhân đôi). Tắt nếu muốn chỉnh trực tiếp trong hộp thoại in của trình duyệt.</p>
           <div class="ps-sub">Ngôn ngữ bản in</div>
-          ${seg('lang', [['vi', 'Tiếng Việt'], ['en', 'English']])}
+          ${seg('lang', [['vi', 'Tiếng Việt'], ['en', 'English'], ['bi', 'Song ngữ (VI · EN)']])}
+          <div id="pkTrBar" style="margin:.42rem 0 .25rem;display:flex;align-items:center;gap:.5rem;flex-wrap:wrap">
+            <button type="button" class="chip-btn" data-act="pk-retranslate" style="font-size:.72rem;padding:.24rem .64rem">
+              <i class="fa-solid fa-language"></i> Dịch lại bằng AI
+            </button>
+            <span class="po-hint" id="pkTrStatus" style="margin:0;font-size:.69rem">Đổi ngôn ngữ in sẽ tự dịch nội dung đề (giữ nguyên LaTeX, code &amp; file gốc).</span>
+          </div>
           <div class="ps-sub">Nhập / xuất dữ liệu</div>
           ${seg('io', [['file', 'Tệp (MÃ.INP / MÃ.OUT)'], ['std', 'stdin / stdout']])}
-          <p class="po-hint">Chỉ đổi các chữ mặc định của công cụ (Tổng quan đề thi, “Đề thi gồm … trang, … bài”, dòng “dữ liệu vào lấy từ tệp …”, tiêu đề mục, số trang…). Nội dung bạn tự soạn không bị dịch. Chọn <b>stdin / stdout</b> để đề ghi “đọc từ bàn phím / ghi ra màn hình” thay vì tên tệp.</p>
+          <p class="po-hint">Khác với nút <b>VI / EN</b> trên thanh nav (chỉ đổi ngôn ngữ giao diện), lựa chọn này dịch &amp; xuất bản đề thi sang <b>Tiếng Việt</b>, <b>English</b> hoặc <b>Song ngữ (VI · EN)</b> mà không ghi đè nội dung gốc của bạn.</p>
           <div class="ps-override-fields" style="${c.enabled ? '' : 'opacity:.48;pointer-events:none;'}transition:opacity .15s;">
           <div class="ps-row">
             <label class="ps-f"><span>Khổ giấy</span><select data-k="paper">${['A4', 'A5', 'A3', 'Letter', 'Legal'].map(v => opt(v, v, c.paper)).join('')}</select></label>
@@ -5951,15 +6466,33 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             overrideBox.style.pointerEvents = on ? '' : 'none';
           }
         };
-        // ngôn ngữ bản in + chế độ nhập/xuất: lưu ngay khi đổi và vẽ lại bản xem trước
+        // ngôn ngữ bản in + chế độ nhập/xuất: lưu ngay khi đổi, tự dịch khi sang en / bi, vẽ lại bản xem trước
         form.querySelectorAll('.po-seg').forEach(seg => {
           const key = seg.getAttribute('data-po');
           seg.querySelectorAll('input[type=radio]').forEach(inp => inp.addEventListener('change', () => {
             if (!inp.checked) return;
             setPrintOpts({ [key]: inp.value });
             try { renderPreview(); } catch (e) { /* bỏ qua */ }
+            if (key === 'lang' && (inp.value === 'en' || inp.value === 'bi') && typeof window.__ensureExamTranslation === 'function') {
+              window.__ensureExamTranslation(inp.value, false);
+            }
           }));
         });
+        const reTrBtn = form.querySelector('[data-act="pk-retranslate"]');
+        if (reTrBtn) {
+          reTrBtn.addEventListener('click', () => {
+            const curLang = getPrintOpts().lang;
+            const target = curLang === 'vi' ? 'en' : curLang;
+            if (curLang === 'vi') {
+              setPrintOpts({ lang: 'en' });
+              const enRadio = form.querySelector('.po-seg[data-po="lang"] input[value="en"]');
+              if (enRadio) enRadio.checked = true;
+            }
+            if (typeof window.__ensureExamTranslation === 'function') {
+              window.__ensureExamTranslation(target, true);
+            }
+          });
+        }
         const read = () => ({
           enabled: q('enabled') ? q('enabled').checked : true,
           paper: q('paper').value, orient: q('orient').value,
@@ -6128,7 +6661,13 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         const list = (subs || []).filter(x => (x.desc || '').trim() || (x.cond || '').trim());
         if (!list.length) return '';
         const re = /^(.*?)\s*[\(\[]\s*([\d.,]+\s*(?:%|điểm|đ|pts?|points?)?)\s*[\)\]]\s*:?\s*$/i;
-        const parsed = list.map(x => { const m = String(x.desc || '').trim().match(re); return m && m[1].trim() ? { name: m[1].trim(), pts: m[2].trim() } : null; });
+        // Handle bilingual "Subtask 1 (30 điểm) / Subtask 1 (30 points)" cleanly without breaking 3-column table!
+        const parsed = list.map(x => {
+          const raw = String(x.desc || '').trim();
+          const primary = raw.includes(' / ') ? raw.split(' / ')[0].trim() : raw;
+          const m = primary.match(re);
+          return m && m[1].trim() ? { name: m[1].trim(), pts: m[2].trim() } : null;
+        });
         const withPts = parsed.every(Boolean);
         const cell = x => {
           const lines = (x.cond || '').split('\n').map(l => l.trim()).filter(Boolean);
@@ -6258,6 +6797,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         return `<section class="pl-prob${opt.flow ? ' pl-flow' : ''}${opt.first ? ' pl-first' : ''}">${h}</section>`;
       }
       function buildPlainHeader(m, total) {
+        m = _metaForLang(m);
         const t = v => esc(trVal((v == null ? '' : String(v)).trim()));
         const pages = (m.examHeaderPages == null ? '' : String(m.examHeaderPages)).trim();
         // 2 cột dùng chung 5 hàng (subgrid) để "ĐỀ THI CHÍNH THỨC" ngang hàng "Môn", dòng số trang ngang hàng "Thời gian"
@@ -6281,6 +6821,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         return `<div class="pl-header"><div class="pl-col-l" style="grid-column:1">${left}</div><div class="pl-col-r" style="grid-column:2">${right}</div></div>`;
       }
       function buildPlainOverview(items, m, showPts, ovOpt) {
+        m = _metaForLang(m);
         const oo = ovOpt || getPlainOvOpts();
         const sT = !!(oo.time), sM = !!(oo.mem);
         const ptsList = []; let allPts = true;
@@ -6292,13 +6833,19 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           const tg = plainPtsOf(p).trim();
           if (tg) { ptsList.push(parsePts(tg)); } else allPts = false;
           const tm = (meta['f-time'] || '').trim(), mm = (meta['f-mem'] || '').trim();
-          return `<tr><td>${k + 1}</td><td class="pl-l">${inlineMath(meta['f-title'] || p.name)}</td><td class="pl-mono">${esc(fileRaw)}</td><td class="pl-mono">${isStd() ? 'stdin' : esc(base) + '.INP'}</td><td class="pl-mono">${isStd() ? 'stdout' : esc(base) + '.OUT'}</td>${sT ? `<td>${tm ? inlineMath(trVal(tm)) : '—'}</td>` : ''}${sM ? `<td>${mm ? inlineMath(trVal(mm)) : '—'}</td>` : ''}${showPts ? `<td>${tg ? esc(trVal(tg)) : '—'}</td>` : ''}</tr>`;
+          return `<tr><td>${k + 1}</td><td class="pl-l">${inlineMath(_trProbTitle(p))}</td><td class="pl-mono">${esc(fileRaw)}</td><td class="pl-mono">${isStd() ? 'stdin' : esc(base) + '.INP'}</td><td class="pl-mono">${isStd() ? 'stdout' : esc(base) + '.OUT'}</td>${sT ? `<td>${tm ? inlineMath(trVal(tm)) : '—'}</td>` : ''}${sM ? `<td>${mm ? inlineMath(trVal(mm)) : '—'}</td>` : ''}${showPts ? `<td>${tg ? esc(trVal(tg)) : '—'}</td>` : ''}</tr>`;
         }).join('');
         const sumPts = ptsList.reduce((a, b) => a + b, 0);
         const spanN = 5 + (sT ? 1 : 0) + (sM ? 1 : 0);
         const totalRow = (showPts && allPts && items.length > 1) ? `<tr><td colspan="${spanN}"><b>${T('totalPts')}</b></td><td><b>${esc(fmtPts(sumPts))}</b></td></tr>` : '';
         const notes = (m.overviewNotes || '').split('\n').map(l => l.trim()).filter(Boolean)
-          .map(l => `<li class="pl-note-small">${inlineMath(l)}</li>`).join('');
+          .map(l => {
+            if (l.includes(' ||BI_EN|| ')) {
+              const [vi, en] = l.split(' ||BI_EN|| ');
+              return `<li class="pl-note-small">${inlineMath(vi)}<br><span style="font-style:italic;opacity:.82">[EN] ${inlineMath(en)}</span></li>`;
+            }
+            return `<li class="pl-note-small">${inlineMath(l)}</li>`;
+          }).join('');
         const nExtra = (sT ? 1 : 0) + (sM ? 1 : 0) + (showPts ? 1 : 0);
         const wFile = [21, 18, 16, 14][nExtra];
         const w = (n) => `style="width:${n}%"`;
@@ -6332,13 +6879,17 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           document.title = sanitizeFileTitle(sel.map(g => folders[g.fi].name).join(' + '));
         }
 
+        if (getPrintOpts().lang !== 'vi' && typeof window.__ensureAllProblemsTranslated === 'function') {
+          await window.__ensureAllProblemsTranslated(items, getPrintOpts().lang);
+        }
         const parts = [];
         if (coverActive(srcMeta)) parts.push(buildPlainCover(srcMeta));
         if (srcMeta.examHeaderEnabled) parts.push(buildPlainHeader(srcMeta, picked.headerTotal || total));
         if (srcMeta.overviewEnabled) parts.push(buildPlainOverview(items, srcMeta, picked.showPts, { time: picked.showOvTime, mem: picked.showOvMem }));
         if (storyActive(srcMeta) && !storyOnCover(srcMeta)) parts.push(buildPlainStory(srcMeta));
         items.forEach(({ fi, pi }, i) => {
-          const st = folders[fi].problems[pi].state || blankState();
+          const pObj = folders[fi].problems[pi];
+          const st = _stateForLang(pObj, pObj.state || blankState());
           parts.push(buildPlainProblem(st, i + 1, {
             first: i === 0,                 // bài đầu nằm ngay dưới đầu đề/tổng quan (cùng trang 1) như đề mẫu
             flow: i > 0 && !picked.newPage, // tắt "mỗi bài một trang" -> các bài nối liền nhau
@@ -6758,22 +7309,32 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             if (problems[savedIdx]) problems[savedIdx].state = savedState;
             const chunks = [];
             try {
+              const locMeta = (typeof _metaForLang === 'function') ? _metaForLang(examMeta) : examMeta;
               const items = problems.map((_, i) => ({ fi: activeFolderIdx, pi: i }));
-              if (coverActive(examMeta)) chunks.push(`<div class="pt-cm-page">${buildCoverPage(examMeta)}</div>`);
-              if (examMeta.overviewEnabled) chunks.push(`<div class="pt-cm-page">${buildOverviewHTML(items, examMeta)}</div>`);
+              if (coverActive(examMeta)) chunks.push(`<div class="pt-cm-page">${buildCoverPage(locMeta)}</div>`);
+              if (examMeta.overviewEnabled) chunks.push(`<div class="pt-cm-page">${buildOverviewHTML(items, locMeta)}</div>`);
               if (storyActive(examMeta) && !storyOnCover(examMeta) && (examMeta.storySeparatePage || !examMeta.overviewEnabled)) {
-                chunks.push(`<div class="pt-cm-page">${buildStoryPage(examMeta)}</div>`);
+                chunks.push(`<div class="pt-cm-page">${buildStoryPage(locMeta)}</div>`);
               }
               problems.forEach((pr, i) => {
-                applyState(pr.state || blankState());
-                const cloneNode = liveSheet.cloneNode(true);
-                cloneNode.id = `printSheet-mp-${i}`;
-                if (i < problems.length - 1) {
-                  cloneNode.querySelectorAll('.ef-end-block').forEach((n) => n.remove());
+                try {
+                  activeProblemIdx = i;
+                  const pState = _stateForLang(pr, pr.state || blankState());
+                  applyState(pState);
+                  if (typeof _rp === 'function') _rp();
+                  const cloneNode = liveSheet.cloneNode(true);
+                  cloneNode.id = `printSheet-mp-${i}`;
+                  cloneNode.classList.remove('hidden');
+                  cloneNode.style.display = '';
+                  if (i < problems.length - 1) {
+                    cloneNode.querySelectorAll('.ef-end-block').forEach((n) => n.remove());
+                  }
+                  const html = cloneNode.outerHTML
+                    .replace(/<div class="mt-10 pt-4 border-t border-stone-100[^"]*">\s*<span class="footer-page-count"><\/span>\s*<\/div>/, '');
+                  chunks.push(`<div class="pt-cm-page">${html}</div>`);
+                } catch (pe) {
+                  chunks.push(`<div class="pt-cm-page" style="padding:1rem;color:#DC2626">Bài ${i + 1}: ${esc(pe.message)}</div>`);
                 }
-                const html = cloneNode.outerHTML
-                  .replace(/<div class="mt-10 pt-4 border-t border-stone-100[^"]*">\s*<span class="footer-page-count"><\/span>\s*<\/div>/, '');
-                chunks.push(`<div class="pt-cm-page">${html}</div>`);
               });
             } catch (e) {
               chunks.push(`<div style="padding:1rem;color:#DC2626">Không dựng được bản màu nhiều bài: ${esc(e.message)}</div>`);
@@ -6805,17 +7366,35 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             try {
               const cur = problems[activeProblemIdx], st = collectState();
               if (cur) cur.state = st;
+              const locMeta = (typeof _metaForLang === 'function') ? _metaForLang(examMeta) : examMeta;
               let pre = '';
-              if (coverActive(examMeta)) pre += buildPlainCover(examMeta);
-              if (examMeta.examHeaderEnabled) pre += buildPlainHeader(examMeta, problems.length);
+              if (coverActive(examMeta)) pre += buildPlainCover(locMeta);
+              if (examMeta.examHeaderEnabled) pre += buildPlainHeader(locMeta, problems.length);
               const itemsForOv = multiPreviewOn
                 ? problems.map((_, i) => ({ fi: activeFolderIdx, pi: i }))
                 : [{ fi: activeFolderIdx, pi: activeProblemIdx }];
-              if (examMeta.overviewEnabled) pre += buildPlainOverview(itemsForOv, examMeta, true);
-              if (storyActive(examMeta) && !storyOnCover(examMeta)) pre += buildPlainStory(examMeta);
+              if (examMeta.overviewEnabled) pre += buildPlainOverview(itemsForOv, locMeta, true);
+              if (storyActive(examMeta) && !storyOnCover(examMeta)) pre += buildPlainStory(locMeta);
+              const _plainSt = (pr, rawSt) => _stateForLang(pr, rawSt);
+              const renderOnePlain = (pr, i, flowFlag) => {
+                try {
+                  const safePr = pr || { plainExpMode: 'col3', plainExpHide: [] };
+                  const raw = (i === activeProblemIdx) ? st : (safePr.state || blankState());
+                  return buildPlainProblem(_plainSt(safePr, raw), i + 1, {
+                    first: i === 0 || !flowFlag,
+                    flow: flowFlag,
+                    showLimits: true,
+                    expMode: safePr.plainExpMode || 'col3',
+                    hideExp: Array.isArray(safePr.plainExpHide) ? safePr.plainExpHide : [],
+                    pts: plainPtsOf(safePr),
+                  });
+                } catch (pe) {
+                  return `<div style="padding:1rem;color:#DC2626">Bài ${i + 1}: ${esc(pe.message)}</div>`;
+                }
+              };
               const bodyHtml = multiPreviewOn
-                ? problems.map((pr, i) => buildPlainProblem(pr.state || collectState(), i + 1, { first: i === 0, flow: true, showLimits: true, expMode: pr.plainExpMode || 'col3', hideExp: pr.plainExpHide || [], pts: plainPtsOf(pr) })).join('<hr class="pl-sep" style="border:0;border-top:1px dashed #CBD5E1;margin:1.6rem 0">')
-                : buildPlainProblem(st, activeProblemIdx + 1, { first: true, flow: false, showLimits: true, expMode: cur.plainExpMode || 'col3', hideExp: cur.plainExpHide || [], pts: plainPtsOf(cur) });
+                ? problems.map((pr, i) => renderOnePlain(pr, i, true)).join('<hr class="pl-sep" style="border:0;border-top:1px dashed #CBD5E1;margin:1.6rem 0">')
+                : renderOnePlain(cur, activeProblemIdx, false);
               host.innerHTML = '<div class="plain-doc' + (getPlainFontCm() ? ' cm-all' : '') + (getPlainCodeColor() ? ' pl-cc' : '') + '"><div class="pl-zoom">' + pre + bodyHtml + '</div></div>';
               {
                 const pd = host.querySelector('.plain-doc');
@@ -6829,7 +7408,12 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
                 }
               }
               if (window.renderMathInElement) renderMathInElement(host, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false });
+              // Append end-of-exam / QR block SYNCHRONOUSLY so #plainPreview never flashes without it or shrinks height!
+              if (typeof window.__syncEndBlockNow === 'function') window.__syncEndBlockNow();
             } catch (e) { host.textContent = 'Không dựng được bản thuần văn bản: ' + e.message; }
+          };
+          window.__redrawPlainNow = () => {
+            if (document.body.classList.contains('v2-plain-view')) drawPlain();
           };
           window.__previewMultiPlain = (force) => {
             multiPreviewOn = typeof force === 'boolean' ? force : !multiPreviewOn;
@@ -6931,7 +7515,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
                   if (examMeta.overviewEnabled) html += buildPlainOverview(ovItems, examMeta, true);
                   html += order.map((pi, k) => {
                     const pr = problems[pi];
-                    return buildPlainProblem((pr && pr.state) || blankState(), k + 1, {
+                    return buildPlainProblem(_stateForLang(pr, (pr && pr.state) || blankState()), k + 1, {
                       first: k === 0,
                       flow: true,
                       showLimits: true,
@@ -7180,7 +7764,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
                 pInner += buildPlainOverview(problems.map((_, i) => ({ fi: activeFolderIdx, pi: i })), examMeta, true);
               }
               if (storyActive(examMeta) && !storyOnCover(examMeta)) pInner += buildPlainStory(examMeta);
-              pInner += list.map((pr, k) => buildPlainProblem((pr && pr.state) || blankState(), isFolder ? k + 1 : savedIdx + 1, {
+              pInner += list.map((pr, k) => buildPlainProblem(_stateForLang(pr, (pr && pr.state) || blankState()), isFolder ? k + 1 : savedIdx + 1, {
                 first: k === 0,
                 flow: isFolder,
                 showLimits: true,
@@ -7234,7 +7818,8 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           const _rp = renderPreview;
           renderPreview = function () {
             const r = _rp.apply(this, arguments);
-            if (!renderingColorMulti) {
+            // Skip blowing away #plainPreview when only auto page count changed (kills 1↔2 page oscillation loop!)
+            if (!renderingColorMulti && Date.now() > (window.__efUpdatingPagesUntil || 0)) {
               clearTimeout(timer);
               timer = setTimeout(() => {
                 if (document.body.classList.contains('v2-plain-view')) drawPlain();
@@ -7428,7 +8013,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             const ck = id => { const e = $id(id); return !!(e && e.checked); };
             const qc = s => { const e = box.querySelector(s); return !!(e && e.checked); };
             const po = getPrintOpts();
-            const content = [['Ngôn ngữ bản in', tag(po.lang === 'en' ? 'English' : 'Tiếng Việt', po.lang === 'en'), 'page'], ['Nhập / xuất', tag(po.io === 'std' ? 'stdin / stdout' : 'Tệp .INP / .OUT', po.io === 'std'), 'page'], ['Tổng quan', tag(ck('ov-enabled') ? 'Có' : 'Không', ck('ov-enabled')), 'head'], ['Đầu đề thi', tag(ck('f-header-enabled') ? 'Có' : 'Không', ck('f-header-enabled')), 'head']];
+            const content = [['Ngôn ngữ bản in', tag(po.lang === 'bi' ? 'Song ngữ (VI · EN)' : po.lang === 'en' ? 'English' : 'Tiếng Việt', po.lang !== 'vi'), 'page'], ['Nhập / xuất', tag(po.io === 'std' ? 'stdin / stdout' : 'Tệp .INP / .OUT', po.io === 'std'), 'page'], ['Tổng quan', tag(ck('ov-enabled') ? 'Có' : 'Không', ck('ov-enabled')), 'head'], ['Đầu đề thi', tag(ck('f-header-enabled') ? 'Có' : 'Không', ck('f-header-enabled')), 'head']];
             if (plain) content.push(['Mỗi bài trang mới', tag(qc('.pl-newpage') ? 'Có' : 'Không', qc('.pl-newpage')), 'content'], ['Cột Điểm', tag(qc('.pl-showpts') ? 'Có' : 'Không', qc('.pl-showpts')), 'content'], ['Bảng thông tin bài', tag(qc('.pl-showtime') ? 'Có' : 'Không', qc('.pl-showtime')), 'content'], ['Đầu / chân trang', tag(cfg.hdrOn ? 'Đầu trang' : 'Không đầu trang', cfg.hdrOn) + tag(cfg.ftrOn ? 'Chân trang' : 'Không chân trang', cfg.ftrOn), 'page']);
             if (answerKey) content.push(['Kèm', 'Lời giải + Code mẫu của từng bài']);
             host.innerHTML = card('Bài sẽ in', 'folder', sel.length ? sel : [['—', 'Chưa chọn bài nào', 'pick']]) +
@@ -7569,10 +8154,14 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           wm.insertBefore(card, wm.firstChild);
           {
             const fc = document.createElement('div'); fc.className = 'v2-card v2-fscard'; fc.id = 'v2FsCard';
+            const pf = getPlainFs();
+            const pAllVal = pf.body || 100;
             fc.innerHTML = `<div class="v2-card-t">${ic('text')}Cỡ chữ bản thuần văn bản</div><p class="v2-fsnote">% so với mặc định (100 = giữ nguyên). Chuyển sang "Văn bản thuần" ở khung xem trước để thấy thay đổi ngay; cũng áp dụng khi in.</p><div class="pl-fsgrid">` +
-              PLAIN_FS_GROUPS.map(([k, lb]) => { const v = getPlainFs()[k]; return `<div class="pl-fsrow"><span>${lb}</span><div class="fs-ctl"><input type="range" class="pl-fs hline" data-k="${k}" min="40" max="300" step="5" value="${v}"><input type="number" class="pl-fs" data-k="${k}" min="40" max="300" step="5" value="${v}"></div></div>`; }).join('') +
+              `<div class="pl-fsrow cl-allrow"><span><b>Tất cả các phần (Tổng thể)</b></span><div class="fs-ctl"><input type="range" class="pl-all hline" data-k="all" min="40" max="200" step="5" value="${Math.min(200, Math.max(40, pAllVal))}"><input type="number" class="pl-all" data-k="all" min="40" max="200" step="5" value="${pAllVal}"></div></div>` +
+              PLAIN_FS_GROUPS.map(([k, lb]) => { const v = pf[k]; return `<div class="pl-fsrow"><span>${lb}</span><div class="fs-ctl"><input type="range" class="pl-fs hline" data-k="${k}" min="40" max="300" step="5" value="${v}"><input type="number" class="pl-fs" data-k="${k}" min="40" max="300" step="5" value="${v}"></div></div>`; }).join('') +
               '</div><button type="button" class="cover-mini-btn" data-plfsreset="1">Về 100% hết</button>';
             wm.insertBefore(fc, card.nextSibling);
+            syncHlines(fc);
             {
               const cc = document.createElement('div'); cc.className = 'v2-card v2-fscard'; cc.id = 'v2CFsCard';
               const cf = getColorFs(), cvals = COLOR_FS_GROUPS.map(([k]) => cf[k]);
@@ -8661,7 +9250,8 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
                 }
                 if (storyActive(srcMeta) && !storyOnCover(srcMeta)) parts.push(buildPlainStory(srcMeta));
                 items.forEach(({ fi, pi }, i) => {
-                  const st = folders[fi].problems[pi].state || blankState();
+                  const pObj = folders[fi].problems[pi];
+                  const st = _stateForLang(pObj, pObj.state || blankState());
                   parts.push(buildPlainProblem(st, i + 1, {
                     first: i === 0,
                     flow: i > 0 && o.pageBreakEach === false,
@@ -8843,17 +9433,19 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             } catch {}
             const hasQr = Boolean(efCfg.showQr && String(efCfg.qrUrl || '').trim());
             if (!solutionsOnly && (efCfg.showEndMark || efCfg.showEndNote || hasQr)) {
-              const sz = Math.min(120, Math.max(52, Number(efCfg.qrSize) || 76));
+              const sz = Math.min(128, Math.max(54, Number(efCfg.qrSize) || 78));
               const word = String(efCfg.endText || 'HẾT').trim() || 'HẾT';
               const note = String(efCfg.endNote || '').trim();
-              const qrSrc = hasQr ? `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=4&data=${encodeURIComponent(String(efCfg.qrUrl).trim())}` : '';
+              const qrInner = (hasQr && window.PokeQR && typeof window.PokeQR.renderHtml === 'function')
+                ? window.PokeQR.renderHtml(String(efCfg.qrUrl).trim(), { size: sz, variant: 'print', alt: 'QR' })
+                : (hasQr ? `<img class="ef-qr-img" src="${esc(`https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&margin=2&color=0F172A&bgcolor=FFFFFF&data=${encodeURIComponent(String(efCfg.qrUrl).trim())}`)}" alt="QR" width="${sz}" height="${sz}">` : '');
               const qrLbl = String(efCfg.qrLabel || '').trim();
               const endDiv = document.createElement('div');
               endDiv.className = 'ef-end-block';
               endDiv.innerHTML =
                 (efCfg.showEndMark ? `<div class="ef-end-line"><span class="ef-end-word">${esc(word)}</span></div>` : '') +
                 (efCfg.showEndNote && note ? `<div class="ef-end-note">${esc(note)}</div>` : '') +
-                (hasQr ? `<div><div class="ef-qr-wrap" style="--ef-qr-sz:${sz}px"><img class="ef-qr-img" src="${esc(qrSrc)}" alt="QR" width="${sz}" height="${sz}">${qrLbl ? `<span class="ef-qr-lbl">${esc(qrLbl)}</span>` : ''}</div></div>` : '');
+                (hasQr ? `<div><div class="ef-qr-wrap" style="--ef-qr-sz:${sz}px">${qrInner}${qrLbl ? `<span class="ef-qr-lbl">${esc(qrLbl)}</span>` : ''}</div></div>` : '');
               const target = wrap.querySelector('.plain-doc') || wrap.querySelector('.print-multi-page:last-of-type .print-sheet') || wrap;
               target.appendChild(endDiv);
             }

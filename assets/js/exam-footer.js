@@ -63,21 +63,44 @@
   }
 
   function buildQrImgUrl(raw) {
+    if (window.PokeQR && typeof window.PokeQR.buildQrUrl === 'function') {
+      return window.PokeQR.buildQrUrl(raw, { pixelSize: 280, color: '0F172A', margin: 2 });
+    }
     const clean = String(raw || '').trim();
     if (!clean) return '';
-    return `https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=4&data=${encodeURIComponent(clean)}`;
+    return `https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&margin=2&color=0F172A&bgcolor=FFFFFF&data=${encodeURIComponent(clean)}`;
+  }
+
+  function getPrintLang() {
+    try {
+      const o = JSON.parse(localStorage.getItem('techai_print_opts_v1') || '{}') || {};
+      return (o.lang === 'en' || o.lang === 'bi') ? o.lang : 'vi';
+    } catch { return 'vi'; }
   }
 
   function buildEndBlockHTML(cfg) {
     const hasQr = Boolean(cfg.showQr && String(cfg.qrUrl || '').trim());
     if (!cfg.showEndMark && !cfg.showEndNote && !hasQr) return '';
-    const word = (cfg.endText || 'HẾT').trim() || 'HẾT';
-    const note = (cfg.endNote || '').trim();
-    const sz = Math.min(120, Math.max(52, Number(cfg.qrSize) || 76));
+    const lang = getPrintLang();
+    const isEn = lang === 'en';
+    const rawWord = (cfg.endText || 'HẾT').trim() || 'HẾT';
+    const word = (isEn && /^HẾT$/i.test(rawWord)) ? 'END' : rawWord;
+    const rawNote = (cfg.endNote || '').trim();
+    const note = (isEn && rawNote === DEFAULT_NOTE.trim())
+      ? '- Candidates are not allowed to use reference materials.\n- Proctors will not provide further explanation.'
+      : rawNote;
+    const rawLbl = (cfg.qrLabel || '').trim();
+    const qrLbl = (isEn && /^Cảm ơn bạn đã dùng PokéLab\s*Studio!?$/i.test(rawLbl))
+      ? 'Thank you for using PokéLab Studio!'
+      : rawLbl;
+    const sz = Math.min(128, Math.max(54, Number(cfg.qrSize) || 78));
+    const qrInner = window.PokeQR && typeof window.PokeQR.renderHtml === 'function'
+      ? window.PokeQR.renderHtml(cfg.qrUrl, { size: sz, variant: 'print', alt: isEn ? 'QR Code' : 'QR nộp bài / lời giải' })
+      : `<img class="ef-qr-img" src="${esc(buildQrImgUrl(cfg.qrUrl))}" alt="${isEn ? 'QR Code' : 'QR nộp bài / lời giải'}" width="${sz}" height="${sz}">`;
     const qrHtml = hasQr
       ? `<div class="ef-qr-wrap" style="--ef-qr-sz:${sz}px">` +
-        `<img class="ef-qr-img" src="${esc(buildQrImgUrl(cfg.qrUrl))}" alt="QR nộp bài / lời giải" width="${sz}" height="${sz}">` +
-        `${(cfg.qrLabel || '').trim() ? `<span class="ef-qr-lbl">${esc(cfg.qrLabel.trim())}</span>` : ''}` +
+        qrInner +
+        `${qrLbl ? `<span class="ef-qr-lbl">${esc(qrLbl)}</span>` : ''}` +
         `</div>`
       : '';
     return (
@@ -103,7 +126,10 @@
     const el = existing || document.createElement('div');
     el.id = id;
     el.className = 'ef-end-block';
-    if (el.innerHTML !== html) {
+    // Compare raw template signature (NOT el.innerHTML!) because browsers normalize style/attr spacing
+    // and comparing normalized innerHTML caused constant QR teardown/flicker!
+    if (el.dataset.efHtmlSig !== html) {
+      el.dataset.efHtmlSig = html;
       el.innerHTML = html;
     }
     if (el.parentNode !== container || container.lastElementChild !== el) {
@@ -165,6 +191,8 @@
     return '01';
   }
 
+  let _lastAutoVal = '';
+  let _lastAutoAt = 0;
   function applyAutoPageIfEnabled() {
     const cfg = getCfg();
     const input = document.getElementById('f-header-pages');
@@ -172,7 +200,15 @@
     if (cfg.autoPages) {
       const next = extractAutoPageCount();
       if (input.value !== next) {
+        const now = Date.now();
+        // Anti-oscillation guard: prevent N ↔ N±1 ping-pong loop when end-block sits near page break
+        if (_lastAutoVal && next !== _lastAutoVal && now - _lastAutoAt < 1800) {
+          return;
+        }
+        _lastAutoVal = next;
+        _lastAutoAt = now;
         input.value = next;
+        window.__efUpdatingPagesUntil = Date.now() + 350;
         input.dispatchEvent(new Event('input', { bubbles: true }));
       }
       input.readOnly = true;
@@ -417,18 +453,21 @@
       if (!node) return;
       new MutationObserver((muts) => {
         const onlySelf = muts.every((m) =>
-          Array.from(m.addedNodes).concat(Array.from(m.removedNodes)).every((n) => n && n.classList && n.classList.contains('ef-end-block')),
+          Array.from(m.addedNodes).concat(Array.from(m.removedNodes)).every((n) =>
+            n && n.classList && (n.classList.contains('ef-end-block') || n.classList.contains('sd-solpv')),
+          ),
         );
         if (!onlySelf) scheduleEndSync();
       }).observe(node, { childList: true });
     });
 
-    // Listen for Computer Modern toggle (.pl-fontcm) so sample preview & end block update immediately
+    // Listen for Computer Modern toggle (.pl-fontcm) and language toggle so end block updates cleanly
     document.addEventListener('change', (e) => {
-      if (e.target && e.target.closest && e.target.closest('.pl-fontcm')) {
-        setTimeout(syncAllEndBlocks, 40);
+      if (e.target && e.target.closest && (e.target.closest('.pl-fontcm') || e.target.closest('.po-seg[data-po="lang"]'))) {
+        setTimeout(syncAllEndBlocks, 60);
       }
     });
+    window.addEventListener('pokelab:ui-lang', () => setTimeout(syncAllEndBlocks, 80));
 
     // Ensure beforeprint always has up-to-date auto page count & end block
     window.addEventListener('beforeprint', () => {
@@ -441,6 +480,7 @@
     });
   }
 
+  window.__syncEndBlockNow = syncAllEndBlocks;
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => setTimeout(boot, 120));
   } else {

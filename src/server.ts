@@ -17,6 +17,7 @@ import {
   convertCodeWithGemini,
   generateCheckerWithGemini,
   generateTestSpecWithGemini,
+  translateExamTextsWithGemini,
   type CodeLang,
 } from './ai-testgen-service.js';
 import { isPdfRenderAvailable, renderHtmlToPdf } from './pdf-service.js';
@@ -360,6 +361,42 @@ app.post('/api/ai-checker', aiRateLimiter, async (req: Request, res: Response) =
   }
 });
 
+// ---------- API AI dịch nội dung đề thi (VI <-> EN) giữ nguyên LaTeX ----------
+app.post('/api/ai-translate', aiRateLimiter, async (req: Request, res: Response) => {
+  try {
+    const body = (req.body || {}) as Record<string, unknown>;
+    const rawTexts = body.texts;
+    if (!rawTexts || typeof rawTexts !== 'object' || Array.isArray(rawTexts)) {
+      res.status(400).json({ ok: false, error: 'Thiếu danh sách đoạn văn bản cần dịch.' });
+      return;
+    }
+    const targetLang = body.targetLang === 'vi' ? 'vi' : 'en';
+    const clean: Record<string, string> = {};
+    let totalChars = 0;
+    for (const [k, v] of Object.entries(rawTexts as Record<string, unknown>)) {
+      const s = String(v == null ? '' : v);
+      if (!s.trim()) continue;
+      clean[k] = s.slice(0, 8000);
+      totalChars += clean[k].length;
+      if (totalChars > 40000) break;
+    }
+    if (!Object.keys(clean).length) {
+      res.json({ ok: true, translations: {}, model: 'noop' });
+      return;
+    }
+    const result = await translateExamTextsWithGemini({ texts: clean, targetLang });
+    res.json({ ok: true, ...result });
+  } catch (err) {
+    const e = err as Error & { status?: number; code?: string };
+    const status = e.status && e.status >= 400 && e.status < 600 ? e.status : 500;
+    res.status(status).json({
+      ok: false,
+      code: e.code || 'AI_TRANSLATE_FAILED',
+      error: e.message || 'Không thể dịch đề thi bằng AI.',
+    });
+  }
+});
+
 const pdfRateLimiter = createRateLimiter({
   windowMs: 60_000,
   max: 20,
@@ -566,7 +603,6 @@ app.get('/huong-dan', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'huong-dan
 app.get('/sinhtest-studio', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'sinh-test-trinh-duyet.html')));
 app.get('/stress-test', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'stress-test.html')));
 app.get('/sinh-test-trinh-duyet', (_req, res) => res.redirect(301, '/sinhtest-studio'));
-app.get('/trinh-soan-van-ban', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'trinh-soan-van-ban.html')));
 app.get('/pokelabstudiothanks', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'Pokelabstudiothanks.html')));
 app.get('/thanks', (_req, res) => res.sendFile(path.join(ROOT_DIR, 'Pokelabstudiothanks.html')));
 

@@ -2902,6 +2902,35 @@
     #printSheet, [id^="printSheet-clone"] { position: relative; isolation: isolate; }
     .wm-overlay { position: absolute; inset: 0; z-index: 50; pointer-events: none; overflow: hidden; user-select: none; }
     @media screen { .wm-overlay { contain: layout style paint; } }
+    /* Bilingual (VI · EN) exam statement blocks */
+    .bi-title-sub {
+      display: block; margin-top: 2px; font-size: .62em; font-weight: 700;
+      color: #475569; letter-spacing: .01em; font-style: italic;
+    }
+    .bi-en-block {
+      display: flex; align-items: flex-start; gap: 7px;
+      margin-top: 7px; padding: 6px 9px 5px;
+      border-left: 2.5px solid #0EA5E9; border-radius: 0 6px 6px 0;
+      background: rgba(240, 249, 255, .72);
+      color: #334155; font-size: .92em; line-height: 1.5; font-style: italic;
+      -webkit-print-color-adjust: exact; print-color-adjust: exact;
+    }
+    .bi-en-tag {
+      flex-shrink: 0; margin-top: 2px; padding: 1px 5px; border-radius: 4px;
+      background: #0284C7; color: #FFFFFF;
+      font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 800;
+      font-style: normal; letter-spacing: .06em; line-height: 1.3;
+    }
+    .bi-en-body { flex: 1; min-width: 0; }
+    .bi-en-body > :first-child { margin-top: 0; }
+    .bi-en-body > :last-child { margin-bottom: 0; }
+    .plain-doc .bi-en-block {
+      border-left-color: #000 !important; background: transparent !important;
+      padding: 3px 0 3px 9px; color: #222 !important;
+    }
+    .plain-doc .bi-en-tag {
+      border: 1px solid #000 !important; background: #fff !important; color: #000 !important;
+    }
     @media screen { .wm-overlay .wm-text, .wm-overlay .wm-img { mix-blend-mode: multiply; } } /* chỉ xem trước: nằm trên mọi khối nhưng nền trắng của ảnh không che chữ. Khi IN bỏ blend vì blend khiến trình duyệt rasterize (làm bể nét) cả trang bên dưới */
     .wm-text {
       position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(var(--wm-angle, -45deg));

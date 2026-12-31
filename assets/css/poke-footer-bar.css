@@ -1,0 +1,272 @@
+/* =========================================================================
+ * PokéLab Studio — Unified Bottom Navigation Bar (6 Topics + Copyright + Support)
+ * Clean 36px frosted bar across all 4 main pages (hidden in @media print).
+ * Zero layout hijack — adopts #pokeDonateFab cleanly inline so nothing overlaps!
+ * ========================================================================= */
+
+@media screen {
+  :root {
+    --pkfb-h: 36px;
+  }
+
+  /* Give pages safe bottom room so content/status bars never sit under the footer */
+  body.has-pkfb {
+    padding-bottom: var(--pkfb-h) !important;
+  }
+  body.st-body.has-pkfb .st-shell {
+    height: calc(100vh - var(--pkfb-h)) !important;
+    padding-bottom: 6px !important;
+  }
+  body.has-pkfb .tg-wrap {
+    padding-bottom: 14px !important;
+  }
+  body.has-pkfb .g-shell {
+    padding-bottom: 36px !important;
+  }
+  /* Lift floating bottom-right FABs & fixed sidebar cleanly above #pkFooterBar */
+  body.has-pkfb .ais-fab {
+    bottom: calc(var(--pkfb-h) + 14px) !important;
+  }
+  body.has-pkfb .pt-hub-fab {
+    bottom: calc(var(--pkfb-h) + 74px) !important;
+  }
+  @media (min-width: 1024px) {
+    body.has-pkfb #navSidebar {
+      bottom: calc(var(--pkfb-h) + 8px) !important;
+    }
+  }
+
+  #pkFooterBar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: var(--pkfb-h);
+    z-index: 9200;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 0 12px;
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+    font-size: 11.5px;
+    border-top: 1px solid rgba(15, 23, 42, 0.12);
+    background: rgba(255, 255, 255, 0.96);
+    color: #334155;
+    box-shadow: 0 -6px 20px -14px rgba(15, 23, 42, 0.22);
+    backdrop-filter: blur(12px) saturate(140%);
+    -webkit-backdrop-filter: blur(12px) saturate(140%);
+    box-sizing: border-box;
+  }
+  #pkFooterBar::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: -1px;
+    height: 1.5px;
+    background: linear-gradient(90deg, #EF4444 0 22%, #F59E0B 22% 38%, #0EA5E9 38% 72%, #6366F1 72% 100%);
+    opacity: 0.72;
+    pointer-events: none;
+  }
+  html[data-theme="dark"] #pkFooterBar {
+    border-top-color: rgba(148, 163, 184, 0.18);
+    background: rgba(9, 14, 28, 0.96);
+    color: #CBD5E1;
+    box-shadow: 0 -8px 24px -14px rgba(0, 0, 0, 0.78);
+  }
+
+  .pkfb-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+    flex-shrink: 1;
+  }
+  .pkfb-nav::-webkit-scrollbar { display: none; }
+
+  .pkfb-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    color: #475569;
+    font-size: 11px;
+    font-weight: 700;
+    text-decoration: none;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, transform 110ms ease;
+  }
+  html[data-theme="dark"] .pkfb-link {
+    color: #A6B8D4;
+  }
+  .pkfb-link i {
+    font-size: 10.5px;
+    color: var(--lc, #0EA5E9);
+    opacity: 0.88;
+  }
+  .pkfb-link:hover {
+    background: rgba(14, 165, 233, 0.1);
+    border-color: rgba(14, 165, 233, 0.28);
+    color: #0F172A;
+  }
+  html[data-theme="dark"] .pkfb-link:hover {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: rgba(56, 189, 248, 0.34);
+    color: #F8FAFC;
+  }
+  .pkfb-link.on {
+    background: color-mix(in srgb, var(--lc, #0EA5E9) 14%, transparent);
+    border-color: color-mix(in srgb, var(--lc, #0EA5E9) 42%, transparent);
+    color: #0F172A;
+  }
+  html[data-theme="dark"] .pkfb-link.on {
+    background: color-mix(in srgb, var(--lc, #38BDF8) 18%, transparent);
+    border-color: color-mix(in srgb, var(--lc, #38BDF8) 52%, transparent);
+    color: #FFFFFF;
+  }
+  .pkfb-link:active {
+    transform: scale(0.96);
+  }
+
+  .pkfb-copy {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 600;
+    color: #64748B;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    text-align: center;
+  }
+  html[data-theme="dark"] .pkfb-copy {
+    color: #8EA1BD;
+  }
+  .pkfb-copy b {
+    color: #0F172A;
+    font-weight: 700;
+  }
+  html[data-theme="dark"] .pkfb-copy b {
+    color: #E2E8F0;
+  }
+
+  .pkfb-right {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .pkfb-dial-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    padding: 0 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(15, 23, 42, 0.14);
+    background: #F1F5F9;
+    color: #334155;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease, transform 110ms ease;
+  }
+  html[data-theme="dark"] .pkfb-dial-btn {
+    border-color: rgba(148, 163, 184, 0.24);
+    background: rgba(30, 41, 59, 0.72);
+    color: #CBD5E1;
+  }
+  .pkfb-dial-btn:hover {
+    border-color: #38BDF8;
+    color: #0284C7;
+  }
+  html[data-theme="dark"] .pkfb-dial-btn:hover {
+    color: #7DD3FC;
+  }
+  .pkfb-dial-btn:active {
+    transform: scale(0.96);
+  }
+
+  /* Docked inline #pokeDonateFab inside footer right group — ZERO overlap anywhere! */
+  html body #pkFooterBar #pokeDonateFab.pkfb-docked {
+    position: static !important;
+    left: auto !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: auto !important;
+    height: 24px !important;
+    padding: 0 10px !important;
+    margin: 0 !important;
+    width: auto !important;
+    max-width: max-content !important;
+    border-radius: 6px !important;
+    border: 1px solid rgba(245, 158, 11, 0.55) !important;
+    background: linear-gradient(135deg, #FEF3C7, #FDE68A) !important;
+    color: #92400E !important;
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif !important;
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    box-shadow: none !important;
+    animation: none !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+  }
+  html[data-theme="dark"] body #pkFooterBar #pokeDonateFab.pkfb-docked {
+    border-color: rgba(250, 204, 21, 0.5) !important;
+    background: rgba(245, 158, 11, 0.18) !important;
+    color: #FDE047 !important;
+  }
+  html body #pkFooterBar #pokeDonateFab.pkfb-docked:hover {
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+  }
+
+  /* Fallback donate button if poke-donate.js hasn't loaded */
+  .pkfb-sup-fallback {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(245, 158, 11, 0.55);
+    background: rgba(245, 158, 11, 0.18);
+    color: #92400E;
+    font-size: 10.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  html[data-theme="dark"] .pkfb-sup-fallback {
+    color: #FDE047;
+  }
+
+  @media (max-width: 1120px) {
+    .pkfb-copy .pkfb-authors { display: none; }
+  }
+  @media (max-width: 820px) {
+    .pkfb-copy { display: none; }
+    .pkfb-link span { display: none; }
+    .pkfb-link { padding: 0 7px; }
+    .pkfb-dial-btn span { display: none; }
+  }
+}
+
+@media print {
+  #pkFooterBar {
+    display: none !important;
+  }
+  body.has-pkfb {
+    padding-bottom: 0 !important;
+  }
+}

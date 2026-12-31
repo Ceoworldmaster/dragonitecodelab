@@ -1615,7 +1615,11 @@
     const url = String(ef.qrUrl || '').trim();
     if (!ef.showQr || !url) return null;
     try {
-      const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=280x280&margin=4&data=${encodeURIComponent(url)}`;
+      if (window.PokeQR && typeof window.PokeQR.toPngBytes === 'function') {
+        const composed = await window.PokeQR.toPngBytes(url, { pixelSize: 400, color: '0F172A', accent: false });
+        if (composed && composed.length > 200) return composed;
+      }
+      const qrApi = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&ecc=H&margin=2&color=0F172A&bgcolor=FFFFFF&data=${encodeURIComponent(url)}`;
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 4500);
       const resp = await fetch(qrApi, { signal: ctrl.signal });
@@ -1623,7 +1627,6 @@
       if (!resp.ok) return null;
       const ab = await resp.arrayBuffer();
       const bytes = new Uint8Array(ab);
-      // Verify PNG magic header so Word never receives broken image bytes
       if (bytes.length > 200 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) {
         return bytes;
       }
@@ -1920,12 +1923,14 @@ document.addEventListener('DOMContentLoaded', function () {
       try { ef = Object.assign(ef, JSON.parse(localStorage.getItem('printpdf_exam_footer_v1') || '{}') || {}); } catch {}
       const hasQr = Boolean(ef.showQr && String(ef.qrUrl || '').trim());
       if (!ef.showEndMark && !ef.showEndNote && !hasQr) return '';
-      const sz = Math.min(120, Math.max(52, Number(ef.qrSize) || 76));
-      const qrSrc = hasQr ? `https://api.qrserver.com/v1/create-qr-code/?size=240x240&margin=4&data=${encodeURIComponent(String(ef.qrUrl).trim())}` : '';
+      const sz = Math.min(128, Math.max(54, Number(ef.qrSize) || 78));
+      const qrCard = (hasQr && window.PokeQR && typeof window.PokeQR.renderHtml === 'function')
+        ? window.PokeQR.renderHtml(String(ef.qrUrl).trim(), { size: sz, variant: 'print', alt: 'QR' })
+        : (hasQr ? `<img class="ef-qr-img" src="https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&margin=2&color=0F172A&bgcolor=FFFFFF&data=${encodeURIComponent(String(ef.qrUrl).trim())}" alt="QR" width="${sz}" height="${sz}">` : '');
       return `<div class="ef-end-block">` +
         (ef.showEndMark ? `<div class="ef-end-line"><span class="ef-end-word">${escHtml(String(ef.endText || 'HẾT').trim() || 'HẾT')}</span></div>` : '') +
         (ef.showEndNote && ef.endNote ? `<div class="ef-end-note">${escHtml(String(ef.endNote).trim())}</div>` : '') +
-        (hasQr ? `<div><div class="ef-qr-wrap" style="--ef-qr-sz:${sz}px"><img class="ef-qr-img" src="${escHtml(qrSrc)}" alt="QR" width="${sz}" height="${sz}">${ef.qrLabel ? `<span class="ef-qr-lbl">${escHtml(String(ef.qrLabel).trim())}</span>` : ''}</div></div>` : '') +
+        (hasQr ? `<div><div class="ef-qr-wrap" style="--ef-qr-sz:${sz}px">${qrCard}${ef.qrLabel ? `<span class="ef-qr-lbl">${escHtml(String(ef.qrLabel).trim())}</span>` : ''}</div></div>` : '') +
         `</div>`;
     })();
 

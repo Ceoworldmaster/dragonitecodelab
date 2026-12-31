@@ -605,3 +605,73 @@ export async function generateCheckerWithGemini(req: GenerateCheckerRequest): Pr
     model: usedModel,
   };
 }
+
+// =========================================================================
+// AI Translate Exam Fields (Vietnamese <-> English) preserving LaTeX & tokens
+// =========================================================================
+export interface AiTranslateRequest {
+  texts: Record<string, string>;
+  targetLang: 'vi' | 'en';
+  sourceLang?: 'vi' | 'en' | 'auto';
+}
+
+export async function translateExamTextsWithGemini(req: AiTranslateRequest): Promise<{
+  translations: Record<string, string>;
+  model: string;
+}> {
+  const { apiKey, model } = getGeminiConfig();
+  if (!apiKey) {
+    throw Object.assign(new Error('Chưa cấu hình GEMINI_API_KEY trên máy chủ.'), {
+      status: 503,
+      code: 'GEMINI_NOT_CONFIGURED',
+    });
+  }
+  const targetName = req.targetLang === 'en' ? 'English' : 'Vietnamese';
+  const sys = `You are a specialist Competitive Programming (OI/ICPC) exam translator.
+Translate every string value in the provided JSON object into natural, crisp, formal ${targetName}.
+CRITICAL RULES:
+1. Keep ALL JSON keys IDENTICAL.
+2. NEVER translate, modify, remove, or reorder placeholder tokens like ⟦PKT0⟧, ⟦PKT1⟧, etc.
+3. Preserve markdown (**bold**, *italic*), bullet dashes (- ), newlines (\\n), numbers, variable names, and uppercase file names (.INP, .OUT).
+4. Use accurate OI terminology (subtask, constraint, integer, array, permutation, sequence, modulo, time limit, memory limit).
+5. Return ONLY valid JSON object mapping each key to its translated string.`;
+
+  const ai = new GoogleGenAI({ apiKey });
+  const candidates = [model, ...FALLBACK_MODELS.filter((m) => m !== model)];
+  let lastErr: unknown = null;
+  let text = '';
+  let usedModel = model;
+
+  for (const m of candidates) {
+    try {
+      const resp = await ai.models.generateContent({
+        model: m,
+        contents: [{ role: 'user', parts: [{ text: JSON.stringify(req.texts) }] }],
+        config: {
+          systemInstruction: sys,
+          responseMimeType: 'application/json',
+          temperature: 0.1,
+        },
+      });
+      text = (resp.text || '').trim();
+      usedModel = m;
+      if (text) break;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  if (!text) {
+    throw lastErr instanceof Error ? lastErr : new Error('Không nhận được phản hồi dịch từ Gemini.');
+  }
+  let parsed: Record<string, unknown>;
+  try {
+    parsed = JSON.parse(text.replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, ''));
+  } catch {
+    throw new Error('Phản hồi dịch AI không đúng định dạng JSON.');
+  }
+  const out: Record<string, string> = {};
+  for (const k of Object.keys(req.texts)) {
+    out[k] = typeof parsed[k] === 'string' ? (parsed[k] as string) : req.texts[k];
+  }
+  return { translations: out, model: usedModel };
+}

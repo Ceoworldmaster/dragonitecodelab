@@ -25,7 +25,7 @@
   <script src="assets/js/theme-boot.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="assets/css/testgen-browser.css">
   <link rel="stylesheet" href="assets/css/testgen-glass-poke.css">
@@ -50,6 +50,8 @@
   <script src="assets/js/poke-random.js"></script>
   <link rel="stylesheet" href="assets/css/poke-toast.css">
   <script defer src="assets/js/poke-toast.js"></script>
+  <script defer src="assets/js/poke-qr.js"></script>
+  <script defer src="assets/js/ui-i18n.js"></script>
   <script defer src="assets/js/pwa-offline.js"></script>
 </head>
 <body>
@@ -109,33 +111,48 @@
         </p>
       </div>
       <div class="tg-h-right">
-        <span class="tg-srv-pill" id="tgSrvPill" title="Trạng thái máy chủ biên dịch g++ / Python">
-          <span class="tg-srv-dot"></span><span id="tgSrvTxt">Đang kiểm tra…</span>
-        </span>
-        <button type="button" class="tg-hbtn" id="tgStressBtn" title="Stress Test: chấm đối chiếu Code chuẩn ↔ Code trâu">
-          <i class="fa-solid fa-scale-balanced"></i><span>Stress</span>
-        </button>
-        <button type="button" class="tg-hbtn" id="tgVerifyBtn" title="Tự kiểm tra test mẫu (#test1, #test2…) từ đề bài">
-          <i class="fa-solid fa-clipboard-check"></i><span>Mẫu</span>
-        </button>
-        <button type="button" class="tg-hbtn" id="tgPkgBtn" title="Xuất 1 gói bài thi hoàn chỉnh (.zip: đề HTML/MD, problem.yaml, config.ini, samples, tests)">
-          <i class="fa-solid fa-box-archive"></i><span>Gói .zip</span>
-        </button>
-        <button type="button" class="tg-hbtn" id="tgModeSwitch" title="Chuyển giữa Kéo thả khối và Code Gen">
-          <i class="fa-solid fa-code"></i><span>Code Gen</span>
-        </button>
-        <a href="sinhtest-loading.html" class="tg-hbtn" title="Mở giao diện sinh test cổ điển">
-          <i class="fa-solid fa-bolt"></i><span>g++ Classic</span>
-        </a>
-        <button type="button" class="tg-hbtn icon" id="tgTourBtn" title="Hướng dẫn từng bước (Tour Sinh Test)">
-          <i class="fa-solid fa-route"></i>
-        </button>
-        <button type="button" class="tg-hbtn icon" id="tgCursorBtn" title="Bật / tắt chuột Pokémon">
-          <i class="fa-solid fa-computer-mouse"></i>
-        </button>
-        <button type="button" class="tg-hbtn icon" id="tgThemeBtn" title="Đổi giao diện Sáng / Tối">
-          <i class="fa-solid fa-moon"></i>
-        </button>
+        <!-- Row 1 (Top-right corner): Unified Status Strip (Render · GFX · Network · VI/EN) -->
+        <div class="tg-h-status" id="tgStatusStrip">
+          <span class="tg-srv-pill" id="tgSrvPill" title="Trạng thái máy chủ biên dịch g++ / Python">
+            <span class="tg-srv-dot"></span><span id="tgSrvTxt">Đang kiểm tra…</span>
+          </span>
+        </div>
+        <!-- Row 2: Clean Grouped Actions -->
+        <div class="tg-h-actions">
+          <div class="tg-act-grp" aria-label="Công cụ kiểm thử">
+            <button type="button" class="tg-hbtn" id="tgStressBtn" title="Stress Test: chấm đối chiếu Code chuẩn ↔ Code trâu">
+              <i class="fa-solid fa-scale-balanced"></i><span>Stress</span>
+            </button>
+            <button type="button" class="tg-hbtn" id="tgVerifyBtn" title="Tự kiểm tra test mẫu (#test1, #test2…) từ đề bài">
+              <i class="fa-solid fa-clipboard-check"></i><span>Mẫu</span>
+            </button>
+            <button type="button" class="tg-hbtn" id="tgModeSwitch" title="Chuyển giữa Kéo thả khối và Code Gen">
+              <i class="fa-solid fa-code"></i><span>Code Gen</span>
+            </button>
+          </div>
+          <button type="button" class="tg-hbtn tg-pkg-pri" id="tgPkgBtn" title="Xuất 1 gói bài thi hoàn chỉnh (.zip: PDF/Word, samples, tests, code)">
+            <i class="fa-solid fa-box-archive"></i><span>Gói .zip</span>
+          </button>
+          <div class="tg-more-dd" id="tgMoreDd">
+            <button type="button" class="tg-hbtn icon" id="tgMoreBtn" title="Thêm tiện ích (g++ Classic, Tour, Chuột Pokémon)" aria-haspopup="true" aria-expanded="false">
+              <i class="fa-solid fa-ellipsis-vertical"></i>
+            </button>
+            <div class="tg-more-menu" id="tgMoreMenu" role="menu">
+              <a href="sinhtest-loading.html" class="tg-more-item" role="menuitem">
+                <i class="fa-solid fa-bolt"></i><span>g++ Classic</span>
+              </a>
+              <button type="button" class="tg-more-item" id="tgTourBtn" role="menuitem" title="Hướng dẫn từng bước (Tour Sinh Test)">
+                <i class="fa-solid fa-route"></i><span>Hướng dẫn (Tour)</span>
+              </button>
+              <button type="button" class="tg-more-item" id="tgCursorBtn" role="menuitem" title="Bật / tắt chuột Pokémon">
+                <i class="fa-solid fa-computer-mouse"></i><span>Chuột Pokémon</span>
+              </button>
+            </div>
+          </div>
+          <button type="button" class="tg-hbtn icon" id="tgThemeBtn" title="Đổi giao diện Sáng / Tối">
+            <i class="fa-solid fa-moon"></i>
+          </button>
+        </div>
       </div>
     </header>
 
@@ -729,7 +746,37 @@
   <script defer src="assets/js/poke-donate.js"></script>
   <link rel="stylesheet" href="assets/css/poke-live-fx.css">
   <script defer src="assets/js/poke-live-fx.js"></script>
+  <link rel="stylesheet" href="assets/css/poke-radial.css">
+  <script defer src="assets/js/poke-radial.js"></script>
+  <link rel="stylesheet" href="assets/css/pokelab-fixes.css">
+  <link rel="stylesheet" href="assets/css/poke-footer-bar.css">
+  <script defer src="assets/js/poke-footer-bar.js"></script>
+  <link rel="stylesheet" href="assets/css/dark-mode-pro.css">
   <script src="assets/js/checker-engine.js"></script>
   <script src="assets/js/testgen-browser.js"></script>
+  <script>
+    (function () {
+      const dd = document.getElementById('tgMoreDd');
+      const btn = document.getElementById('tgMoreBtn');
+      if (!dd || !btn) return;
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = dd.classList.toggle('open');
+        btn.setAttribute('aria-expanded', String(open));
+      });
+      dd.querySelectorAll('.tg-more-item').forEach((it) => {
+        it.addEventListener('click', () => {
+          dd.classList.remove('open');
+          btn.setAttribute('aria-expanded', 'false');
+        });
+      });
+      document.addEventListener('click', (e) => {
+        if (!dd.contains(e.target)) {
+          dd.classList.remove('open');
+          btn.setAttribute('aria-expanded', 'false');
+        }
+      });
+    })();
+  </script>
 </body>
 </html>

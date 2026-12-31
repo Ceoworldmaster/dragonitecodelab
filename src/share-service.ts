@@ -14,7 +14,7 @@ interface SharedExam {
 
 const MAX_SHARES = Math.max(10, Number(process.env.MAX_SHARES) || 40);
 const MAX_JSON_BYTES = 4_500_000;
-const ALLOWED_TTLS = new Set([30, 60, 120, 360]); // 30m, 1h, 2h, 6h
+const ALLOWED_TTLS = new Set([30, 60, 120, 360, 1440]); // 30m, 1h, 2h, 6h, 24h
 
 const shares = new Map<string, SharedExam>();
 
@@ -117,6 +117,7 @@ export function mountShareRoutes(app: Express) {
       ownerUrl,
       expiresAt: now + ttlMinutes * 60_000,
       ttlMinutes,
+      byteSize: byteLen,
     });
   });
 

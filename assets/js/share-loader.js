@@ -9,10 +9,35 @@
 
   const params = new URLSearchParams(window.location.search);
   const shareId = (params.get('share') || '').trim();
-  if (!shareId) return;
+  const hashStr = String(window.location.hash || '');
+  const hashMatch = hashStr.match(/^#share=([A-Za-z0-9_-]+)$/);
+  const staticHash = hashMatch ? hashMatch[1] : '';
+  if (!shareId && !staticHash) return;
 
   const ownerToken = (params.get('owner') || '').trim();
   const apiBase = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
+
+  function toastNotify(msg, tone) {
+    if (typeof window.showPokeToast === 'function') {
+      window.showPokeToast(msg, { tone: tone || 'info', duration: 4800 });
+    } else {
+      alert(msg);
+    }
+  }
+
+  async function decompressHashPayload(b64u) {
+    const b64 = b64u.replace(/-/g, '+').replace(/_/g, '/');
+    const pad = b64 + '==='.slice((b64.length + 3) % 4);
+    const bin = atob(pad);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const ds = new DecompressionStream('deflate-raw');
+    const writer = ds.writable.getWriter();
+    writer.write(bytes);
+    writer.close();
+    const txt = await new Response(ds.readable).text();
+    return JSON.parse(txt);
+  }
 
   function mountPill(meta) {
     let pill = document.getElementById('shLivePill');
@@ -119,17 +144,27 @@
       return;
     }
     try {
-      const qs = ownerToken ? `?owner=${encodeURIComponent(ownerToken)}` : '';
-      const r = await fetch(`${apiBase}/api/share/${encodeURIComponent(shareId)}${qs}`, { cache: 'no-store' });
-      const raw = await r.text();
       let data = null;
-      try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
-      if (!r.ok || !data || !data.ok) {
-        alert((data && data.error) || 'Liên kết chia sẻ đã hết hạn hoặc không tồn tại.');
-        return;
+      if (staticHash) {
+        const parsed = await decompressHashPayload(staticHash);
+        if (!parsed || !parsed.folderData) throw new Error('Dữ liệu link tĩnh bị hỏng hoặc không đầy đủ.');
+        data = { ok: true, title: parsed.title || 'Đề chia sẻ tĩnh', folderData: parsed.folderData, isOwner: false, allowEdit: false };
+      } else {
+        const qs = ownerToken ? `?owner=${encodeURIComponent(ownerToken)}` : '';
+        const r = await fetch(`${apiBase}/api/share/${encodeURIComponent(shareId)}${qs}`, { cache: 'no-store' });
+        const raw = await r.text();
+        try { data = raw ? JSON.parse(raw) : null; } catch { data = null; }
+        if (!r.ok || !data || !data.ok) {
+          toastNotify((data && data.error) || 'Liên kết chia sẻ đã hết hạn hoặc không tồn tại.', 'err');
+          return;
+        }
       }
-      const ok = window.__importShareFolder(data.folderData, shareId);
+      const ok = window.__importShareFolder(data.folderData, shareId || 'static');
       if (ok) {
+        if (staticHash) {
+          toastNotify(`Đã mở link tĩnh: ${data.title || 'Đề chia sẻ'}`, 'ok');
+          return;
+        }
         mountPill({
           title: data.title || '',
           isOwner: Boolean(data.isOwner),
@@ -138,7 +173,7 @@
         });
       }
     } catch (err) {
-      alert('Không tải được đề chia sẻ: ' + (err && err.message ? err.message : 'Kiểm tra kết nối backend.'));
+      toastNotify('Không tải được đề chia sẻ: ' + (err && err.message ? err.message : 'Kiểm tra kết nối mạng.'), 'err');
     }
   }
 

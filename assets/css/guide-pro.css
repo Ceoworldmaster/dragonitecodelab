@@ -1,0 +1,624 @@
+/* =========================================================================
+ * PokéLab Field Guide Pro — High-Craft Visuals, Rich Effects & Legal Hub
+ * Designed for BOTH luminous Light Mode (default!) and OLED Dark Mode!
+ *   • Single-line frosted topbar (zero 2-row wrapping!)
+ *   • Radiant aurora Hero stage with subtle animated conic rim sheen
+ *   • Living Pokémon Squad cards with elemental hover aura & gentle float
+ *   • Glossy tactile Tour CTAs with diagonal gleam sweep
+ *   • Executive-grade 8-clause Privacy Policy & Terms layout
+ * ========================================================================= */
+
+@media screen {
+  /* -----------------------------------------------------------------------
+   * 1. Luminous Aurora Canvas & Crisp Single-Line Glass Topbar
+   * ----------------------------------------------------------------------- */
+  html:not([data-theme="dark"]) body {
+    background-color: #EEF4FF !important;
+    background-image:
+      radial-gradient(ellipse 68% 42% at 6% -6%, rgba(14, 165, 233, 0.28), transparent 62%),
+      radial-gradient(ellipse 62% 38% at 94% 0%, rgba(99, 102, 241, 0.24), transparent 60%),
+      radial-gradient(ellipse 56% 36% at 52% 102%, rgba(245, 158, 11, 0.16), transparent 64%),
+      radial-gradient(rgba(37, 99, 235, 0.09) 1px, transparent 1px),
+      linear-gradient(160deg, #F8FBFF 0%, #ECF3FF 48%, #F2F0FF 100%) !important;
+    background-size: 100% 100%, 100% 100%, 100% 100%, 24px 24px, 100% 100% !important;
+    background-attachment: fixed !important;
+  }
+
+  .g-top {
+    backdrop-filter: blur(18px) saturate(165%) !important;
+    -webkit-backdrop-filter: blur(18px) saturate(165%) !important;
+  }
+  .g-top .g-top-in {
+    max-width: 1280px !important;
+    padding: 9px 18px !important;
+    gap: 10px !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+  }
+  .g-top .g-brand b {
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+    letter-spacing: -0.02em !important;
+  }
+  .g-top .g-brand small {
+    font-size: 10.5px !important;
+  }
+  .g-top .g-search-wrap {
+    flex: 1 1 200px !important;
+    min-width: 150px !important;
+    max-width: 300px !important;
+  }
+  .g-top .g-search {
+    width: 100% !important;
+    height: 34px !important;
+    border-radius: 999px !important;
+  }
+  .g-top .g-nav-acts {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-wrap: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  @media (max-width: 1180px) {
+    .g-top .g-top-in { flex-wrap: wrap !important; }
+    .g-top .g-search-wrap { max-width: none !important; order: 3; flex: 1 1 100% !important; }
+  }
+
+  /* -----------------------------------------------------------------------
+   * 2. Radiant Hero Mission Deck with Soft Animated Sheen & Depth
+   * ----------------------------------------------------------------------- */
+  .g-hero {
+    position: relative !important;
+    overflow: hidden !important;
+    padding: 32px 34px !important;
+    border-radius: 22px !important;
+    transition: transform 260ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 260ms ease !important;
+  }
+  html:not([data-theme="dark"]) .g-hero {
+    background:
+      radial-gradient(ellipse 56% 80% at 90% 18%, rgba(14, 165, 233, 0.18), transparent 64%),
+      radial-gradient(ellipse 50% 70% at 8% 92%, rgba(99, 102, 241, 0.14), transparent 62%),
+      radial-gradient(circle at 46% 12%, rgba(250, 204, 21, 0.16), transparent 46%),
+      linear-gradient(135deg, rgba(255, 255, 255, 0.96) 0%, rgba(242, 247, 255, 0.95) 55%, rgba(244, 240, 255, 0.94) 100%) !important;
+    border: 1.5px solid rgba(59, 130, 246, 0.28) !important;
+    box-shadow:
+      0 26px 64px -26px rgba(30, 64, 175, 0.26),
+      0 4px 16px -6px rgba(37, 99, 235, 0.1),
+      inset 0 1.5px 0 #FFFFFF !important;
+  }
+  /* Subtle holographic diagonal light sweep across hero top border */
+  .g-hero::before {
+    content: "" !important;
+    position: absolute !important;
+    inset: 0 !important;
+    top: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    bottom: auto !important;
+    width: 100% !important;
+    height: 3.5px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: linear-gradient(90deg, #0EA5E9, #6366F1, #EC4899, #F59E0B, #10B981, #0EA5E9) !important;
+    background-size: 220% 100% !important;
+    animation: gpRainbowRail 9s linear infinite !important;
+    pointer-events: none !important;
+  }
+  @keyframes gpRainbowRail {
+    from { background-position: 0% 50%; }
+    to { background-position: 220% 50%; }
+  }
+  /* Clean etched Pokéball watermark in bottom-right of hero (replaces gray orb!) */
+  .g-hero::after {
+    content: "" !important;
+    display: block !important;
+    position: absolute !important;
+    right: -46px !important;
+    bottom: -48px !important;
+    width: 240px !important;
+    height: 240px !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    pointer-events: none !important;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none'%3E%3Ccircle cx='60' cy='60' r='50' stroke='%232563EB' stroke-width='6' stroke-opacity='0.12'/%3E%3Cpath d='M10 60 H42 M78 60 H110' stroke='%232563EB' stroke-width='6' stroke-opacity='0.12'/%3E%3Ccircle cx='60' cy='60' r='17' stroke='%232563EB' stroke-width='6' stroke-opacity='0.14'/%3E%3Ccircle cx='60' cy='60' r='7' fill='%232563EB' fill-opacity='0.11'/%3E%3C/svg%3E") center / contain no-repeat !important;
+    animation: gpSlowSpin 38s linear infinite !important;
+  }
+  html[data-theme="dark"] .g-hero::after {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120' fill='none'%3E%3Ccircle cx='60' cy='60' r='50' stroke='%2338BDF8' stroke-width='6' stroke-opacity='0.14'/%3E%3Cpath d='M10 60 H42 M78 60 H110' stroke='%2338BDF8' stroke-width='6' stroke-opacity='0.14'/%3E%3Ccircle cx='60' cy='60' r='17' stroke='%2338BDF8' stroke-width='6' stroke-opacity='0.16'/%3E%3Ccircle cx='60' cy='60' r='7' fill='%2338BDF8' fill-opacity='0.12'/%3E%3C/svg%3E") !important;
+  }
+  @keyframes gpSlowSpin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* -----------------------------------------------------------------------
+   * 2b. Custom Engraved SVG + Liquid Foil Hero Wordmark ("POKÉLAB")
+   * ----------------------------------------------------------------------- */
+  .gp-engrave-h1 {
+    margin: 10px 0 14px !important;
+    padding: 0 !important;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  .gp-engrave-svg {
+    width: min(100%, 540px);
+    height: auto;
+    display: block;
+    overflow: visible;
+  }
+  .gp-engrave-svg text {
+    font-family: 'Chakra Petch', 'Baloo 2', 'Be Vietnam Pro', sans-serif;
+    font-size: 92px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .gp-txt-carve {
+    fill: rgba(15, 23, 42, 0.14);
+    transform: translate(3px, 4px);
+    filter: blur(0.6px);
+  }
+  html[data-theme="dark"] .gp-txt-carve {
+    fill: rgba(0, 0, 0, 0.65);
+    transform: translate(3px, 5px);
+  }
+  .gp-txt-stroke {
+    fill: none;
+    stroke: #0EA5E9;
+    stroke-width: 2.6;
+    stroke-linejoin: round;
+    stroke-dasharray: 520;
+    stroke-dashoffset: 520;
+    animation: gpDrawEngrave 1.6s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+  }
+  html[data-theme="dark"] .gp-txt-stroke {
+    stroke: #7DD3FC;
+    filter: drop-shadow(0 0 8px rgba(56, 189, 248, 0.55));
+  }
+  @keyframes gpDrawEngrave {
+    to { stroke-dashoffset: 0; }
+  }
+  .gp-txt-fill {
+    fill: url(#gpFoilLight);
+    opacity: 0;
+    animation: gpFillReveal 0.85s ease 0.55s forwards;
+  }
+  html[data-theme="dark"] .gp-txt-fill {
+    fill: url(#gpFoilDark);
+    filter: drop-shadow(0 6px 20px rgba(56, 189, 248, 0.32));
+  }
+  @keyframes gpFillReveal {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .gp-txt-sheen {
+    fill: url(#gpSheen);
+    mix-blend-mode: overlay;
+    pointer-events: none;
+  }
+  html:not([data-theme="dark"]) .gp-txt-sheen {
+    mix-blend-mode: screen;
+    opacity: 0.78;
+  }
+  .gp-rule-line {
+    stroke: #0EA5E9;
+    stroke-width: 2;
+    stroke-linecap: round;
+    opacity: 0.72;
+    stroke-dasharray: 320;
+    stroke-dashoffset: 320;
+    animation: gpRuleDraw 1.2s cubic-bezier(0.23, 1, 0.32, 1) 0.3s forwards;
+  }
+  @keyframes gpRuleDraw {
+    to { stroke-dashoffset: 0; }
+  }
+  .gp-rule-ring {
+    fill: none;
+    stroke: #4F46E5;
+    stroke-width: 2;
+  }
+  html[data-theme="dark"] .gp-rule-ring {
+    stroke: #7DD3FC;
+  }
+  .gp-rule-dot {
+    fill: #F59E0B;
+  }
+  .gp-spark {
+    fill: #F59E0B;
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: gpSparkTwinkle 2.6s ease-in-out infinite;
+  }
+  .gp-spark.s2 { fill: #0EA5E9; animation-delay: 0.8s; }
+  .gp-spark.s3 { fill: #6366F1; animation-delay: 1.5s; }
+  html[data-theme="dark"] .gp-spark.s1 { fill: #FCD34D; }
+  html[data-theme="dark"] .gp-spark.s2 { fill: #38BDF8; }
+  html[data-theme="dark"] .gp-spark.s3 { fill: #C084FC; }
+  @keyframes gpSparkTwinkle {
+    0%, 100% { transform: scale(0.6) rotate(0deg); opacity: 0.35; }
+    50% { transform: scale(1.22) rotate(45deg); opacity: 1; }
+  }
+  .gp-engrave-sub {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-family: 'Chakra Petch', 'JetBrains Mono', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.16em;
+    color: #334155;
+    padding-left: 4px;
+  }
+  html[data-theme="dark"] .gp-engrave-sub {
+    color: #CBD5E1;
+  }
+  .gp-sub-tag {
+    position: relative;
+  }
+  .gp-sub-tag.accent {
+    color: #0284C7;
+    padding: 2px 10px;
+    border-radius: 999px;
+    background: rgba(14, 165, 233, 0.12);
+    border: 1px solid rgba(14, 165, 233, 0.38);
+  }
+  html[data-theme="dark"] .gp-sub-tag.accent {
+    color: #7DD3FC;
+    background: rgba(56, 189, 248, 0.16);
+    border-color: rgba(56, 189, 248, 0.45);
+  }
+  .gp-sub-dot {
+    font-size: 9px;
+    color: #F59E0B;
+  }
+
+  /* Glossy tactile Tour CTA buttons with diagonal foil sweep */
+  .g-cta {
+    position: relative !important;
+    overflow: hidden !important;
+    border-radius: 13px !important;
+    transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 200ms ease, filter 180ms ease !important;
+  }
+  .g-cta::after {
+    content: "";
+    position: absolute;
+    inset: -30%;
+    background: linear-gradient(115deg, transparent 36%, rgba(255, 255, 255, 0.42) 50%, transparent 64%);
+    transform: translateX(-115%) rotate(14deg);
+    transition: transform 560ms cubic-bezier(0.23, 1, 0.32, 1);
+    pointer-events: none;
+  }
+  .g-cta:hover {
+    transform: translateY(-2px) !important;
+  }
+  .g-cta:hover::after {
+    transform: translateX(115%) rotate(14deg);
+  }
+  .g-cta:active {
+    transform: scale(0.97) !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 3. Alive Elemental Pokémon Squad Cards (Floating Sprites + Hover Aura!)
+   * ----------------------------------------------------------------------- */
+  .g-squad-card {
+    position: relative !important;
+    overflow: hidden !important;
+    border-radius: 18px !important;
+    padding: 16px 12px 14px !important;
+    transition: transform 240ms cubic-bezier(0.34, 1.42, 0.64, 1), border-color 200ms ease, box-shadow 240ms ease !important;
+  }
+  html:not([data-theme="dark"]) .g-squad-card {
+    background:
+      radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--tc, #38BDF8) 22%, transparent), transparent 68%),
+      linear-gradient(180deg, rgba(255, 255, 255, 0.98) 0%, #F7FAFF 100%) !important;
+    border: 1.5px solid color-mix(in srgb, var(--tc, #38BDF8) 38%, rgba(15, 23, 42, 0.08)) !important;
+    box-shadow:
+      0 14px 30px -18px color-mix(in srgb, var(--tc, #38BDF8) 42%, rgba(15, 23, 42, 0.16)),
+      inset 0 1.5px 0 #FFFFFF !important;
+  }
+  html[data-theme="dark"] .g-squad-card {
+    background:
+      radial-gradient(circle at 50% 34%, color-mix(in srgb, var(--tc, #38BDF8) 26%, transparent), transparent 68%),
+      linear-gradient(180deg, #16213F 0%, #0E162B 100%) !important;
+    border: 1.5px solid color-mix(in srgb, var(--tc, #38BDF8) 44%, rgba(148, 163, 184, 0.2)) !important;
+  }
+  .g-squad-card img {
+    animation: gpPokeFloat 3.6s ease-in-out infinite;
+    filter: drop-shadow(0 10px 16px color-mix(in srgb, var(--tc, #38BDF8) 38%, rgba(15, 23, 42, 0.2)));
+    transition: transform 260ms cubic-bezier(0.34, 1.42, 0.64, 1) !important;
+  }
+  .g-squad-card:nth-child(2) img { animation-delay: 0.7s; }
+  .g-squad-card:nth-child(3) img { animation-delay: 1.4s; }
+  .g-squad-card:nth-child(4) img { animation-delay: 2.1s; }
+  @keyframes gpPokeFloat {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  .g-squad-card:hover {
+    transform: translateY(-5px) scale(1.03) !important;
+    border-color: var(--tc, #38BDF8) !important;
+    box-shadow:
+      0 22px 38px -16px color-mix(in srgb, var(--tc, #38BDF8) 58%, rgba(15, 23, 42, 0.22)),
+      0 0 0 1px color-mix(in srgb, var(--tc, #38BDF8) 30%, transparent) !important;
+  }
+  .g-squad-card:hover img {
+    transform: scale(1.14) rotate(-4deg) !important;
+    animation-play-state: paused;
+  }
+  .g-type-dot {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--tc, #38BDF8) 28%, transparent) !important;
+    animation: gpDotPulse 2.6s ease-in-out infinite !important;
+  }
+  @keyframes gpDotPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.22); opacity: 0.78; }
+  }
+
+  /* -----------------------------------------------------------------------
+   * 4. Elevated Section Cards, Tabs & Progress Bar Polish
+   * ----------------------------------------------------------------------- */
+  .g-card,
+  .g-prog-card,
+  .g-lab {
+    transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1), border-color 180ms ease, box-shadow 220ms ease !important;
+  }
+  html:not([data-theme="dark"]) .g-card,
+  html:not([data-theme="dark"]) .g-prog-card,
+  html:not([data-theme="dark"]) .g-lab {
+    border: 1.5px solid rgba(59, 130, 246, 0.16) !important;
+    box-shadow: 0 14px 34px -22px rgba(30, 64, 175, 0.22), inset 0 1.5px 0 #FFFFFF !important;
+  }
+  .g-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(14, 165, 233, 0.42) !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 5. Executive-Grade Privacy Policy & Terms Section (#privacy-policy)
+   * ----------------------------------------------------------------------- */
+  .g-priv-banner {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 14px !important;
+    flex-wrap: wrap !important;
+    padding: 16px 20px !important;
+    border-radius: 16px !important;
+    margin-bottom: 14px !important;
+  }
+  html:not([data-theme="dark"]) .g-priv-banner {
+    background: linear-gradient(135deg, #ECFDF5 0%, #EFF6FF 60%, #F5F3FF 100%) !important;
+    border: 1.5px solid rgba(16, 185, 129, 0.34) !important;
+    color: #064E3B !important;
+  }
+  html[data-theme="dark"] .g-priv-banner {
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.16) 0%, rgba(14, 165, 233, 0.14) 60%, rgba(124, 58, 237, 0.14) 100%) !important;
+    border: 1.5px solid rgba(52, 211, 153, 0.38) !important;
+    color: #ECFDF5 !important;
+  }
+  .g-priv-trust {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 0 0 16px;
+  }
+  .g-trust-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid rgba(16, 185, 129, 0.32);
+    background: rgba(16, 185, 129, 0.1);
+    color: #047857;
+  }
+  html[data-theme="dark"] .g-trust-pill {
+    background: rgba(16, 185, 129, 0.16);
+    border-color: rgba(52, 211, 153, 0.36);
+    color: #6EE7B7;
+  }
+  .g-priv-grid {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+  @media (max-width: 820px) {
+    .g-priv-grid { grid-template-columns: 1fr !important; }
+  }
+  .g-priv-card {
+    border-radius: 16px !important;
+    padding: 18px 20px !important;
+    transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), border-color 180ms ease, box-shadow 200ms ease !important;
+  }
+  html:not([data-theme="dark"]) .g-priv-card {
+    background: rgba(255, 255, 255, 0.96) !important;
+    border: 1.5px solid rgba(59, 130, 246, 0.16) !important;
+    box-shadow: 0 12px 26px -20px rgba(30, 64, 175, 0.2), inset 0 1.5px 0 #FFFFFF !important;
+  }
+  html[data-theme="dark"] .g-priv-card {
+    background: #111A30 !important;
+    border: 1.5px solid rgba(125, 211, 252, 0.24) !important;
+  }
+  .g-priv-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(16, 185, 129, 0.48) !important;
+  }
+  .g-priv-card h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px !important;
+    margin: 0 0 8px !important;
+  }
+  .g-priv-card h3 i {
+    color: #0EA5E9;
+  }
+  html[data-theme="dark"] .g-priv-card h3 i {
+    color: #38BDF8;
+  }
+  .g-priv-card p,
+  .g-priv-card li {
+    font-size: 13.5px !important;
+    line-height: 1.65 !important;
+  }
+  .g-priv-card ul {
+    margin: 8px 0 0 !important;
+    padding-left: 18px !important;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .g-priv-card.span-2 {
+    grid-column: 1 / -1;
+  }
+  .g-priv-meta {
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 12.5px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    border: 1px dashed rgba(100, 116, 139, 0.36);
+    background: rgba(148, 163, 184, 0.08);
+  }
+  html[data-theme="dark"] .g-priv-meta {
+    border-color: rgba(125, 211, 252, 0.28);
+    background: rgba(15, 23, 42, 0.55);
+    color: #CBD5E1;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 6. Grouped Shortcut Hub (.g-kbd-grid)
+   * ----------------------------------------------------------------------- */
+  .g-kbd-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  @media (max-width: 900px) {
+    .g-kbd-grid { grid-template-columns: 1fr; }
+  }
+  .g-kbd-card {
+    border-radius: 16px;
+    padding: 15px 16px 13px;
+    background: rgba(255, 255, 255, 0.94);
+    border: 1.5px solid rgba(59, 130, 246, 0.18);
+    box-shadow: 0 12px 28px -20px rgba(30, 64, 175, 0.28), inset 0 1px 0 #FFFFFF;
+    transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), border-color 180ms ease;
+  }
+  .g-kbd-card:hover {
+    transform: translateY(-2px);
+    border-color: rgba(37, 99, 235, 0.36);
+  }
+  html[data-theme="dark"] .g-kbd-card {
+    background: #0F172A;
+    border-color: rgba(125, 211, 252, 0.22);
+    box-shadow: 0 14px 32px -18px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+  .g-kbd-card h3 {
+    margin: 0 0 10px;
+    padding-bottom: 8px;
+    font-size: 13.5px;
+    font-weight: 800;
+    color: #0F172A;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.24);
+  }
+  .g-kbd-card h3 i {
+    color: #2563EB;
+    font-size: 13px;
+  }
+  html[data-theme="dark"] .g-kbd-card h3 {
+    color: #F8FAFC;
+    border-bottom-color: rgba(125, 211, 252, 0.18);
+  }
+  html[data-theme="dark"] .g-kbd-card h3 i {
+    color: #38BDF8;
+  }
+  .g-kbd-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .g-kbd-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 5px 6px;
+    border-radius: 8px;
+    font-size: 12.6px;
+    color: #334155;
+    border-bottom: 1px dashed rgba(148, 163, 184, 0.22);
+  }
+  .g-kbd-row:last-child {
+    border-bottom: 0;
+  }
+  .g-kbd-row:hover {
+    background: rgba(59, 130, 246, 0.06);
+  }
+  html[data-theme="dark"] .g-kbd-row {
+    color: #DCE6F5;
+    border-bottom-color: rgba(148, 163, 184, 0.16);
+  }
+  html[data-theme="dark"] .g-kbd-row:hover {
+    background: rgba(56, 189, 248, 0.09);
+  }
+  .g-kbd-keys {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 4px;
+    flex-shrink: 0;
+  }
+  .g-kbd-key {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+    background: #F1F5F9;
+    border: 1px solid #CBD5E1;
+    border-bottom: 2.5px solid #94A3B8;
+    color: #0F172A;
+  }
+  html[data-theme="dark"] .g-kbd-key {
+    background: #1B2844;
+    border-color: rgba(125, 211, 252, 0.3);
+    border-bottom-color: #060A14;
+    color: #7DD3FC;
+  }
+
+  /* Reduced motion safety */
+  @media (prefers-reduced-motion: reduce) {
+    .g-hero::before,
+    .g-hero::after,
+    .g-squad-card img,
+    .g-type-dot,
+    .g-cta::after,
+    .gp-txt-stroke,
+    .gp-txt-fill,
+    .gp-rule-line,
+    .gp-spark {
+      animation: none !important;
+      transition: none !important;
+    }
+    .gp-txt-stroke,
+    .gp-rule-line { stroke-dashoffset: 0 !important; }
+    .gp-txt-fill { opacity: 1 !important; }
+  }
+}

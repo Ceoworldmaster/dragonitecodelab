@@ -25,12 +25,13 @@
   <script src="assets/js/theme-boot.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
   <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
   <link rel="stylesheet" href="assets/css/cosmic-fx.css">
   <link rel="stylesheet" href="assets/css/guide-v2.css">
+  <link rel="stylesheet" href="assets/css/guide-pro.css">
   <link rel="stylesheet" href="assets/css/poke-cursor.css">
   <link rel="stylesheet" href="assets/css/render-status.css">
   <link rel="stylesheet" href="assets/css/poke-tooltip.css">
@@ -48,7 +49,14 @@
   <link rel="stylesheet" href="assets/css/poke-graphics.css">
   <script src="assets/js/poke-graphics.js"></script>
   <script src="assets/js/poke-random.js"></script>
+  <script defer src="assets/js/ui-i18n.js"></script>
   <script defer src="assets/js/pwa-offline.js"></script>
+  <link rel="stylesheet" href="assets/css/poke-radial.css">
+  <script defer src="assets/js/poke-radial.js"></script>
+  <link rel="stylesheet" href="assets/css/pokelab-fixes.css">
+  <link rel="stylesheet" href="assets/css/poke-footer-bar.css">
+  <script defer src="assets/js/poke-footer-bar.js"></script>
+  <link rel="stylesheet" href="assets/css/dark-mode-pro.css">
 </head>
 <body>
   <!-- Subtle Cosmic × Pokémon Ambient Layer -->
@@ -100,7 +108,70 @@
     <section class="g-hero">
       <div>
         <span class="g-kicker"><i class="fa-solid fa-star"></i> POKÉLAB STUDIO · FIELD GUIDE V2</span>
-        <h1>Làm chủ Soạn đề thi &amp; Sinh bộ test chuẩn OI</h1>
+        <h1 class="gp-engrave-h1" aria-label="PokéLab Studio — Soạn đề &amp; Sinh test chuẩn OI">
+          <svg class="gp-engrave-svg" viewBox="0 0 640 124" role="img" aria-hidden="true">
+            <defs>
+              <linearGradient id="gpFoilLight" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#0B2545">
+                  <animate attributeName="stop-color" values="#0B2545;#1D4ED8;#4F46E5;#0B2545" dur="7s" repeatCount="indefinite"/>
+                </stop>
+                <stop offset="48%" stop-color="#0284C7">
+                  <animate attributeName="stop-color" values="#0284C7;#6366F1;#F59E0B;#0284C7" dur="7s" repeatCount="indefinite"/>
+                </stop>
+                <stop offset="100%" stop-color="#4F46E5">
+                  <animate attributeName="stop-color" values="#4F46E5;#0EA5E9;#0B2545;#4F46E5" dur="7s" repeatCount="indefinite"/>
+                </stop>
+              </linearGradient>
+              <linearGradient id="gpFoilDark" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#FFFFFF">
+                  <animate attributeName="stop-color" values="#FFFFFF;#7DD3FC;#E9D5FF;#FFFFFF" dur="7s" repeatCount="indefinite"/>
+                </stop>
+                <stop offset="50%" stop-color="#38BDF8">
+                  <animate attributeName="stop-color" values="#38BDF8;#A78BFA;#FCD34D;#38BDF8" dur="7s" repeatCount="indefinite"/>
+                </stop>
+                <stop offset="100%" stop-color="#818CF8">
+                  <animate attributeName="stop-color" values="#818CF8;#34D399;#38BDF8;#818CF8" dur="7s" repeatCount="indefinite"/>
+                </stop>
+              </linearGradient>
+              <linearGradient id="gpSheen" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0"/>
+                <stop offset="45%" stop-color="#FFFFFF" stop-opacity="0"/>
+                <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+                <stop offset="55%" stop-color="#FFFFFF" stop-opacity="0"/>
+                <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0"/>
+                <animateTransform attributeName="gradientTransform" type="translate" from="-1.4 0" to="1.4 0" dur="4.6s" repeatCount="indefinite"/>
+              </linearGradient>
+            </defs>
+            <!-- Engraved carved shadow offset -->
+            <text x="6" y="88" class="gp-txt-carve">POKÉLAB</text>
+            <!-- Outer laser-engraved self-drawing stroke -->
+            <text x="4" y="86" class="gp-txt-stroke">POKÉLAB</text>
+            <!-- Liquid holographic foil fill -->
+            <text x="4" y="86" class="gp-txt-fill">POKÉLAB</text>
+            <!-- Sweeping prism light gleam -->
+            <text x="4" y="86" class="gp-txt-sheen">POKÉLAB</text>
+            <!-- Engraved geometric accent underline + Pokéball core -->
+            <g class="gp-rule-grp">
+              <line x1="6" y1="108" x2="210" y2="108" class="gp-rule-line"/>
+              <circle cx="228" cy="108" r="9" class="gp-rule-ring"/>
+              <line x1="219" y1="108" x2="237" y2="108" class="gp-rule-ring"/>
+              <circle cx="228" cy="108" r="3" class="gp-rule-dot"/>
+              <line x1="246" y1="108" x2="516" y2="108" class="gp-rule-line"/>
+              <polygon points="528,108 536,102 544,108 536,114" class="gp-rule-dot"/>
+            </g>
+            <!-- Twinkling 4-point engraving sparkles -->
+            <path class="gp-spark s1" d="M560 22 L563 32 L573 35 L563 38 L560 48 L557 38 L547 35 L557 32 Z"/>
+            <path class="gp-spark s2" d="M598 62 L600 68 L606 70 L600 72 L598 78 L596 72 L590 70 L596 68 Z"/>
+            <path class="gp-spark s3" d="M524 14 L526 19 L531 21 L526 23 L524 28 L522 23 L517 21 L522 19 Z"/>
+          </svg>
+          <span class="gp-engrave-sub">
+            <span class="gp-sub-tag">SOẠN ĐỀ</span>
+            <span class="gp-sub-dot">◆</span>
+            <span class="gp-sub-tag">SINH TEST</span>
+            <span class="gp-sub-dot">◆</span>
+            <span class="gp-sub-tag accent">CHUẨN OI</span>
+          </span>
+        </h1>
         <p>
           Từ biên dịch đề thi bằng <b>Pokédex AI Studio</b>, chèn công thức <b>KaTeX</b>, in ấn <b>Bản màu &amp; Thuần văn bản</b>
           cho đến kéo thả <b>12 khối input</b>, tự động chia <b>Subtask (%)</b> và đóng gói <b>.zip</b> — tất cả đều có hướng dẫn trực quan và Tour thực hành ngay tại đây.
@@ -611,31 +682,94 @@ có Ràng buộc chung riêng, 3 subtask (30/30/40 điểm), 2 test mẫu có gi
     </section>
 
     <!-- ==================== SECTION: PHÍM TẮT & FAQ ==================== -->
-    <section class="g-sec" data-cat="keys">
+    <section class="g-sec" id="keys" data-cat="keys">
       <div class="g-sec-head">
         <h2><span class="g-sec-ico blue"><i class="fa-solid fa-keyboard"></i></span> Bảng phím tắt &amp; Câu hỏi thường gặp</h2>
+        <span class="g-badge"><i class="fa-solid fa-bolt"></i> Đầy đủ 6 nhóm · 51 phím tắt thực tế</span>
       </div>
 
-      <div class="g-table-wrap" data-search="phím tắt shortcut ctrl+k ctrl+z ctrl+y ctrl+enter tab esc">
-        <table class="g-table">
-          <thead>
-            <tr>
-              <th>Phím tắt</th>
-              <th>Khu vực</th>
-              <th>Chức năng</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr><td><span class="g-kbd-key">Ctrl + K</span> hoặc <span class="g-kbd-key">/</span></td><td>Toàn hệ thống</td><td>Mở bảng lệnh nhanh / nhảy vào ô tìm kiếm hướng dẫn</td></tr>
-            <tr><td><span class="g-kbd-key">\</span> rồi <span class="g-kbd-key">Tab</span></td><td>Soạn đề</td><td>Mở bảng gợi ý công thức LaTeX &amp; chèn nhanh</td></tr>
-            <tr><td><span class="g-kbd-key">Ctrl + V</span></td><td>Soạn đề / AI Studio</td><td>Dán ảnh chụp đề — tự động nén sang WebP siêu nhẹ</td></tr>
-            <tr><td><span class="g-kbd-key">Ctrl + Z</span> / <span class="g-kbd-key">Ctrl + Y</span></td><td>Sinh bộ test</td><td>Hoàn tác / Làm lại mọi thao tác khối &amp; Subtask</td></tr>
-            <tr><td><span class="g-kbd-key">Ctrl + Enter</span></td><td>Sinh bộ test</td><td>Sinh xem trước toàn bộ bộ test (#01..#N)</td></tr>
-            <tr><td><span class="g-kbd-key">↑</span> / <span class="g-kbd-key">↓</span></td><td>Preview test / Tour</td><td>Duyệt nhanh danh sách test hoặc qua lại bước gợi ý</td></tr>
-            <tr><td><span class="g-kbd-key">Tab</span></td><td>Code Gen / Solution</td><td>Thụt lề 4 dấu cách chuẩn code ngay trong trình soạn thảo</td></tr>
-            <tr><td><span class="g-kbd-key">←</span> / <span class="g-kbd-key">→</span> / <span class="g-kbd-key">Esc</span></td><td>Tour hướng dẫn</td><td>Lùi bước / Tới bước / Đóng tour nhanh</td></tr>
-          </tbody>
-        </table>
+      <div class="g-kbd-grid">
+        <article class="g-kbd-card" data-search="phím tắt điều hướng menu vòng tròn chuột phải alt+q ctrl+shift+space alt+` ctrl+k ctrl+/ esc command palette">
+          <h3><i class="fa-solid fa-compass"></i> Điều hướng &amp; Menu vòng tròn</h3>
+          <div class="g-kbd-list">
+            <div class="g-kbd-row"><span>Mở Menu vòng tròn đồng hồ (mọi nơi)</span><span class="g-kbd-keys"><span class="g-kbd-key">Chuột phải</span></span></div>
+            <div class="g-kbd-row"><span>Bật / tắt Menu vòng tròn</span><span class="g-kbd-keys"><span class="g-kbd-key">Alt + Q</span><span class="g-kbd-key">Ctrl + Shift + Space</span></span></div>
+            <div class="g-kbd-row"><span>Chuyển vòng lặp các trang</span><span class="g-kbd-keys"><span class="g-kbd-key">Alt + `</span><span class="g-kbd-key">Ctrl + Shift + →</span></span></div>
+            <div class="g-kbd-row"><span>Chọn mục trong Menu vòng tròn</span><span class="g-kbd-keys"><span class="g-kbd-key">1…8</span><span class="g-kbd-key">↑ ↓ ← →</span><span class="g-kbd-key">Enter</span></span></div>
+            <div class="g-kbd-row"><span>Mở bảng lệnh nhanh / tìm hướng dẫn</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + K</span></span></div>
+            <div class="g-kbd-row"><span>Mở bảng phím tắt (trong Soạn đề)</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + /</span></span></div>
+            <div class="g-kbd-row"><span>Đóng popup / hộp thoại / menu</span><span class="g-kbd-keys"><span class="g-kbd-key">Esc</span></span></div>
+          </div>
+        </article>
+
+        <article class="g-kbd-card" data-search="phím tắt bài tập thư mục ctrl+alt+n ctrl+alt+f ctrl+alt+d ctrl+alt+1 alt+↑ alt+↓ cài đặt /">
+          <h3><i class="fa-solid fa-folder-tree"></i> Bài tập &amp; Thư mục</h3>
+          <div class="g-kbd-list">
+            <div class="g-kbd-row"><span>Bài mới</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Alt + N</span></span></div>
+            <div class="g-kbd-row"><span>Thư mục mới</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Alt + F</span></span></div>
+            <div class="g-kbd-row"><span>Nhân bản bài đang mở</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Alt + D</span></span></div>
+            <div class="g-kbd-row"><span>Chuyển nhanh tới bài 1–9</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Alt + 1…9</span></span></div>
+            <div class="g-kbd-row"><span>Bài trước / sau</span><span class="g-kbd-keys"><span class="g-kbd-key">Alt + ↑ / ↓</span></span></div>
+            <div class="g-kbd-row"><span>Thư mục trước / sau</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Alt + ↑ / ↓</span></span></div>
+            <div class="g-kbd-row"><span>Tìm nhanh trong tab Cài đặt</span><span class="g-kbd-keys"><span class="g-kbd-key">/</span></span></div>
+          </div>
+        </article>
+
+        <article class="g-kbd-card" data-search="phím tắt ai lưu trữ in ấn json sao lưu backup ctrl+s ctrl+o ctrl+p ctrl+shift+p ctrl+shift+s ctrl+alt+v ctrl+alt+s ctrl+alt+r ctrl+v">
+          <h3><i class="fa-solid fa-print"></i> AI, Lưu trữ &amp; In ấn</h3>
+          <div class="g-kbd-list">
+            <div class="g-kbd-row"><span>Biên dịch nhanh nội dung vừa copy</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Alt + V</span></span></div>
+            <div class="g-kbd-row"><span>Biên dịch trong ô Nhập AI</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Enter</span></span></div>
+            <div class="g-kbd-row"><span>Dán ảnh trực tiếp vào AI Studio</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + V</span></span></div>
+            <div class="g-kbd-row"><span>Gửi / xuống dòng trong AI Studio</span><span class="g-kbd-keys"><span class="g-kbd-key">Enter</span><span class="g-kbd-key">Shift + Enter</span></span></div>
+            <div class="g-kbd-row"><span>Mở / Lưu file <code>.json</code></span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + O</span><span class="g-kbd-key">Ctrl + S</span></span></div>
+            <div class="g-kbd-row"><span>Lưu nhanh (ghi đè bản cũ)</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Shift + S</span></span></div>
+            <div class="g-kbd-row"><span>Sao lưu nhanh (giữ 10 bản)</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Alt + S</span></span></div>
+            <div class="g-kbd-row"><span>Xem / khôi phục bản sao lưu</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Alt + R</span></span></div>
+            <div class="g-kbd-row"><span>In bài đang mở / In gộp</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + P</span><span class="g-kbd-key">Ctrl + Shift + P</span></span></div>
+            <div class="g-kbd-row"><span>Chuyển bước hộp thoại In</span><span class="g-kbd-keys"><span class="g-kbd-key">Alt + ← / →</span></span></div>
+          </div>
+        </article>
+
+        <article class="g-kbd-card" data-search="phím tắt soạn thảo latex công thức code watermark ctrl+b ctrl+i ctrl+m ctrl+e ctrl+alt+a ctrl+alt+b ctrl+shift+h căn lề ctrl+z ctrl+y tab shift+tab home">
+          <h3><i class="fa-solid fa-pen-nib"></i> Soạn thảo, LaTeX &amp; Watermark</h3>
+          <div class="g-kbd-list">
+            <div class="g-kbd-row"><span>In đậm / In nghiêng</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + B</span><span class="g-kbd-key">Ctrl + I</span></span></div>
+            <div class="g-kbd-row"><span>Chèn công thức (hộp thoại)</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + M</span></span></div>
+            <div class="g-kbd-row"><span>Gợi ý &amp; chèn nhanh LaTeX</span><span class="g-kbd-keys"><span class="g-kbd-key">\</span><span class="g-kbd-key">↑ / ↓</span><span class="g-kbd-key">Tab / Enter</span></span></div>
+            <div class="g-kbd-row"><span>Chèn khung code</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + E</span></span></div>
+            <div class="g-kbd-row"><span>Chèn ảnh / bảng</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Alt + A</span><span class="g-kbd-key">Ctrl + Alt + B</span></span></div>
+            <div class="g-kbd-row"><span>Tô nền vàng</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Shift + H</span></span></div>
+            <div class="g-kbd-row"><span>Căn trái / giữa / phải</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Alt + L / E / R</span></span></div>
+            <div class="g-kbd-row"><span>Hoàn tác / Làm lại</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Z</span><span class="g-kbd-key">Ctrl + Y</span></span></div>
+            <div class="g-kbd-row"><span>Thụt / bỏ thụt lề code (4 space)</span><span class="g-kbd-keys"><span class="g-kbd-key">Tab</span><span class="g-kbd-key">Shift + Tab</span></span></div>
+            <div class="g-kbd-row"><span>Xoay watermark (±5° / Shift ±1°)</span><span class="g-kbd-keys"><span class="g-kbd-key">↑ ↓ ← →</span><span class="g-kbd-key">Home</span></span></div>
+          </div>
+        </article>
+
+        <article class="g-kbd-card" data-search="phím tắt sinh test studio ctrl+enter ctrl+z ctrl+y tab esc subtask preview">
+          <h3><i class="fa-solid fa-flask-vial"></i> Sinh bộ test Studio</h3>
+          <div class="g-kbd-list">
+            <div class="g-kbd-row"><span>Sinh xem trước toàn bộ test (#01..#N)</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Enter</span></span></div>
+            <div class="g-kbd-row"><span>Duyệt nhanh test trước / sau</span><span class="g-kbd-keys"><span class="g-kbd-key">↑ / ↓</span></span></div>
+            <div class="g-kbd-row"><span>Hoàn tác / Làm lại khối &amp; Subtask</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Z</span><span class="g-kbd-key">Ctrl + Y</span></span></div>
+            <div class="g-kbd-row"><span>Thụt lề 4 dấu cách (gen / solve)</span><span class="g-kbd-keys"><span class="g-kbd-key">Tab</span></span></div>
+            <div class="g-kbd-row"><span>Đóng popup Stress / Verify / Tour</span><span class="g-kbd-keys"><span class="g-kbd-key">Esc</span></span></div>
+          </div>
+        </article>
+
+        <article class="g-kbd-card" data-search="phím tắt stress arena tour đồ họa hướng dẫn ctrl+enter esc tab home end">
+          <h3><i class="fa-solid fa-scale-balanced"></i> Stress Arena, Tour &amp; Hướng dẫn</h3>
+          <div class="g-kbd-list">
+            <div class="g-kbd-row"><span>Chạy Stress Test ngay</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + Enter</span></span></div>
+            <div class="g-kbd-row"><span>Dừng Stress Test đang chạy</span><span class="g-kbd-keys"><span class="g-kbd-key">Esc</span></span></div>
+            <div class="g-kbd-row"><span>Duyệt qua lại các ca test kết quả</span><span class="g-kbd-keys"><span class="g-kbd-key">↑ / ↓</span></span></div>
+            <div class="g-kbd-row"><span>Thụt lề code Gen / Sol / Brute</span><span class="g-kbd-keys"><span class="g-kbd-key">Tab</span></span></div>
+            <div class="g-kbd-row"><span>Nhảy vào ô tìm kiếm Hướng dẫn</span><span class="g-kbd-keys"><span class="g-kbd-key">Ctrl + K</span><span class="g-kbd-key">/</span></span></div>
+            <div class="g-kbd-row"><span>Chuyển bước Tour hướng dẫn</span><span class="g-kbd-keys"><span class="g-kbd-key">← / →</span><span class="g-kbd-key">Home / End</span></span></div>
+            <div class="g-kbd-row"><span>Tăng / giảm mức đồ họa Manual</span><span class="g-kbd-keys"><span class="g-kbd-key">↑ ↓ ← →</span></span></div>
+          </div>
+        </article>
       </div>
 
       <div class="g-faq" style="margin-top:16px">
@@ -674,47 +808,93 @@ có Ràng buộc chung riêng, 3 subtask (30/30/40 điểm), 2 test mẫu có gi
 
       <div class="g-priv-banner">
         <div>
-          <b>Cam kết minh bạch — Tôn trọng tuyệt đối dữ liệu đề thi của bạn</b>
-          <small>Cập nhật gần nhất: 28/12/2026 · Áp dụng cho toàn bộ hệ sinh thái <b>PokéLab Studio</b> (<code>pokelabstudio.vercel.app</code>)</small>
+          <b>Cam kết minh bạch — Tôn trọng tuyệt đối quyền riêng tư &amp; dữ liệu đề thi của bạn</b>
+          <small>Cập nhật gần nhất: <b>31/12/2026</b> · Phiên bản chính sách <b>v2.0</b> · Áp dụng cho toàn bộ hệ sinh thái <b>PokéLab Studio</b> (<code>pokelabstudio.vercel.app</code>)</small>
         </div>
-        <span class="g-badge">Local-First · Không bán dữ liệu</span>
+        <span class="g-badge"><i class="fa-solid fa-lock"></i> Local-First · Zero Ads · Không bán dữ liệu</span>
+      </div>
+
+      <div class="g-priv-trust" aria-label="Tóm tắt cam kết bảo mật">
+        <span class="g-trust-pill"><i class="fa-solid fa-circle-check"></i> Không yêu cầu tài khoản / mật khẩu</span>
+        <span class="g-trust-pill"><i class="fa-solid fa-circle-check"></i> Không quảng cáo &amp; không bán dữ liệu</span>
+        <span class="g-trust-pill"><i class="fa-solid fa-circle-check"></i> Mã hóa HTTPS khi gọi AI / biên dịch</span>
+        <span class="g-trust-pill"><i class="fa-solid fa-circle-check"></i> Toàn quyền xuất &amp; xóa dữ liệu cục bộ</span>
+        <span class="g-trust-pill"><i class="fa-solid fa-circle-check"></i> Hoạt động Offline (PWA) an toàn</span>
       </div>
 
       <div class="g-priv-grid">
-        <article class="g-priv-card" data-search="privacy policy lưu trữ cục bộ localstorage indexeddb dữ liệu riêng tư">
-          <h3><i class="fa-solid fa-hard-drive"></i> 1. Dữ liệu được lưu ở đâu?</h3>
-          <p>PokéLab Studio hoạt động theo nguyên tắc <b>Local-First</b>. Toàn bộ đề thi, thư mục, bài mẫu, cài đặt trang bìa, phông chữ tuỳ chỉnh và bản nháp Sinh test / Stress Test được lưu trực tiếp trong trình duyệt của bạn (<code>localStorage</code> &amp; <code>IndexedDB</code>).</p>
+        <article class="g-priv-card" data-search="privacy policy lưu trữ cục bộ localstorage indexeddb dữ liệu riêng tư offline pwa">
+          <h3><i class="fa-solid fa-hard-drive"></i> 1. Nguyên tắc Local-First &amp; Dữ liệu lưu cục bộ</h3>
+          <p>PokéLab Studio được thiết kế theo triết lý <b>Local-First</b> — toàn bộ dữ liệu làm việc được lưu trực tiếp trên thiết bị của bạn bằng <code>localStorage</code>, <code>IndexedDB</code> và bộ nhớ đệm <code>Service Worker</code>:</p>
           <ul>
-            <li>Chúng tôi <b>không yêu cầu đăng ký tài khoản</b> và không lưu mật khẩu cá nhân.</li>
-            <li>Bạn có toàn quyền xuất sao lưu (<code>.json</code> / <code>.zip</code>) hoặc xoá sạch dữ liệu bất cứ lúc nào.</li>
+            <li>Đề thi, thư mục bài tập, ảnh minh họa, lời giải, bộ test mẫu, code giải và tùy chọn font/watermark/màu Sáng–Tối.</li>
+            <li>Bản nháp Sinh Test Studio, Stress Arena và bộ nhớ dịch song ngữ <code>VI ↔ EN</code> (<code>pokelab_tr_cache_v1</code>).</li>
+            <li><b>Không bắt buộc đăng nhập</b>, không thu thập họ tên thật, số điện thoại, CMND/CCCD hay địa chỉ cá nhân.</li>
           </ul>
         </article>
 
-        <article class="g-priv-card" data-search="privacy policy gemini ai render biên dịch xử lý tạm thời">
-          <h3><i class="fa-solid fa-microchip"></i> 2. Xử lý khi dùng AI &amp; Máy chủ biên dịch</h3>
-          <p>Chỉ khi bạn chủ động bấm các tính năng trực tuyến, dữ liệu mới được gửi qua kết nối mã hoá HTTPS:</p>
+        <article class="g-priv-card" data-search="privacy policy gemini ai render biên dịch xử lý tạm thời dịch song ngữ">
+          <h3><i class="fa-solid fa-microchip"></i> 2. Dữ liệu khi dùng AI, Dịch thuật &amp; Máy chủ biên dịch</h3>
+          <p>Chúng tôi <b>không bao giờ tự động gửi đề thi ngầm</b>. Dữ liệu chỉ rời trình duyệt qua kết nối mã hóa <b>HTTPS</b> khi bạn chủ động bấm tính năng trực tuyến:</p>
           <ul>
-            <li><b>Biên dịch &amp; sinh test C++/Python / Xuất PDF</b>: gửi tạm lên máy chủ biên dịch (Render/Local) trong thư mục tạm và <b>tự xoá ngay sau khi trả kết quả</b>.</li>
-            <li><b>AI Studio / Test Architect / Chuyển C++/Py → JS / AI Checker</b>: gửi nội dung liên quan qua API Gemini chỉ để phản hồi yêu cầu của bạn; không tự ý gửi đề khi bạn không kích hoạt tính năng AI.</li>
+            <li><b>AI Studio / Test Architect / Chuyển C++/Python → JS / AI Checker</b>: nội dung yêu cầu được gửi qua backend tới API Google Gemini để tạo kết quả tức thì.</li>
+            <li><b>Tự động dịch EN / Song ngữ</b>: ưu tiên dùng bộ nhớ đệm máy bạn → Gemini API → Google Translate GTX (chỉ gửi phần văn bản đề, tự tách bảo vệ công thức LaTeX).</li>
+            <li><b>Biên dịch &amp; chấm code C++/Python trên Render</b>: file được ghi vào thư mục tạm để chạy và <b>xóa ngay sau khi trả kết quả</b>; ở chế độ JS / Offline, toàn bộ quá trình chạy 100% trong trình duyệt.</li>
           </ul>
         </article>
 
-        <article class="g-priv-card" data-search="privacy policy link chia sẻ share tạm thời qr ủng hộ donate">
-          <h3><i class="fa-solid fa-share-nodes"></i> 3. Link chia sẻ tạm &amp; Ủng hộ (Donate)</h3>
+        <article class="g-priv-card" data-search="privacy policy link chia sẻ share tạm thời qr ủng hộ donate nén url">
+          <h3><i class="fa-solid fa-share-nodes"></i> 3. Link chia sẻ, Mã QR &amp; Ủng hộ (Donate)</h3>
+          <p>PokéLab Studio cung cấp 2 cơ chế chia sẻ minh bạch để bạn chủ động kiểm soát mức độ riêng tư:</p>
           <ul>
-            <li><b>Link chia sẻ (<code>?share=</code>)</b>: chỉ tạo khi bạn bấm Chia sẻ, tự hết hạn theo thời lượng bạn chọn (1h–6h). Người nhận mở trên phiên cô lập — không ghi đè dữ liệu gốc của bạn.</li>
-            <li><b>Mã QR Ủng hộ</b>: là ảnh tĩnh <code>assets/img/qr.png</code>. Web <b>không thu thập, không lưu trữ và không xử lý</b> bất kỳ thông tin thẻ hay tài khoản ngân hàng nào.</li>
+            <li><b>Link tĩnh nén trực tiếp trên URL (<code>#share=...</code>)</b>: nén đề bằng <code>CompressionStream</code> (<code>deflate-raw</code>) ngay trong trình duyệt — <b>không lưu lên máy chủ nào</b>, gửi thẳng cho người nhận.</li>
+            <li><b>Link tạm Online (<code>?share=...</code>)</b>: chỉ tạo khi bạn bấm Chia sẻ, tự động hết hạn theo thời gian bạn chọn (<b>30 phút – 24 giờ</b>), hỗ trợ phân quyền <code>viewer</code> (chỉ xem) hoặc <code>owner</code>. Người nhận mở trong phiên cô lập, không ghi đè dữ liệu gốc của bạn.</li>
+            <li><b>Mã QR đề thi &amp; QR Ủng hộ</b>: QR đề thi được vẽ trực tiếp cục bộ; QR Ủng hộ chỉ là ảnh tĩnh <code>assets/img/qr.png</code>. Web <b>không thu thập, không lưu và không xử lý</b> bất kỳ thông tin thẻ ngân hàng hay giao dịch nào.</li>
           </ul>
         </article>
 
-        <article class="g-priv-card" data-search="privacy policy điều khoản sử dụng bản quyền cookie theo dõi quảng cáo">
-          <h3><i class="fa-solid fa-scale-balanced"></i> 4. Cookie, Quảng cáo &amp; Điều khoản</h3>
+        <article class="g-priv-card" data-search="privacy policy cookie quảng cáo tracking analytics quyền kiểm soát xóa dữ liệu">
+          <h3><i class="fa-solid fa-user-shield"></i> 4. Cookie, Theo dõi &amp; Quyền kiểm soát của bạn</h3>
           <ul>
-            <li><b>Không quảng cáo · Không tracking bán dữ liệu</b>: web không cài cookie theo dõi bên thứ ba nhằm mục đích tiếp thị.</li>
-            <li>Mọi đề thi, bộ test và mã nguồn bạn tạo ra thuộc <b>toàn quyền sở hữu của bạn</b>.</li>
-            <li>Vui lòng không tải lên mã độc hoặc sử dụng máy chủ biên dịch để tấn công hệ thống. Đội ngũ <b>PokéLab Studio</b> có thể cập nhật chính sách này để phù hợp tính năng mới.</li>
+            <li><b>Không quảng cáo · Không bán dữ liệu</b>: chúng tôi không nhúng mạng quảng cáo bên thứ ba và không bán/cho thuê thông tin người dùng cho bất kỳ đơn vị nào.</li>
+            <li><b>Tài nguyên tĩnh bên thứ ba</b>: trang có tải font Google Fonts, thư viện KaTeX/Tailwind/Font Awesome từ CDN và ảnh sprite Pokémon từ GitHub/PokéAPI để hiển thị giao diện.</li>
+            <li><b>Toàn quyền xóa &amp; sao lưu</b>: bạn có thể sao lưu bất cứ lúc nào dưới dạng <code>.json</code> hoặc gói <code>.zip</code>; để xóa sạch dữ liệu, chỉ cần mở <i>Cài đặt trình duyệt → Xóa dữ liệu trang web</i> cho <code>pokelabstudio.vercel.app</code>.</li>
           </ul>
         </article>
+
+        <article class="g-priv-card" data-search="privacy policy bản quyền pokemon nintendo game freak pokeapi sở hữu trí tuệ">
+          <h3><i class="fa-solid fa-copyright"></i> 5. Quyền sở hữu trí tuệ &amp; Thương hiệu Pokémon</h3>
+          <ul>
+            <li><b>Nội dung của bạn</b>: mọi đề thi, lời giải, bộ test và mã nguồn do bạn soạn/tạo trên PokéLab Studio thuộc <b>100% quyền sở hữu của bạn</b>.</li>
+            <li><b>Tuyên bố bản quyền Pokémon (Fan-made)</b>: PokéLab Studio là dự án giáo dục cộng đồng phi thương mại. Toàn bộ tên nhân vật, hình ảnh và sprite Pokémon thuộc bản quyền của <b>Nintendo / Game Freak / Creatures Inc. / The Pokémon Company</b> (tham chiếu qua nguồn mở PokéAPI).</li>
+            <li>Giao diện, mã nguồn công cụ biên soạn và đóng gói thuộc bản quyền nhóm phát triển <b>PokéLab Studio</b> (<b>Ceo_Dragonite &amp; Ceoworldmaster</b>).</li>
+          </ul>
+        </article>
+
+        <article class="g-priv-card" data-search="terms of service điều khoản sử dụng mã độc giới hạn trách nhiệm bảo mật kỳ thi">
+          <h3><i class="fa-solid fa-scale-balanced"></i> 6. Điều khoản sử dụng &amp; Giới hạn trách nhiệm</h3>
+          <ul>
+            <li>Chỉ sử dụng công cụ cho mục đích học tập, giảng dạy và tổ chức kỳ thi hợp pháp. <b>Nghiêm cấm</b> tải lên mã độc, khai thác lỗ hổng máy chủ biên dịch hoặc lạm dụng gửi request tự động (DoS/spam).</li>
+            <li>Công cụ được cung cấp theo nguyên trạng (<i>"as-is"</i>). Trước các kỳ thi quan trọng, giáo viên vui lòng <b>kiểm chứng lại bản in PDF/Word, bộ test và luôn sao lưu file <code>.json</code> / <code>.zip</code></b>.</li>
+            <li>Đối với đề thi mật (HSG quốc gia/tỉnh), hãy ưu tiên dùng chế độ <b>Offline / JS cục bộ</b> và không chia sẻ qua link công khai hay AI đám mây.</li>
+          </ul>
+        </article>
+
+        <article class="g-priv-card span-2" data-search="offline pwa hướng dẫn xóa dữ liệu sao lưu liên hệ hỗ trợ bảo mật">
+          <h3><i class="fa-solid fa-circle-info"></i> 7. Chế độ Offline (PWA), Lưu trữ &amp; Quy trình bảo vệ khi mất mạng</h3>
+          <p>Nhờ <code>Service Worker</code>, phần lõi giao diện soạn đề, in PDF thuần/màu, xuất Word <code>.docx</code>, <b>Sinh test JS</b> và <b>Stress Test JS</b> đều có thể tiếp tục chạy mượt ngay cả khi phòng máy hoặc phòng thi bị rớt mạng. Khi quay lại online, hệ thống tự nhận diện qua biểu tượng <code>ONLINE / OFFLINE</code> trên thanh điều hướng — không tự động ghi đè dữ liệu cũ.</p>
+          <p style="margin-top:8px"><b>Mẹo an toàn phòng thi:</b> trước khi ngắt mạng, hãy mở qua cả 3 trang (<i>Soạn đề</i>, <i>Sinh test</i>, <i>Stress</i>) một lần để trình duyệt lưu trọn bộ cache cục bộ.</p>
+        </article>
+
+        <article class="g-priv-card span-2" data-search="liên hệ contact cập nhật chính sách privacy policy ceo dragonite ceoworldmaster">
+          <h3><i class="fa-solid fa-envelope-open-text"></i> 8. Cập nhật chính sách &amp; Liên hệ nhóm phát triển</h3>
+          <p>Đội ngũ <b>PokéLab Studio</b> có thể cập nhật Chính sách Bảo mật &amp; Điều khoản này khi bổ sung tính năng mới (ví dụ công cụ in ấn, AI hoặc chế độ Offline). Mọi thay đổi sẽ được cập nhật ngày hiệu lực ngay đầu mục này. Nếu bạn phát hiện lỗ hổng bảo mật, lỗi hiển thị dữ liệu hoặc có câu hỏi về quyền riêng tư, vui lòng liên hệ trực tiếp nhóm phát triển <b>Ceo_Dragonite &amp; Ceoworldmaster</b> qua kênh hỗ trợ chính thức của dự án hoặc trang <a href="/pokelabstudiothanks">Cảm ơn &amp; Thông tin</a>.</p>
+        </article>
+      </div>
+
+      <div class="g-priv-meta">
+        <span><i class="fa-solid fa-calendar-check" style="color:#10B981;margin-right:6px"></i>Hiệu lực từ: <b>31/12/2026</b> · Phiên bản <b>2.0</b></span>
+        <span><i class="fa-solid fa-code-branch" style="color:#0EA5E9;margin-right:6px"></i>Chủ quản: <b>PokéLab Studio (Ceo_Dragonite &amp; Ceoworldmaster)</b></span>
       </div>
     </section>
 

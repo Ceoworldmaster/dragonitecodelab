@@ -17,7 +17,7 @@ RUN npm ci
 COPY tsconfig.json ./
 COPY src ./src
 COPY sinhtest.py ./
-COPY index.html huong-dan.html sinhtest-loading.html sinh-test-trinh-duyet.html stress-test.html trinh-soan-van-ban.html Pokelabstudiothanks.html ./
+COPY index.html huong-dan.html sinhtest-loading.html sinh-test-trinh-duyet.html stress-test.html Pokelabstudiothanks.html ./
 COPY assets ./assets
 
 # Build TypeScript backend

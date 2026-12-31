@@ -1372,16 +1372,117 @@
     position: relative !important;
     overflow: hidden !important;
     overflow-y: auto !important;
+    max-width: 860px !important;
     background:
       radial-gradient(ellipse 65% 45% at 95% 0%, rgba(239, 68, 68, .06), transparent 60%),
       radial-gradient(ellipse 65% 45% at 5% 100%, rgba(37, 99, 235, .07), transparent 60%),
       var(--ui-surface) !important;
     border: 1px solid var(--ui-border-strong) !important;
     border-radius: 18px !important;
-    padding: 0 1.45rem 1.35rem !important;
+    padding: 0 1.45rem 1.2rem !important;
     box-shadow: 0 28px 70px -18px rgba(0, 0, 0, .58) !important;
     color: var(--ui-ink) !important;
     animation: pokeMenuPop .22s cubic-bezier(.22, 1, .36, 1);
+  }
+  #kbdSheet .kbd-count {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .7rem;
+    font-weight: 700;
+    padding: .1rem .48rem;
+    border-radius: 999px;
+    background: var(--ui-accent-soft);
+    border: 1px solid var(--ui-accent-border);
+    color: var(--ui-accent);
+  }
+  #kbdSheet .kbd-tools {
+    display: flex;
+    flex-direction: column;
+    gap: .55rem;
+    margin-bottom: .45rem;
+  }
+  #kbdSheet .kbd-search-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  #kbdSheet .kbd-search-wrap i {
+    position: absolute;
+    left: .78rem;
+    font-size: .78rem;
+    color: var(--ui-muted);
+    pointer-events: none;
+  }
+  #kbdSheet .kbd-search {
+    width: 100%;
+    height: 36px;
+    padding: 0 .85rem 0 2.15rem;
+    border-radius: 10px;
+    border: 1px solid var(--ui-border-strong);
+    background: var(--ui-surface-2);
+    color: var(--ui-ink);
+    font: 500 .83rem 'Be Vietnam Pro', system-ui, sans-serif;
+    outline: none;
+    transition: border-color .14s ease, box-shadow .14s ease;
+  }
+  #kbdSheet .kbd-search:focus {
+    border-color: var(--ui-accent);
+    box-shadow: 0 0 0 3px var(--ui-accent-soft);
+  }
+  #kbdSheet .kbd-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .35rem;
+  }
+  #kbdSheet .kbd-chip {
+    all: unset;
+    cursor: pointer;
+    font: 700 .71rem 'Be Vietnam Pro', system-ui, sans-serif;
+    padding: .24rem .62rem;
+    border-radius: 999px;
+    background: var(--ui-surface-2);
+    border: 1px solid var(--ui-border);
+    color: var(--ui-muted);
+    transition: all .14s ease;
+  }
+  #kbdSheet .kbd-chip:hover {
+    border-color: var(--ui-accent-border);
+    color: var(--ui-ink);
+  }
+  #kbdSheet .kbd-chip.on {
+    background: var(--ui-accent);
+    border-color: var(--ui-accent);
+    color: #fff;
+  }
+  #kbdSheet .kbd-grp-n {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: .62rem;
+    opacity: .8;
+  }
+  #kbdSheet .kbd-keys {
+    display: inline-flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: .28rem;
+    flex-shrink: 0;
+  }
+  #kbdSheet .kbd-empty {
+    grid-column: 1 / -1;
+    text-align: center;
+    padding: 1.6rem .8rem;
+    color: var(--ui-muted);
+    font-size: .86rem;
+  }
+  #kbdSheet .kbd-foot {
+    margin-top: .95rem;
+    padding-top: .7rem;
+    border-top: 1px solid var(--ui-border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .8rem;
+    flex-wrap: wrap;
+    font-size: .74rem;
+    color: var(--ui-muted);
   }
   #kbdSheet .kbd-card::before {
     content: "";

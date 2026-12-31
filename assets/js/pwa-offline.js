@@ -177,14 +177,82 @@
     }
   }
 
+  // Real connectivity tracker (never trusts Windows/Chromium navigator.onLine alone!)
+  let netOnline = navigator.onLine !== false;
+  let netProbing = false;
+  let netTimer = null;
+  const isLocalHost = /^(localhost|127\.0\.0\.1|::1)$/i.test(location.hostname || '');
+
+  function setRealNet(online, isInitial) {
+    const next = Boolean(online);
+    const changed = next !== netOnline;
+    netOnline = next;
+    window.__pokeNetOnline = next;
+    renderNetPill();
+    if (changed || isInitial) {
+      window.dispatchEvent(new CustomEvent('pokelab:net-change', { detail: { online: next } }));
+      if (!next) {
+        notifyNetState(false, isInitial);
+      } else if (!isInitial) {
+        notifyNetState(true, false);
+      }
+    }
+    scheduleNetProbe();
+  }
+
+  async function probeRealNet() {
+    if (netProbing) return netOnline;
+    if (navigator.onLine === false) {
+      setRealNet(false, false);
+      return false;
+    }
+    if (location.protocol !== 'http:' && location.protocol !== 'https:') {
+      return netOnline;
+    }
+    netProbing = true;
+    const ctrl = new AbortController();
+    const to = setTimeout(() => ctrl.abort(), 3200);
+    const ts = Date.now();
+    try {
+      const apiBase = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
+      if (isLocalHost && apiBase) {
+        await fetch(`${apiBase}/api/health?__netprobe=${ts}`, { method: 'GET', mode: 'no-cors', cache: 'no-store', signal: ctrl.signal });
+      } else if (isLocalHost) {
+        await fetch(`https://pokelabstudio.vercel.app/manifest.json?__netprobe=${ts}`, { method: 'GET', mode: 'no-cors', cache: 'no-store', signal: ctrl.signal });
+      } else {
+        const res = await fetch(`/manifest.json?__netprobe=${ts}`, { method: 'HEAD', cache: 'no-store', signal: ctrl.signal });
+        if (!res.ok && res.status >= 500) throw new Error(`HTTP ${res.status}`);
+      }
+      clearTimeout(to);
+      netProbing = false;
+      setRealNet(true, false);
+      return true;
+    } catch (_) {
+      clearTimeout(to);
+      netProbing = false;
+      setRealNet(false, false);
+      return false;
+    }
+  }
+
+  function scheduleNetProbe() {
+    clearTimeout(netTimer);
+    if (document.hidden) return;
+    // Fast re-check (6s) when Offline so recovery feels instant; gentle (15s) when Online
+    netTimer = setTimeout(() => { probeRealNet(); }, netOnline ? 15000 : 6000);
+  }
+
+  window.__checkNetNow = probeRealNet;
+  window.__setNetStatus = (online) => setRealNet(online, false);
+
   function renderNetPill() {
     if (!netPill) return;
-    const online = navigator.onLine !== false;
+    const online = netOnline;
     netPill.classList.toggle('is-offline', !online);
     netPill.setAttribute('aria-label', online ? 'Trạng thái mạng: Online' : 'Trạng thái mạng: Offline');
     netPill.title = online
-      ? 'Đang Online — Mọi tính năng máy chủ, AI & biên dịch C++/Python đều sẵn sàng.'
-      : 'Đang Offline — Soạn đề, In PDF/Word, Sinh test JS, Stress JS, Checker JS & đóng gói .zip vẫn chạy bình thường!';
+      ? 'Đang Online — Bấm để kiểm tra lại kết nối. Mọi tính năng máy chủ, AI & C++/Python đều sẵn sàng.'
+      : 'Đang Offline — Bấm để thử kết nối lại. Soạn đề, In PDF/Word, Sinh test JS, Stress JS, Checker JS & .zip vẫn chạy bình thường!';
     netPill.innerHTML = `<span class="pkn-dot"></span>${online ? WIFI_ON_SVG : WIFI_OFF_SVG}<span class="pkn-lbl">${online ? 'ONLINE' : 'OFFLINE'}</span>`;
     positionNetPill();
   }
@@ -213,8 +281,9 @@
     netPill.type = 'button';
     netPill.id = 'pkNetPill';
     netPill.className = 'no-print';
-    netPill.onclick = () => {
-      const online = navigator.onLine !== false;
+    netPill.onclick = async () => {
+      netPill.title = 'Đang kiểm tra kết nối mạng…';
+      const online = await probeRealNet();
       const text = online
         ? 'Đang Online — Kết nối ổn định. C++ / Python, AI & xuất PDF máy chủ hoạt động bình thường.'
         : 'Đang Offline — Bạn vẫn dùng mượt: Sinh test JS (khối / gen.js), Stress JS (Worker), Checker JS, Soạn đề & xuất .zip!';
@@ -234,24 +303,26 @@
     window.addEventListener('pokelab:gfx-change', () => setTimeout(positionNetPill, 30));
   }
 
-  // Live online / offline awareness
-  let wasOffline = !navigator.onLine;
-  window.addEventListener('offline', () => {
-    wasOffline = true;
-    notifyNetState(false, false);
+  // Live online / offline awareness — combines browser events + active probe + failed API signals
+  window.addEventListener('offline', () => setRealNet(false, false));
+  window.addEventListener('online', () => { probeRealNet(); });
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) probeRealNet();
+    else clearTimeout(netTimer);
   });
-  window.addEventListener('online', () => {
-    if (wasOffline) {
-      wasOffline = false;
-      notifyNetState(true, false);
-    } else {
-      renderNetPill();
+  window.addEventListener('render-status-update', (e) => {
+    if (e.detail && e.detail.ok === false && !e.detail.offline && netOnline) {
+      probeRealNet();
     }
   });
 
   const onReady = () => {
     mountNetPill();
-    if (!navigator.onLine) notifyNetState(false, true);
+    if (!navigator.onLine) {
+      setRealNet(false, true);
+    } else {
+      probeRealNet();
+    }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onReady);
   else onReady();

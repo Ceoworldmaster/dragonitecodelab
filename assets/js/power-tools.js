@@ -438,37 +438,10 @@
     setTimeout(() => inp.focus(), 40);
   }
 
-  // ---------- 7. Orphan "— HẾT —" Page-Break Warning ----------
+  // ---------- 7. Orphan "— HẾT —" warning removed by user request ----------
   function checkOrphanFooter() {
-    const badge = document.getElementById('v2Pages');
-    if (!badge || !badge.parentElement) return;
-
-    let pill = document.getElementById('ptOrphanPill');
-    const sheet = document.getElementById('printSheet');
-    const endMark = document.getElementById('efEndSingle');
-    const pagesText = (badge.textContent || '').match(/\d+/);
-    const pages = pagesText ? parseInt(pagesText[0], 10) : 1;
-
-    let isOrphan = false;
-    if (sheet && endMark && pages > 1) {
-      // Approximate A4 height at 96 DPI (~1122px)
-      const h = sheet.scrollHeight || 0;
-      const rem = h % 1122;
-      if (rem > 0 && rem < 115) isOrphan = true;
-    }
-
-    if (isOrphan) {
-      if (!pill) {
-        pill = document.createElement('span');
-        pill.id = 'ptOrphanPill';
-        pill.className = 'pt-orphan-pill no-print';
-        pill.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> — HẾT — có thể rớt lẻ';
-        pill.title = 'Dòng cuối đề (— HẾT —) có thể bị đẩy lẻ sang đầu trang cuối. Hãy giảm nhẹ cỡ chữ hoặc lề trên/dưới.';
-        badge.after(pill);
-      }
-    } else if (pill) {
-      pill.remove();
-    }
+    const pill = document.getElementById('ptOrphanPill');
+    if (pill) pill.remove();
   }
 
   // ---------- 8. 7-day Auto-Backup Reminder ----------
@@ -1234,7 +1207,96 @@
     bd.classList.add('open');
   }
 
-  // ---------- 12. Native Web Share Link Modal (?share=<id>) ----------
+  // ---------- 12. Upgraded Share Link Studio (?share=<id> + serverless #share=<deflate>) ----------
+  async function compressToHashUrl(payload) {
+    const jsonBytes = new TextEncoder().encode(JSON.stringify(payload));
+    if (typeof CompressionStream === 'function') {
+      const cs = new CompressionStream('deflate-raw');
+      const writer = cs.writable.getWriter();
+      writer.write(jsonBytes);
+      writer.close();
+      const buf = new Uint8Array(await new Response(cs.readable).arrayBuffer());
+      let bin = '';
+      for (let i = 0; i < buf.length; i++) bin += String.fromCharCode(buf[i]);
+      const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return `${window.location.origin}${window.location.pathname}#share=${b64}`;
+    }
+    throw new Error('Trình duyệt không hỗ trợ nén link tĩnh (CompressionStream).');
+  }
+
+  function formatBytes(n) {
+    if (!Number.isFinite(n) || n <= 0) return '0 B';
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(2)} MB`;
+  }
+
+  function renderShareResultBox(resBox, { url, ownerUrl, badgeText, title, sizeText, isStatic }) {
+    const qrHtml = (window.PokeQR && typeof window.PokeQR.renderHtml === 'function')
+      ? window.PokeQR.renderHtml(url, { size: 110, variant: 'accent', alt: 'QR Share PokéLab' })
+      : `<img src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&ecc=H&margin=2&color=0C4A6E&bgcolor=FFFFFF&data=${encodeURIComponent(url)}" alt="QR Share" width="110" height="110" style="border-radius:10px;background:#fff;padding:4px">`;
+
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    const cardBg = isDark ? 'rgba(16,185,129,.10)' : '#ECFDF5';
+    const cardBd = isDark ? 'rgba(52,211,153,.45)' : '#86EFAC';
+    const cardFg = isDark ? '#D1FAE5' : '#065F46';
+
+    resBox.innerHTML = `
+      <div style="border:1.5px solid ${cardBd};background:${cardBg};color:${cardFg};border-radius:14px;padding:.9rem;display:flex;gap:1rem;align-items:center;flex-wrap:wrap">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:.4rem">
+          ${qrHtml}
+          <button type="button" class="pt-top-btn" id="ptShDlQrBtn" style="font-size:.68rem;padding:.24rem .58rem"><i class="fa-solid fa-download"></i> Tải QR PNG</button>
+        </div>
+        <div style="flex:1;min-width:210px;display:flex;flex-direction:column;gap:.48rem">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:.4rem;flex-wrap:wrap">
+            <span style="font-size:.78rem;font-weight:800"><i class="fa-solid fa-circle-check"></i> ${esc(badgeText)}</span>
+            ${sizeText ? `<span style="font-family:'JetBrains Mono',monospace;font-size:.66rem;padding:2px 6px;border-radius:6px;background:rgba(14,165,233,.16);color:${isDark ? '#7DD3FC' : '#0369A1'}">${esc(sizeText)}</span>` : ''}
+          </div>
+          <input type="text" readonly value="${esc(url)}" class="pt-search" style="padding:.4rem .58rem;font-size:.74rem;font-family:'JetBrains Mono',monospace" id="ptShUrlOut">
+          <div style="display:flex;gap:.4rem;flex-wrap:wrap">
+            <button type="button" class="pt-top-btn" id="ptShCopyBtn" style="background:#0EA5E9;border-color:#0EA5E9;color:#fff"><i class="fa-regular fa-copy"></i> Copy link</button>
+            <button type="button" class="pt-top-btn" id="ptShMsgBtn"><i class="fa-regular fa-comment-dots"></i> Copy lời nhắn</button>
+            <a class="pt-top-btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở xem</a>
+            ${ownerUrl ? `<a class="pt-top-btn" href="${esc(ownerUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;border-color:#F59E0B;color:${isDark ? '#FDE68A' : '#B45309'};background:${isDark ? 'rgba(245,158,11,.15)' : '#FFFBEB'}"><i class="fa-solid fa-crown"></i> Quyền Chủ đề</a>` : ''}
+          </div>
+          <div style="font-size:.69rem;opacity:.8">${isStatic ? 'Link tĩnh nén trực tiếp trong URL — mở được mãi mãi mà không phụ thuộc thời hạn server.' : 'QR chuẩn EC-H (có logo PokéLab ở giữa) quét cực nhạy trên iPhone / Android / Zalo.'}</div>
+        </div>
+      </div>
+    `;
+
+    const doCopy = async (txt, msg) => {
+      try {
+        await navigator.clipboard.writeText(txt);
+        showMiniToast(msg);
+      } catch {
+        const inp = resBox.querySelector('#ptShUrlOut');
+        if (inp) { inp.value = txt; inp.select(); document.execCommand('copy'); }
+        showMiniToast(msg);
+      }
+    };
+    resBox.querySelector('#ptShCopyBtn').onclick = () => doCopy(url, '<i class="fa-regular fa-copy"></i> Đã copy link chia sẻ!');
+    resBox.querySelector('#ptShMsgBtn').onclick = () => {
+      const msg = `📘 Đề thi PokéLab Studio: ${title || 'Bài thi'}\n🔗 Mở trực tiếp & chỉnh sửa/in PDF:\n${url}`;
+      doCopy(msg, '<i class="fa-regular fa-comment-dots"></i> Đã copy lời nhắn kèm link!');
+    };
+    resBox.querySelector('#ptShDlQrBtn').onclick = async (e) => {
+      const b = e.currentTarget;
+      b.disabled = true;
+      b.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tạo…';
+      try {
+        if (window.PokeQR && typeof window.PokeQR.downloadPng === 'function') {
+          await window.PokeQR.downloadPng(url, `QR_${String(title || 'pokelab').replace(/[^\w-]+/g, '_').slice(0, 32)}.png`, { pixelSize: 560, accent: true });
+          showMiniToast('<i class="fa-solid fa-download"></i> Đã tải ảnh QR có logo!');
+        }
+      } catch (err) {
+        showMiniToast('Không tải được ảnh QR: ' + (err && err.message ? err.message : err));
+      } finally {
+        b.disabled = false;
+        b.innerHTML = '<i class="fa-solid fa-download"></i> Tải QR PNG';
+      }
+    };
+  }
+
   function openShareModal() {
     if (typeof window.__exportShareFolder !== 'function') {
       showMiniToast('Chưa sẵn sàng dữ liệu đề — thử lại sau 1 giây.');
@@ -1243,39 +1305,48 @@
     const bd = ensureBackdrop();
     const modal = bd.querySelector('#ptModal');
     const apiBase = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
+    const isDark = document.documentElement.dataset.theme === 'dark';
 
     const curSnap = window.__exportShareFolder('current');
     const folSnap = window.__exportShareFolder('folder');
+    let shareMode = 'server'; // 'server' | 'static'
 
     modal.innerHTML = `
       <div class="pt-head">
-        <span><i class="fa-solid fa-link"></i> Chia sẻ web gốc nạp sẵn đề (link tạm + QR)</span>
+        <span><i class="fa-solid fa-share-nodes" style="color:#38BDF8"></i> Chia sẻ đề thi &amp; Mã QR PokéLab</span>
         <button type="button" class="pt-close" id="ptCloseBtn" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div style="padding:.95rem 1rem;display:flex;flex-direction:column;gap:.75rem;overflow-y:auto">
-        <div style="font-size:.76rem;color:#475569;line-height:1.45;background:#EFF6FF;border:1px solid #BFDBFE;border-radius:10px;padding:.6rem .78rem">
-          <i class="fa-solid fa-circle-info" style="color:#2563EB"></i> Người nhận sẽ mở <b>chính web gốc này</b> với đúng bài bạn chọn (<b>nội dung, hình ảnh, trang bìa, tổng quan, câu chuyện, phông chữ, watermark, QR</b>) nạp sẵn 100%!
+      <div style="padding:.95rem 1rem;display:flex;flex-direction:column;gap:.78rem;overflow-y:auto">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.45rem;padding:4px;border-radius:10px;background:${isDark ? 'rgba(15,23,42,.85)' : '#F1F5F9'};border:1px solid ${isDark ? 'rgba(148,163,184,.2)' : '#E2E8F0'}">
+          <button type="button" id="ptShTabSrv" class="pt-top-btn on" style="justify-content:center;border-radius:7px"><i class="fa-solid fa-cloud"></i> Link tạm Online</button>
+          <button type="button" id="ptShTabStatic" class="pt-top-btn" style="justify-content:center;border-radius:7px"><i class="fa-solid fa-infinity"></i> Link tĩnh nén URL</button>
         </div>
+
+        <div id="ptShHint" style="font-size:.75rem;color:${isDark ? '#BAE6FD' : '#1E40AF'};line-height:1.45;background:${isDark ? 'rgba(14,165,233,.12)' : '#EFF6FF'};border:1px solid ${isDark ? 'rgba(56,189,248,.35)' : '#BFDBFE'};border-radius:10px;padding:.58rem .78rem">
+          <i class="fa-solid fa-circle-info"></i> Link ngắn gọn, lưu tạm trên máy chủ (30p–24h). Người nhận mở <b>đúng web gốc</b> với 100% nội dung, LaTeX, ảnh, watermark &amp; QR.
+        </div>
+
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
-          <label style="font-size:.74rem;font-weight:700;display:flex;flex-direction:column;gap:.2rem">
+          <label style="font-size:.74rem;font-weight:700;display:flex;flex-direction:column;gap:.25rem">
             <span>Phạm vi chia sẻ</span>
-            <select id="ptShScope" class="pt-search" style="padding:.42rem .55rem;font-size:.8rem">
+            <select id="ptShScope" class="pt-search" style="padding:.44rem .55rem;font-size:.78rem">
               <option value="current" selected>Chỉ bài đang mở (${esc(curSnap.title)})</option>
               <option value="folder">Cả thư mục: ${esc(folSnap.folderData.name)} (${folSnap.count} bài)</option>
             </select>
           </label>
-          <label style="font-size:.74rem;font-weight:700;display:flex;flex-direction:column;gap:.2rem">
+          <label id="ptShTtlWrap" style="font-size:.74rem;font-weight:700;display:flex;flex-direction:column;gap:.25rem">
             <span>Thời hạn link</span>
-            <select id="ptShTtl" class="pt-search" style="padding:.42rem .55rem;font-size:.8rem">
+            <select id="ptShTtl" class="pt-search" style="padding:.44rem .55rem;font-size:.78rem">
+              <option value="30">30 phút</option>
               <option value="60">1 giờ</option>
               <option value="120" selected>2 giờ</option>
               <option value="360">6 giờ</option>
-              <option value="30">30 phút</option>
+              <option value="1440">24 giờ</option>
             </select>
           </label>
         </div>
 
-        <label style="display:inline-flex;align-items:center;gap:.45rem;font-size:.77rem;font-weight:700;cursor:pointer">
+        <label id="ptShEditWrap" style="display:inline-flex;align-items:center;gap:.45rem;font-size:.76rem;font-weight:700;cursor:pointer">
           <input type="checkbox" id="ptShAllowEdit" checked>
           <span>Cho phép người nhận lưu chỉnh sửa ngược lên link tạm</span>
         </label>
@@ -1283,21 +1354,57 @@
         <div id="ptShResult"></div>
       </div>
       <div class="pt-foot">
-        <span style="font-size:.7rem;color:#64748B">Link tự huỷ khi hết hạn · không bị Google index</span>
-        <button type="button" class="pt-top-btn on" id="ptShCreateBtn" style="background:#2563EB;border-color:#2563EB;color:#FFFFFF"><i class="fa-solid fa-link"></i> Tạo link chia sẻ</button>
+        <span style="font-size:.7rem;opacity:.7">QR có logo PokéLab · Không bị Google index</span>
+        <button type="button" class="pt-top-btn on" id="ptShCreateBtn" style="background:#0EA5E9;border-color:#0EA5E9;color:#FFFFFF"><i class="fa-solid fa-link"></i> Tạo link &amp; QR</button>
       </div>
     `;
 
     modal.querySelector('#ptCloseBtn').onclick = closeModal;
     const resBox = modal.querySelector('#ptShResult');
     const createBtn = modal.querySelector('#ptShCreateBtn');
+    const tabSrv = modal.querySelector('#ptShTabSrv');
+    const tabStatic = modal.querySelector('#ptShTabStatic');
+    const ttlWrap = modal.querySelector('#ptShTtlWrap');
+    const editWrap = modal.querySelector('#ptShEditWrap');
+    const hint = modal.querySelector('#ptShHint');
+
+    const switchMode = (m) => {
+      shareMode = m;
+      tabSrv.classList.toggle('on', m === 'server');
+      tabStatic.classList.toggle('on', m === 'static');
+      ttlWrap.style.display = m === 'server' ? '' : 'none';
+      editWrap.style.display = m === 'server' ? 'inline-flex' : 'none';
+      hint.innerHTML = m === 'server'
+        ? '<i class="fa-solid fa-circle-info"></i> Link ngắn gọn, lưu tạm trên máy chủ (30p–24h). Người nhận mở <b>đúng web gốc</b> với 100% nội dung, LaTeX, ảnh, watermark &amp; QR.'
+        : '<i class="fa-solid fa-infinity"></i> Nén trực tiếp toàn bộ đề vào URL (<code>#share=...</code>) — <b>không cần server, không bao giờ hết hạn</b>! Khuyên dùng cho đề gọn nhẹ (không chứa nhiều ảnh lớn).';
+      resBox.innerHTML = '';
+    };
+    tabSrv.onclick = () => switchMode('server');
+    tabStatic.onclick = () => switchMode('static');
 
     createBtn.onclick = async () => {
       createBtn.disabled = true;
-      createBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tạo link…';
+      createBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tạo…';
       resBox.innerHTML = '';
       try {
         const exported = window.__exportShareFolder(modal.querySelector('#ptShScope').value);
+        if (shareMode === 'static') {
+          const url = await compressToHashUrl({ v: 1, title: exported.title, folderData: exported.folderData });
+          const approxKb = formatBytes(url.length);
+          if (url.length > 28000) {
+            throw new Error(`Link tĩnh quá dài (${approxKb} — do đề có ảnh lớn). Hãy chuyển sang "Link tạm Online" để tạo link ngắn gọn & QR dễ quét!`);
+          }
+          renderShareResultBox(resBox, {
+            url,
+            ownerUrl: '',
+            badgeText: 'Đã tạo link tĩnh vĩnh viễn!',
+            title: exported.title,
+            sizeText: `URL ${approxKb}`,
+            isStatic: true,
+          });
+          return;
+        }
+
         const frontendOrigin = window.location.origin + window.location.pathname;
         const payload = {
           title: exported.title,
@@ -1313,49 +1420,27 @@
         });
         const rawText = await r.text();
         let data = null;
-        try {
-          data = rawText ? JSON.parse(rawText) : null;
-        } catch {
-          data = null;
-        }
+        try { data = rawText ? JSON.parse(rawText) : null; } catch { data = null; }
         if (!r.ok || !data || !data.ok) {
-          if (r.status === 404 || (!data && !rawText.trim())) {
-            throw new Error(
-              `Backend chưa có API /api/share (HTTP ${r.status}). Hãy push code lên GitHub để Render cập nhật hoặc chạy server Node local.`,
-            );
-          }
-          throw new Error((data && data.error) || `Lỗi máy chủ (HTTP ${r.status})`);
+          throw new Error((data && data.error) || `Không kết nối được /api/share (HTTP ${r.status}). Thử chuyển sang tab "Link tĩnh nén URL" để tạo ngay không cần server!`);
         }
         const expTime = new Date(data.expiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=160x160&margin=4&data=${encodeURIComponent(data.url)}`;
-        resBox.innerHTML = `
-          <div style="border:1.5px solid #86EFAC;background:#ECFDF5;color:#065F46;border-radius:12px;padding:.75rem;display:flex;gap:.85rem;align-items:center;flex-wrap:wrap">
-            <img src="${esc(qrUrl)}" alt="QR Share" width="88" height="88" style="border-radius:8px;background:#fff;border:1px solid #BBF7D0;image-rendering:pixelated">
-            <div style="flex:1;min-width:180px;display:flex;flex-direction:column;gap:.4rem">
-              <div style="font-size:.78rem;font-weight:800"><i class="fa-solid fa-circle-check"></i> Đã tạo link tạm (hết hạn lúc ${esc(expTime)})</div>
-              <input type="text" readonly value="${esc(data.url)}" class="pt-search" style="padding:.36rem .55rem;font-size:.75rem" id="ptShUrlOut">
-              <div style="display:flex;gap:.4rem;flex-wrap:wrap">
-                <button type="button" class="pt-top-btn" id="ptShCopyBtn"><i class="fa-regular fa-copy"></i> Copy link</button>
-                <a class="pt-top-btn" href="${esc(data.url)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở xem</a>
-                ${data.ownerUrl ? `<a class="pt-top-btn" href="${esc(data.ownerUrl)}" target="_blank" rel="noopener noreferrer" style="text-decoration:none;border-color:#F59E0B;color:#B45309;background:#FFFBEB"><i class="fa-solid fa-crown"></i> Mở quyền Chủ đề</a>` : ''}
-              </div>
-            </div>
-          </div>
-        `;
-        resBox.querySelector('#ptShCopyBtn').onclick = async () => {
-          try {
-            await navigator.clipboard.writeText(data.url);
-            showMiniToast('<i class="fa-regular fa-copy"></i> Đã copy link chia sẻ!');
-          } catch {
-            const inp = resBox.querySelector('#ptShUrlOut');
-            if (inp) { inp.select(); document.execCommand('copy'); }
-          }
-        };
+        renderShareResultBox(resBox, {
+          url: data.url,
+          ownerUrl: data.ownerUrl,
+          badgeText: `Đã tạo link tạm (hết hạn lúc ${expTime})`,
+          title: exported.title,
+          sizeText: data.byteSize ? formatBytes(data.byteSize) : '',
+          isStatic: false,
+        });
       } catch (err) {
-        resBox.innerHTML = `<div style="border:1px solid #FECACA;background:#FEF2F2;color:#991B1B;border-radius:10px;padding:.6rem .8rem;font-size:.76rem;font-weight:600"><i class="fa-solid fa-triangle-exclamation"></i> ${esc(err instanceof Error ? err.message : 'Không thể tạo link chia sẻ. Kiểm tra server Render đang chạy.')}</div>`;
+        const bgErr = isDark ? 'rgba(239,68,68,.12)' : '#FEF2F2';
+        const bdErr = isDark ? 'rgba(248,113,113,.45)' : '#FECACA';
+        const fgErr = isDark ? '#FECACA' : '#991B1B';
+        resBox.innerHTML = `<div style="border:1px solid ${bdErr};background:${bgErr};color:${fgErr};border-radius:10px;padding:.65rem .8rem;font-size:.76rem;font-weight:600"><i class="fa-solid fa-triangle-exclamation"></i> ${esc(err instanceof Error ? err.message : 'Không thể tạo link chia sẻ.')}</div>`;
       } finally {
         createBtn.disabled = false;
-        createBtn.innerHTML = '<i class="fa-solid fa-link"></i> Tạo lại link mới';
+        createBtn.innerHTML = '<i class="fa-solid fa-link"></i> Tạo lại link &amp; QR';
       }
     };
 
@@ -1781,10 +1866,6 @@
       snapDirty = false;
       captureSnapshot();
     }, 20000);
-    setTimeout(checkOrphanFooter, 2000);
-    setInterval(() => {
-      if (!document.hidden) checkOrphanFooter();
-    }, 12000);
     setTimeout(checkBackupReminder, 2500);
 
     document.addEventListener('keydown', (e) => {
