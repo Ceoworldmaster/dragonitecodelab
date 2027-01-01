@@ -2461,62 +2461,115 @@
         refresh();
       }
 
+      function getIoCollapsed() {
+        if (!window.__pkIoCollapsed) window.__pkIoCollapsed = new WeakSet();
+        return window.__pkIoCollapsed;
+      }
+      function ioLineCount(txt) {
+        const s = String(txt || '').replace(/\r\n/g, '\n');
+        return s.trim() ? s.split('\n').length : 0;
+      }
       function renderIOForm() {
         ioList.innerHTML = '';
         ioSamples.forEach(migrateIOExplain);
         ioSamples.forEach((s, i) => {
+          const isCol = getIoCollapsed().has(s);
+          const inLines = ioLineCount(s.input);
+          const outLines = ioLineCount(s.output);
+          const hasExp = Boolean((s.explain || '').trim());
           const row = document.createElement('div');
-          row.className = 'side-accent bg-white rounded-xl p-3 space-y-2';
+          row.className = `io-sample-card${isCol ? ' is-col' : ''}`;
           row.innerHTML = `
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold text-stone-500">TEST #${i + 1}</span>
-          <div class="flex items-center gap-1">
-            <button data-idx="${i}" data-dir="-1" class="io-move reorder-btn" ${i === 0 ? 'disabled' : ''} title="Lên trên">▲</button>
-            <button data-idx="${i}" data-dir="1" class="io-move reorder-btn" ${i === ioSamples.length - 1 ? 'disabled' : ''} title="Xuống dưới">▼</button>
-            <button data-idx="${i}" class="io-del chip-btn btn-danger !px-2 !py-1">Xoá</button>
+        <div class="io-head">
+          <button type="button" class="io-head-toggle" title="${isCol ? 'Mở rộng test mẫu' : 'Thu gọn test mẫu'}">
+            <span class="io-chev${isCol ? '' : ' is-open'}"><i class="fa-solid fa-chevron-right"></i></span>
+            <span class="io-badge">TEST #${i + 1}</span>
+            <span class="io-stat" data-el="stat">${inLines} dòng in · ${outLines} dòng out${hasExp ? ' · có giải thích' : ''}</span>
+          </button>
+          <div class="io-head-acts">
+            <button type="button" data-idx="${i}" data-dir="-1" class="io-move reorder-btn" ${i === 0 ? 'disabled' : ''} title="Lên trên">▲</button>
+            <button type="button" data-idx="${i}" data-dir="1" class="io-move reorder-btn" ${i === ioSamples.length - 1 ? 'disabled' : ''} title="Xuống dưới">▼</button>
+            <button type="button" data-idx="${i}" class="io-del chip-btn btn-danger !px-2 !py-1">Xoá</button>
           </div>
         </div>
-        <div>
-          <label class="field-label">Input</label>
-          <textarea data-idx="${i}" data-field="input" class="field-textarea font-mono text-xs mt-1" rows="5">${s.input}</textarea>
-        </div>
-        <div>
-          <label class="field-label">Output</label>
-          <textarea data-idx="${i}" data-field="output" class="field-textarea font-mono text-xs mt-1" rows="4">${s.output}</textarea>
-        </div>
-        <div>
-          <label class="field-label">Giải thích (tuỳ chọn)</label>
-          <p class="text-[10.5px] text-stone-500 leading-snug mt-0.5">Soạn như Word: chữ, ảnh, bảng, công thức, code xen kẽ tuỳ ý. Bấm <b>Chèn ảnh</b> hoặc dán (Ctrl+V) / kéo-thả ảnh thẳng vào khung. Enter 2 lần để sang đoạn mới.</p>
-          <textarea data-idx="${i}" data-field="explain" data-tools="bold,math,highlight,align,table,image,code" class="field-textarea text-xs mt-1.5 io-explain-ta" rows="8" placeholder="Viết lời giải thích, rồi chèn ảnh / bảng / công thức vào đúng chỗ cần...">${esc(s.explain || '')}</textarea>
-          <div class="io-col3 rounded-lg p-2.5 mt-2 space-y-1.5" style="border:1.3px solid #DDD6FE; background:#F5F3FF">
-            <label class="flex items-start gap-2 text-xs font-bold text-stone-700 cursor-pointer">
-              <input type="checkbox" class="io-col3-on mt-0.5" style="accent-color:#7C3AED">
-              <span>Đặt giải thích vào <u>cột thứ 3</u> của bảng test mẫu
-                <span class="block font-normal text-[10.5px] text-stone-500 leading-snug">Bảng thành 3 cột: Input | Output | Giải thích. Phần không đặt vào cột 3 vẫn hiện bên dưới bảng.</span>
-              </span>
-            </label>
-            <div class="io-col3-opts hidden space-y-1" style="padding-left:1.5rem">
-              <label class="flex items-center gap-2 text-xs cursor-pointer"><input type="radio" name="io-col3-mode-${i}" value="img" style="accent-color:#7C3AED"><span><b>Chỉ ảnh</b> <span class="text-stone-500">(1 ảnh duy nhất)</span></span></label>
-              <label class="flex items-center gap-2 text-xs cursor-pointer"><input type="radio" name="io-col3-mode-${i}" value="text" style="accent-color:#7C3AED"><span><b>Chỉ lời văn</b></span></label>
-              <label class="flex items-center gap-2 text-xs cursor-pointer"><input type="radio" name="io-col3-mode-${i}" value="both" style="accent-color:#7C3AED"><span><b>Cả ảnh và lời văn</b> <span class="text-stone-500">(1 ảnh + chữ)</span></span></label>
+        <div class="io-body${isCol ? ' hidden' : ''}">
+          <div class="io-pair-grid">
+            <div class="io-pane">
+              <div class="io-pane-lbl">
+                <label class="field-label">Input</label>
+                <span class="io-cnt" data-el="inCnt">${inLines} dòng</span>
+              </div>
+              <textarea data-idx="${i}" data-field="input" class="field-textarea font-mono text-xs io-io-ta" rows="4" placeholder="Dữ liệu vào mẫu…">${esc(s.input || '')}</textarea>
+            </div>
+            <div class="io-pane">
+              <div class="io-pane-lbl">
+                <label class="field-label">Output</label>
+                <span class="io-cnt" data-el="outCnt">${outLines} dòng</span>
+              </div>
+              <textarea data-idx="${i}" data-field="output" class="field-textarea font-mono text-xs io-io-ta" rows="4" placeholder="Kết quả ra mẫu…">${esc(s.output || '')}</textarea>
+            </div>
+          </div>
+          <div class="io-exp-sec">
+            <div class="io-exp-head">
+              <label class="field-label">Giải thích <span class="io-opt">(tuỳ chọn)</span></label>
+              <label class="io-col3-chip" title="Đặt lời giải thích vào cột thứ 3 của bảng test mẫu (Input | Output | Giải thích)">
+                <input type="checkbox" class="io-col3-on">
+                <span>Đặt ở cột 3</span>
+              </label>
+            </div>
+            <div class="io-col3-opts hidden">
+              <div class="io-col3-radios">
+                <span class="io-col3-lbl">Nội dung cột 3:</span>
+                <label><input type="radio" name="io-col3-mode-${i}" value="img"><span>Chỉ ảnh</span></label>
+                <label><input type="radio" name="io-col3-mode-${i}" value="text"><span>Chỉ lời văn</span></label>
+                <label><input type="radio" name="io-col3-mode-${i}" value="both"><span>Ảnh &amp; lời văn</span></label>
+              </div>
               <label class="io-col3-img-wrap items-center gap-2 text-xs" style="display:none">Ảnh dùng cho cột 3:
                 <select class="io-col3-img field-input !py-0.5 !text-xs" style="width:auto"></select></label>
-              <p class="io-col3-hint text-[10.5px] leading-snug" style="color:#B45309"></p>
+              <p class="io-col3-hint"></p>
             </div>
+            <textarea data-idx="${i}" data-field="explain" data-tools="bold,math,highlight,align,table,image,code" class="field-textarea text-xs io-explain-ta" rows="4" placeholder="Viết lời giải thích (hỗ trợ LaTeX, Ctrl+V / kéo-thả ảnh, Enter 2 lần để sang đoạn mới)…">${esc(s.explain || '')}</textarea>
           </div>
         </div>
       `;
           ioList.appendChild(row);
+          const headToggle = row.querySelector('.io-head-toggle');
+          const bodyEl = row.querySelector('.io-body');
+          const chevEl = row.querySelector('.io-chev');
+          if (headToggle && bodyEl) {
+            headToggle.addEventListener('click', () => {
+              const colSet = getIoCollapsed();
+              const nowCol = !colSet.has(s);
+              if (nowCol) colSet.add(s);
+              else colSet.delete(s);
+              row.classList.toggle('is-col', nowCol);
+              bodyEl.classList.toggle('hidden', nowCol);
+              if (chevEl) chevEl.classList.toggle('is-open', !nowCol);
+              headToggle.title = nowCol ? 'Mở rộng test mẫu' : 'Thu gọn test mẫu';
+            });
+          }
           const explainTa = row.querySelector('.io-explain-ta');
           attachToolbar(explainTa);
           setupExplainImageInput(explainTa);
           setupCol3Controls(row, i);
-        });
-        ioList.querySelectorAll('textarea').forEach(el => {
-          el.addEventListener('input', e => {
-            const i = +e.target.dataset.idx, f = e.target.dataset.field;
-            ioSamples[i][f] = e.target.value;
-            renderPreview();
+          const statEl = row.querySelector('[data-el="stat"]');
+          const inCntEl = row.querySelector('[data-el="inCnt"]');
+          const outCntEl = row.querySelector('[data-el="outCnt"]');
+          const refreshStats = () => {
+            const il = ioLineCount(s.input);
+            const ol = ioLineCount(s.output);
+            const he = Boolean((s.explain || '').trim());
+            if (inCntEl) inCntEl.textContent = `${il} dòng`;
+            if (outCntEl) outCntEl.textContent = `${ol} dòng`;
+            if (statEl) statEl.textContent = `${il} dòng in · ${ol} dòng out${he ? ' · có giải thích' : ''}`;
+          };
+          row.querySelectorAll('textarea').forEach(el => {
+            el.addEventListener('input', e => {
+              const idx = +e.target.dataset.idx, f = e.target.dataset.field;
+              ioSamples[idx][f] = e.target.value;
+              refreshStats();
+              renderPreview();
+            });
           });
         });
         ioList.querySelectorAll('.io-del').forEach(btn => {
@@ -2691,35 +2744,59 @@
         scoring.sumLast = false;
       }
 
+      function updateSubTotalPts() {
+        const pill = document.getElementById('subTotalPts');
+        if (!pill) return;
+        let sum = 0;
+        let found = 0;
+        subtasks.forEach(s => {
+          const m = String(s.desc || '').match(/(\d+(?:[.,]\d+)?)\s*(?:điểm|đ|pts?|points?|%)\b/i);
+          if (m) { sum += parseFloat(m[1].replace(',', '.')) || 0; found++; }
+        });
+        if (!found) {
+          pill.classList.add('hidden');
+          pill.textContent = '';
+          return;
+        }
+        const isExact = Math.abs(sum - 100) < 0.01;
+        pill.className = `sub-pts-pill ${isExact ? 'is-ok' : 'is-warn'}`;
+        pill.textContent = `Tổng: ${fmtPts(sum)} điểm${isExact ? ' ✓' : ''}`;
+      }
+
       function renderSubForm() {
         subList.innerHTML = '';
         subtasks.forEach((s, i) => {
           const row = document.createElement('div');
-          row.className = 'side-accent-teal bg-white rounded-xl p-3 space-y-2';
+          row.className = 'sub-item-card';
           row.innerHTML = `
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-bold text-stone-500">RÀNG BUỘC #${i + 1}</span>
-          <div class="flex items-center gap-1">
-            <button data-idx="${i}" data-dir="-1" class="sub-move reorder-btn" ${i === 0 ? 'disabled' : ''} title="Lên trên">▲</button>
-            <button data-idx="${i}" data-dir="1" class="sub-move reorder-btn" ${i === subtasks.length - 1 ? 'disabled' : ''} title="Xuống dưới">▼</button>
-            <button data-idx="${i}" class="sub-del chip-btn btn-danger !px-2 !py-1">Xoá</button>
+        <div class="sub-item-head">
+          <span class="sub-item-badge">SUBTASK #${i + 1}</span>
+          <input data-idx="${i}" data-field="desc" class="field-input text-xs sub-desc-inp" placeholder="VD: Subtask 1 (30 điểm):" value="${attrEsc(s.desc || '')}">
+          <div class="sub-item-acts">
+            <button type="button" data-idx="${i}" data-dir="-1" class="sub-move reorder-btn" ${i === 0 ? 'disabled' : ''} title="Lên trên">▲</button>
+            <button type="button" data-idx="${i}" data-dir="1" class="sub-move reorder-btn" ${i === subtasks.length - 1 ? 'disabled' : ''} title="Xuống dưới">▼</button>
+            <button type="button" data-idx="${i}" class="sub-del chip-btn btn-danger !px-2 !py-1">Xoá</button>
           </div>
         </div>
-        <input data-idx="${i}" data-field="desc" class="field-input text-xs" placeholder="Nhãn, vd: Subtask 1 (30 điểm):" value="${s.desc || ''}">
-        <div class="flex items-start gap-2">
-          <textarea data-idx="${i}" data-field="cond" class="field-textarea text-xs font-mono flex-1" rows="2" placeholder="Điều kiện — mỗi dòng 1 điều kiện, vd: \$n \\le 10^5\$&#10;\$k \\le n\$">${esc(s.cond || '')}</textarea>
-          <button type="button" data-idx="${i}" class="mini-math-btn sub-math-btn">
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M4 4h16M4 12h16M4 20h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-            Công thức
-          </button>
+        <div class="sub-item-cond">
+          <div class="sub-cond-head">
+            <label class="sub-cond-lbl">Điều kiện</label>
+            <button type="button" data-idx="${i}" class="mini-math-btn sub-math-btn">
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none"><path d="M4 4h16M4 12h16M4 20h10" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+              Công thức
+            </button>
+          </div>
+          <textarea data-idx="${i}" data-field="cond" class="field-textarea text-xs font-mono" rows="2" placeholder="Mỗi dòng một điều kiện, vd: 1 \\le n \\le 10^5&#10;k \\le n">${esc(s.cond || '')}</textarea>
         </div>
       `;
           subList.appendChild(row);
         });
+        updateSubTotalPts();
         subList.querySelectorAll('input, textarea').forEach(el => {
           el.addEventListener('input', e => {
             const i = +e.target.dataset.idx, f = e.target.dataset.field;
             subtasks[i][f] = e.target.value;
+            if (f === 'desc') updateSubTotalPts();
             renderPreview();
           });
         });
@@ -4175,6 +4252,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         // => tách công thức ra thành placeholder ngay từ đầu, giữ nguyên xuống dòng gốc bên trong, rồi mới
         // cho phần còn lại của văn bản đi qua các bước xử lý (tách đoạn, chèn <br>, in đậm...).
         function stashMath(src) {
+          src = autoWrapBareLatex(src);
           return src.replace(/\$\$[\s\S]+?\$\$|\$(?:\\\$|[^$])+\$/g, m => stash(esc(m)));
         }
         // replace [table]/[img:]/[align=] tokens found directly in src with stashed placeholder markers
@@ -4245,13 +4323,56 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         // marker công thức thường nằm XEN GIỮA câu chữ nên còn sót lại dạng thô trong HTML — thay nốt ở đây.
         return buildBlocks(raw).replace(/\u0000PH(\d+)\u0000/g, (m, i) => placeholders[Number(i)]);
       }
+      // Auto-wrap bare LaTeX math expressions (e.g. "1 \le n \le 10^5") in $...$ so KaTeX renders them cleanly everywhere!
+      function getBareTexCmdRe() {
+        return /\\(?:le|ge|leq|geq|ne|neq|lt|gt|times|cdot|div|frac|dfrac|tfrac|sqrt|sum|prod|infty|ldots|cdots|dots|bmod|pmod|mod|lfloor|rfloor|lceil|rceil|in|notin|subset|subseteq|supset|supseteq|cup|cap|setminus|emptyset|forall|exists|pm|mp|approx|equiv|sim|simeq|to|rightarrow|leftarrow|leftrightarrow|Rightarrow|Leftarrow|Leftrightarrow|iff|binom|max|min|gcd|lcm|log|ln|exp|sin|cos|tan|alpha|beta|gamma|delta|epsilon|varepsilon|theta|lambda|mu|pi|sigma|phi|varphi|omega|Delta|Sigma|Omega|Pi|Gamma|Phi|Theta|Lambda|overline|underline|widehat|hat|bar|tilde|vec|mathcal|mathbb|mathrm|mathbf|text|operatorname|left|right|quad|qquad|mid|parallel|perp|angle|triangle|circ|oplus|otimes)\b/;
+      }
+      function wrapBareLatexLine(line) {
+        if (!line || line.includes('$') || line.includes('\\(') || line.includes('\\[')) return line;
+        const cmdRe = getBareTexCmdRe();
+        if (!cmdRe.test(line)) return line;
+        if (/https?:\/\/|file:\/\//i.test(line)) return line;
+        const trimmed = line.trim();
+        const stripped = trimmed
+          .replace(/\\(?:text|mathrm|mathbf|operatorname)\{[^}]*\}/g, ' ')
+          .replace(/\\[A-Za-z]+/g, ' ');
+        if (!/[\u00C0-\u1EF9]/.test(stripped) && !/[A-Za-z]{4,}/.test(stripped)) {
+          const lead = line.match(/^\s*/)[0];
+          const trail = line.match(/\s*$/)[0];
+          return `${lead}$${trimmed}$${trail}`;
+        }
+        // Mixed prose + bare math: handle segments after ':' cleanly so labels like "Subtask 1:" stay text
+        return line.split(/(:)/).map((chunk) => {
+          if (chunk === ':' || !cmdRe.test(chunk)) return chunk;
+          const ct = chunk.trim();
+          const cStrip = ct.replace(/\\(?:text|mathrm|mathbf|operatorname)\{[^}]*\}/g, ' ').replace(/\\[A-Za-z]+/g, ' ');
+          if (!/[\u00C0-\u1EF9]/.test(cStrip) && !/[A-Za-z]{4,}/.test(cStrip)) {
+            return `${chunk.match(/^\s*/)[0]}$${ct}$${chunk.match(/\s*$/)[0]}`;
+          }
+          return chunk.replace(
+            /((?:(?<![A-Za-z\u00C0-\u1EF9])(?:\\[A-Za-z]+(?:\{[^}]*\})*|\d+(?:\.\d+)?(?:\^(?:\{[^}]+\}|[A-Za-z0-9-]+))?|[A-Za-z](?:_(?:\{[^}]+\}|[A-Za-z0-9]))?(?:\^(?:\{[^}]+\}|[A-Za-z0-9-]+))?)(?![A-Za-z\u00C0-\u1EF9])|[-+*/^_=<>(),.|\[\]{}\s])+)/g,
+            (seg) => {
+              if (!cmdRe.test(seg)) return seg;
+              const m = seg.match(/^(\s*[,;.]?\s*)([\s\S]*?)(\s*[,;.]?\s*)$/);
+              if (!m || !m[2].trim()) return seg;
+              return `${m[1]}$${m[2].trim()}$${m[3]}`;
+            }
+          );
+        }).join('');
+      }
+      function autoWrapBareLatex(src) {
+        const s = String(src || '');
+        if (!getBareTexCmdRe().test(s)) return s;
+        const parts = s.split(/(\$\$[\s\S]+?\$\$|\$(?:\\\$|[^$])+\$|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]|`[^`]*`)/g);
+        return parts.map((p, i) => (i % 2 === 1 ? p : p.split('\n').map(wrapBareLatexLine).join('\n'))).join('');
+      }
       function inlineMath(str) {
         // escape rồi cho phép **in đậm** / ==tô nền==; KaTeX auto-render sẽ tự quét DOM để tìm $...$/$$...$$.
         // Giữ nguyên dấu xuống dòng người dùng gõ (Enter) bằng cách đổi \n -> <br>, để có thể liệt kê từng dòng/bước
         // (ví dụ trong ô "Giải thích" test mẫu) mà không bị dồn lại thành một dòng duy nhất.
         // Công thức $...$/$$...$$ được stash tạm trước để xuống dòng BÊN TRONG công thức (vd \begin{cases}...)
         // không bị đổi thành <br>, tránh làm hỏng cú pháp LaTeX khiến KaTeX không nhận ra công thức nữa.
-        const raw = str || '';
+        const raw = autoWrapBareLatex(str || '');
         const mathList = [];
         const protectedStr = raw.replace(/\$\$[\s\S]+?\$\$|\$(?:\\\$|[^$])+\$/g, m => {
           mathList.push(esc(m));
@@ -5423,7 +5544,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
       }
       // trang riêng (dùng khi tắt tổng quan hoặc chọn "Tách sang trang riêng")
       function buildStoryPage(m) {
-        return `<article class="print-sheet paper-sheet rounded-3xl border border-stone-200 w-full max-w-[794px] mx-auto px-8 sm:px-12 py-9" style="margin:0 auto;">${buildStoryHTML(m)}</article>`;
+        return `<article class="print-sheet paper-sheet story-page rounded-3xl border border-stone-200 w-full max-w-[794px] mx-auto px-8 sm:px-12 py-10" style="margin:0 auto;">${buildStoryHTML(m)}</article>`;
       }
       function buildPlainStory(m) {
         if (!storyActive(m)) return '';
@@ -5517,7 +5638,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
       </section>`;
       }
       function buildCoverPage(m) {
-        return `<article class="print-sheet paper-sheet rounded-3xl border border-stone-200 w-full max-w-[794px] mx-auto px-8 sm:px-12 py-9" style="margin:0 auto;">${buildCoverHTML(m)}</article>`;
+        return `<article class="print-sheet paper-sheet cover-page rounded-3xl border border-stone-200 w-full max-w-[794px] mx-auto px-8 sm:px-12 py-10" style="margin:0 auto;">${buildCoverHTML(m)}</article>`;
       }
       function buildPlainCover(m) {
         m = _metaForLang(m);
@@ -7153,13 +7274,13 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
         const TAB_IC = { import: 'sparkles', meta: 'info', body: 'file', io: 'io', sub: 'list', solution: 'file', solx: 'bulb', watermark: 'sliders' };
         document.querySelectorAll('#formPanel .poke-tab').forEach(t => {
           const k = t.getAttribute('data-tab'); const box = t.querySelector('.poke-tab-icon');
-          if (box && TAB_IC[k]) box.innerHTML = ic(TAB_IC[k]);
+          if (box && TAB_IC[k]) box.innerHTML = k === 'import' ? '<i class="fa-solid fa-robot" aria-hidden="true" style="font-size:15px"></i>' : ic(TAB_IC[k]);
           if (k === 'watermark') t.querySelector('.poke-tab-label').textContent = 'Cài đặt';
           t.setAttribute('title', t.querySelector('.poke-tab-label').textContent);
         });
         document.querySelectorAll('#formPanel [data-panel]').forEach(p => {
           const k = p.getAttribute('data-panel'); const h = p.querySelector('.panel-heading-icon');
-          if (h && TAB_IC[k]) h.innerHTML = ic(TAB_IC[k]);
+          if (h && TAB_IC[k]) h.innerHTML = k === 'import' ? '<i class="fa-solid fa-robot" aria-hidden="true"></i>' : ic(TAB_IC[k]);
         });
 
         // ---------- 2) Thanh trên: icon đồng nhất + gom nhóm In/Xuất ----------
@@ -7295,8 +7416,35 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           sec.insertBefore(bar, frame);
           const host = document.createElement('div'); host.id = 'plainPreview'; host.className = 'no-print'; frame.after(host);
           const colorMultiHost = document.createElement('div'); colorMultiHost.id = 'colorMultiPreview'; colorMultiHost.className = 'no-print hidden';
+          const colorSingleFront = document.createElement('div'); colorSingleFront.id = 'colorSingleFront'; colorSingleFront.className = 'no-print hidden';
           const origSheet = document.getElementById('printSheet');
-          if (origSheet && origSheet.parentElement) origSheet.after(colorMultiHost);
+          if (origSheet && origSheet.parentElement) {
+            origSheet.before(colorSingleFront);
+            origSheet.after(colorMultiHost);
+          }
+          const drawColorSingleFront = () => {
+            const isPlain = document.body.classList.contains('v2-plain-view');
+            if (isPlain || multiPreviewOn) {
+              colorSingleFront.classList.add('hidden');
+              colorSingleFront.innerHTML = '';
+              return;
+            }
+            const locMeta = (typeof _metaForLang === 'function') ? _metaForLang(examMeta) : examMeta;
+            const frontChunks = [];
+            if (coverActive(examMeta)) frontChunks.push(`<div class="pt-cm-page">${buildCoverPage(locMeta)}</div>`);
+            if (storyActive(examMeta) && !storyOnCover(examMeta)) frontChunks.push(`<div class="pt-cm-page">${buildStoryPage(locMeta)}</div>`);
+            if (!frontChunks.length) {
+              colorSingleFront.classList.add('hidden');
+              colorSingleFront.innerHTML = '';
+              return;
+            }
+            colorSingleFront.innerHTML = frontChunks.join('');
+            colorSingleFront.classList.remove('hidden');
+            if (window.renderMathInElement) {
+              try { renderMathInElement(colorSingleFront, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '$', right: '$', display: false }], throwOnError: false }); } catch (e) { /* bỏ qua */ }
+            }
+          };
+          window.__drawColorSingleFront = drawColorSingleFront;
           let timer = null;
           let multiPreviewOn = false;
           let renderingColorMulti = false;
@@ -7354,10 +7502,12 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             const liveSheet = document.getElementById('printSheet');
             const isPlain = document.body.classList.contains('v2-plain-view');
             if (multiPreviewOn && !isPlain) {
+              colorSingleFront.classList.add('hidden');
               drawColorMulti();
             } else {
               colorMultiHost.classList.add('hidden');
               if (liveSheet) liveSheet.classList.remove('hidden');
+              drawColorSingleFront();
             }
             if (multiPreviewOn && isPlain) drawPlain();
           };
@@ -7824,6 +7974,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
               timer = setTimeout(() => {
                 if (document.body.classList.contains('v2-plain-view')) drawPlain();
                 else if (multiPreviewOn) drawColorMulti();
+                else drawColorSingleFront();
               }, 220);
             }
             return r;
@@ -8590,20 +8741,15 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           solChanged(true);
           { const nn = r.subs.filter(u => u.kind === 'note').length; toast('Đã nhập ' + (r.subs.length - nn) + ' subtask' + (nn ? ', ' + nn + ' nhận xét' : '') + ', ' + r.nCode + ' khối code.'); }
         }
-        function qiCardHtml() {
-          return `<div class="v2-card sol-qi-card"><div class="v2-card-t">${ic('bolt')}Nhập nhanh lời giải bằng <code>###</code></div>
-              <div class="sol-view-row"><button type="button" class="sol-btn sm${qiOpen ? ' pri' : ''}" data-a="qi-toggle">${ic(qiOpen ? 'chevron-up' : 'chevron-down')} ${qiOpen ? 'Thu gọn' : 'Mở khung nhập nhanh'}</button>
-                <span class="sol-hint">Dán cả lời giải một lần, chia mục bằng dòng <b>### Tên mục</b>.</span></div>
-              ${qiOpen ? `<textarea id="solQiTa" class="field-textarea sol-qi-ta sol-code-ta" rows="14" spellcheck="false" placeholder="### Subtask 1: $n \\le 1000$&#10;- Ý giải thích…&#10;&#10;### Code C++&#10;#include &lt;bits/stdc++.h&gt;&#10;…&#10;&#10;### Subtask 2&#10;…" style="margin-top:.5rem">${esc(qiText)}</textarea>
-              <div class="sol-qi-st" id="solQiSt">${esc(qiStatus(qiText))}</div>
-              <div class="sol-qi-opt"><label><input type="radio" name="qiMode" value="replace"${qiMode === 'replace' ? ' checked' : ''}> Thay các subtask hiện có</label><label><input type="radio" name="qiMode" value="append"${qiMode === 'append' ? ' checked' : ''}> Thêm vào cuối</label></div>
-              <div class="sol-view-row" style="margin-top:.5rem"><button type="button" class="sol-btn pri" data-a="qi-apply">${ic('wand-magic-sparkles')} Áp dụng</button><button type="button" class="sol-btn sm" data-a="qi-sample">${ic('file-lines')} Chèn mẫu</button><button type="button" class="sol-btn sm" data-a="qi-export">${ic('file-export')} Lấy từ lời giải hiện tại</button><button type="button" class="sol-btn sm" data-a="qi-clear">${ic('eraser')} Xoá ô</button></div>
-              <div class="sol-qi-ex"><b>Quy ước</b><br>
-                <code>### Tiêu đề</code> → tiêu đề mục · <code>### Nhận xét chung</code> (hoặc Ghi chú, Đánh giá…) → nhận xét chung<br>
-                <code>### tên bất kỳ</code> → subtask mới, các dòng bên dưới là ý giải thích (dùng <code>- ý</code>, <code>$công thức$</code> như thường)<br>
-                <code>### Code C++</code> / <code>Code Python</code> / <code>Code Pascal</code> / <code>Code Java</code> → toàn bộ phần dưới là khối code của subtask ngay trên<br>
-                Có thể chèn code ngay giữa ý bằng <code>&#96;&#96;&#96;cpp … &#96;&#96;&#96;</code> hoặc <code>[code:cpp] … [/code]</code>; dòng <code>###</code> nằm trong khối này không bị tách mục. Viết <code>&lt;### Tên mục&gt;</code> cũng được.</div>` : ''}
-            </div>`;
+        function qiDrawerHtml() {
+          if (!qiOpen) return '';
+          return `<div class="sol-qi-drawer">
+            <textarea id="solQiTa" class="field-textarea sol-qi-ta sol-code-ta" rows="12" spellcheck="false" placeholder="### Subtask 1: $n \\le 1000$&#10;- Ý giải thích…&#10;&#10;### Code C++&#10;#include &lt;bits/stdc++.h&gt;&#10;…&#10;&#10;### Subtask 2&#10;…">${esc(qiText)}</textarea>
+            <div class="sol-qi-st" id="solQiSt">${esc(qiStatus(qiText))}</div>
+            <div class="sol-qi-opt"><label><input type="radio" name="qiMode" value="replace"${qiMode === 'replace' ? ' checked' : ''}> Thay các subtask hiện có</label><label><input type="radio" name="qiMode" value="append"${qiMode === 'append' ? ' checked' : ''}> Thêm vào cuối</label></div>
+            <div class="sol-view-row" style="margin-top:.45rem"><button type="button" class="sol-btn pri" data-a="qi-apply">${ic('wand-magic-sparkles')} Áp dụng</button><button type="button" class="sol-btn sm" data-a="qi-sample">${ic('file-lines')} Chèn mẫu</button><button type="button" class="sol-btn sm" data-a="qi-export">${ic('file-export')} Lấy từ lời giải hiện tại</button><button type="button" class="sol-btn sm" data-a="qi-clear">${ic('eraser')} Xoá ô</button></div>
+            <div class="sol-qi-ex"><b>Quy ước:</b> <code>### Tiêu đề</code> · <code>### Nhận xét chung</code> · <code>### Subtask ...</code> · <code>### Code C++ / Python / Pascal / Java</code> · hoặc khối <code>&#96;&#96;&#96;cpp … &#96;&#96;&#96;</code>.</div>
+          </div>`;
         }
         function paintEditor() {
           const host = $q('solxBody'); if (!host) return;
@@ -8611,33 +8757,32 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           const p = problems[activeProblemIdx];
           const liveT = ($q('f-title') || {}).value; const autoHead = `Bài ${activeProblemIdx + 1}: ${(liveT || '').trim() || (p && p.name) || ''}`;
           host.innerHTML = `
-            <div class="v2-card sol-intro">
-              <div class="v2-card-t">${ic('lightbulb')}Lời giải của bài đang mở</div>
+            <div class="sol-ctrl-card">
               <label class="sol-fld"><span>Tiêu đề mục trong tài liệu lời giải</span><input class="field-input" data-id="head" data-f="head" value="${ea(sol.head)}" placeholder="${ea(autoHead)} (để trống = tự động)"></label>
-              <div class="sol-view-row">
-                <span>Xem trước:</span>
-                <button type="button" class="sol-btn sm" data-a="view" data-v="sol">${ic('eye')} Chỉ lời giải</button>
-                <button type="button" class="sol-btn sm" data-a="view" data-v="both">${ic('layer-group')} Đề + lời giải</button>
-                <button type="button" class="sol-btn sm" data-a="goprint">${ic('print')} Cài đặt in lời giải</button>
+              <div class="sol-ctrl-bar">
+                <div class="sol-view-row">
+                  <button type="button" class="sol-btn sm" data-a="view" data-v="sol">${ic('eye')} Chỉ lời giải</button>
+                  <button type="button" class="sol-btn sm" data-a="view" data-v="both">${ic('layer-group')} Đề + lời giải</button>
+                  <button type="button" class="sol-btn sm" data-a="goprint">${ic('print')} Cài đặt in</button>
+                </div>
+                <button type="button" class="sol-btn sm${qiOpen ? ' pri' : ''}" data-a="qi-toggle">${ic('bolt')} ${qiOpen ? 'Ẩn nhập nhanh' : 'Nhập nhanh ###'}</button>
               </div>
+              ${qiDrawerHtml()}
             </div>
-            ${qiCardHtml()}
-            ${sol.subs.length ? sol.subs.map((u, ui) => subHtml(u, ui)).join('') : `<div class="v2-card sol-empty">
-              <div class="sol-empty-stage">
-                <span class="sol-empty-ring"></span>
-                <span class="sol-empty-ring r2"></span>
-                <img class="sol-empty-mew" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/151.png" alt="Mew" onerror="this.remove()">
+            ${sol.subs.length ? sol.subs.map((u, ui) => subHtml(u, ui)).join('') : `<div class="sol-empty-clean">
+              <div class="sol-empty-art">
+                <img src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/151.png" alt="Mew" onerror="this.remove()">
               </div>
               <b>Bài này chưa có lời giải</b>
-              <p>Chia lời giải thành các subtask (mỗi subtask có ý giải thích và code mẫu), đồng bộ trực tiếp sang PDF &amp; Word lời giải.</p>
+              <p>Chia lời giải thành từng subtask (kèm ý giải thích &amp; code mẫu), tự đồng bộ sang PDF &amp; Word.</p>
               <div class="sol-empty-actions">
                 <button type="button" class="sol-btn pri" data-a="sub-add">${ic('list-check')} Thêm Subtask đầu tiên</button>
                 <button type="button" class="sol-btn" data-a="note-add">${ic('comment-dots')} Thêm Nhận xét</button>
               </div>
             </div>`}
-            <div class="sol-add">${addMenu
+            ${sol.subs.length ? `<div class="sol-add">${addMenu
               ? `<span class="sol-hint" style="align-self:center">Thêm mục:</span><button type="button" class="sol-btn pri" data-a="sub-add">${ic('list-check')} Subtask</button><button type="button" class="sol-btn pri" data-a="note-add">${ic('comment-dots')} Nhận xét</button><button type="button" class="sol-btn sm" data-a="add-menu">Huỷ</button>`
-              : `<button type="button" class="sol-btn pri" data-a="add-menu">＋ Thêm mục</button>`}</div>
+              : `<button type="button" class="sol-btn pri" data-a="add-menu">＋ Thêm mục</button>`}</div>` : ''}
             <details class="sol-cheat"><summary>Cú pháp nhanh trong ô “Ý giải thích”</summary>
               <ul>
                 <li><code>- ý</code> → gạch đầu dòng “−”; <code>+ ý</code> (hoặc thụt 2 dấu cách) → ý cấp 2 “+”</li>
@@ -9215,7 +9360,13 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           const prevOvMode = solHook.mode ? null : null;
 
           const items = [];
-          if (scope === 'current') {
+          if (Array.isArray(o.items) && o.items.length) {
+            o.items.forEach(({ fi, pi }) => {
+              if (folders[fi] && folders[fi].problems && folders[fi].problems[pi]) {
+                items.push({ fi, pi });
+              }
+            });
+          } else if (scope === 'current') {
             items.push({ fi: activeFolderIdx, pi: activeProblemIdx });
           } else if (scope === 'all') {
             folders.forEach((f, fi) => (f.problems || []).forEach((_, pi) => items.push({ fi, pi })));
@@ -9224,6 +9375,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
           }
           if (!items.length) return null;
 
+          const includeFront = !o.skipFront;
           const srcMeta = folders[items[0].fi].examMeta || defaultExamMeta();
           const total = items.length;
           const multiFolder = new Set(items.map((x) => x.fi)).size > 1;
@@ -9242,13 +9394,13 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
                 const sa = solHook.afterPlain(items);
                 if (sa) parts.push(sa);
               } else {
-                if (coverActive(srcMeta)) parts.push(buildPlainCover(srcMeta));
-                if (srcMeta.examHeaderEnabled) parts.push(buildPlainHeader(srcMeta, total));
-                if (hasOverview) {
+                if (includeFront && coverActive(srcMeta)) parts.push(buildPlainCover(srcMeta));
+                if (includeFront && srcMeta.examHeaderEnabled) parts.push(buildPlainHeader(srcMeta, total));
+                if (includeFront && hasOverview) {
                   const po = getPlainOvOpts();
                   parts.push(buildPlainOverview(items, srcMeta, true, { time: po.time, mem: po.mem }));
                 }
-                if (storyActive(srcMeta) && !storyOnCover(srcMeta)) parts.push(buildPlainStory(srcMeta));
+                if (includeFront && storyActive(srcMeta) && !storyOnCover(srcMeta)) parts.push(buildPlainStory(srcMeta));
                 items.forEach(({ fi, pi }, i) => {
                   const pObj = folders[fi].problems[pi];
                   const st = _stateForLang(pObj, pObj.state || blankState());
@@ -9277,9 +9429,9 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
                 forceSolutionOverride = prevF;
                 if (sa) parts.push({ html: sa, ov: false, sol: true });
               } else {
-                if (coverActive(srcMeta)) parts.push({ html: buildCoverPage(srcMeta), ov: false, cover: true });
-                if (hasOverview) parts.push({ html: buildOverviewHTML(items, srcMeta), ov: true });
-                if (storyActive(srcMeta) && !storyOnCover(srcMeta) && (srcMeta.storySeparatePage || !hasOverview)) {
+                if (includeFront && coverActive(srcMeta)) parts.push({ html: buildCoverPage(srcMeta), ov: false, cover: true });
+                if (includeFront && hasOverview) parts.push({ html: buildOverviewHTML(items, srcMeta), ov: true });
+                if (includeFront && storyActive(srcMeta) && !storyOnCover(srcMeta) && (srcMeta.storySeparatePage || !hasOverview)) {
                   parts.push({ html: buildStoryPage(srcMeta), ov: false, story: true });
                 }
                 let k = 0;
@@ -9401,7 +9553,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             ];
             const parts = await Promise.all(cssFiles.map(async (u) => {
               try {
-                const r = await fetch(u, { cache: 'force-cache' });
+                const r = await fetch(u, { cache: 'no-store' });
                 return r.ok ? `/* === ${u} === */\n` + await r.text() : '';
               } catch { return ''; }
             }));
@@ -9413,6 +9565,8 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             includeSolutions: solutionsOnly ? true : includeSolutions,
             solutionsOnly,
             scope,
+            items: o.items,
+            skipFront: Boolean(o.skipFront),
             pageBreakEach: o.pageBreakEach !== false,
           });
           if (!res || !res.container) return null;
@@ -9489,7 +9643,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
             .map((v) => { const val = rootCs.getPropertyValue(v).trim(); return val ? `${v}: ${val};` : ''; })
             .filter(Boolean).join(' ');
           const rootStyle = document.documentElement.getAttribute('style') || '';
-          const dynIds = ['plainPageStyle', 'printCfgStyle', 'pf-style', 'fontVarStyle', 'solPrintStyle'];
+          const dynIds = ['plainPageStyle', 'printCfgStyle', 'pf-style', 'fontVarStyle', 'solPrintStyle', 'pkQrCss'];
           const dynStyles = dynIds.map((id) => {
             const el = document.getElementById(id);
             return el && el.textContent ? `/* #${id} */\n${el.textContent}` : '';
@@ -9584,14 +9738,95 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
   <style>${window.__pkExactCssCache}</style>
   <style>${dynStyles}\n${plainPageFallback}</style>
   <style>
-    html, body { background: #ffffff !important; background-image: none !important; color: #000000 !important; margin: 0 !important; padding: 0 !important; }
-    #printAllContainer { display: block !important; position: static !important; width: 100% !important; margin: 0 !important; padding: 0 !important; background: #ffffff !important; zoom: 1 !important; transform: none !important; }
-    .print-sheet { box-shadow: none !important; border: 0 !important; border-radius: 0 !important; max-width: 100% !important; width: 100% !important; margin: 0 !important; padding: 0 !important; background: #ffffff !important; }
-    .plain-doc { max-width: 100% !important; width: 100% !important; margin: 0 !important; padding: 0 !important; background: #ffffff !important; }
+    @page { size: A4 portrait; margin: 14mm 14mm 16mm; }
+    *, *::before, *::after {
+      box-sizing: border-box !important;
+      -webkit-print-color-adjust: exact !important;
+      print-color-adjust: exact !important;
+    }
+    html, body {
+      background: #ffffff !important;
+      background-image: none !important;
+      color: ${mode === 'plain' ? '#000000' : '#0F172A'} !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      width: 100% !important;
+    }
+    #printAllContainer {
+      display: block !important;
+      position: static !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      zoom: 1 !important;
+      transform: none !important;
+    }
+    body.printing-all #printAllContainer .print-multi-page {
+      zoom: 1 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      border: 0 !important;
+      box-shadow: none !important;
+    }
+    .print-sheet {
+      box-shadow: none !important;
+      border: 0 !important;
+      border-radius: 0 !important;
+      max-width: 100% !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      zoom: 1 !important;
+    }
+    .print-sheet.cover-page,
+    .print-sheet.story-page {
+      padding: 0 !important;
+      min-height: auto !important;
+    }
+    .cover-card {
+      min-height: 0 !important;
+      padding: 2.2rem 2rem 1.8rem !important;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+    .plain-doc {
+      max-width: 100% !important;
+      width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #ffffff !important;
+      color: #000000 !important;
+    }
+    ${mode === 'plain' ? `
+    .plain-doc { page: plainexam; }
+    .plain-doc table { width: 100% !important; border-collapse: collapse !important; }
+    .plain-doc pre, .plain-doc code { white-space: pre-wrap !important; word-break: break-word !important; }
+    ` : `
+    table { width: 100%; border-collapse: collapse; }
+    pre { white-space: pre-wrap; word-break: break-word; }
+    `}
+    thead { display: table-header-group; }
+    tr, .avoid-break, .callout-note, .solution-block, .story-card, .ef-end-block {
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+    h1, h2, h3, h4, .doc-subhead {
+      break-after: avoid;
+      page-break-after: avoid;
+    }
+    img { max-width: 100%; height: auto; }
     .print-multi-page.page-break { break-before: page; page-break-before: always; }
-    ${mode === 'color' ? 'body.printing-all #printAllContainer .print-multi-page { zoom: 0.8 !important; }' : ''}
+    .pk-qr-card { --qr-sz: 78px; position: relative !important; display: inline-flex !important; align-items: center !important; justify-content: center !important; width: calc(var(--qr-sz) + 14px) !important; height: calc(var(--qr-sz) + 14px) !important; padding: 7px !important; border-radius: 10px !important; border: 1.25px solid #334155 !important; background: #fff !important; box-sizing: border-box !important; flex-shrink: 0 !important; }
+    .pk-qr-img { display: block !important; width: var(--qr-sz) !important; height: var(--qr-sz) !important; border-radius: 4px !important; object-fit: contain !important; image-rendering: pixelated !important; }
+    .pk-qr-shield { position: absolute !important; left: 50% !important; top: 50% !important; transform: translate(-50%, -50%) !important; width: calc(var(--qr-sz) * 0.27) !important; height: calc(var(--qr-sz) * 0.27) !important; min-width: 18px !important; min-height: 18px !important; max-width: 44px !important; max-height: 44px !important; border-radius: 26% !important; background: #fff !important; border: 1.4px solid #0F172A !important; padding: 2px !important; box-sizing: border-box !important; display: flex !important; align-items: center !important; justify-content: center !important; pointer-events: none !important; }
+    .pk-qr-logo { display: block !important; width: 100% !important; height: 100% !important; object-fit: contain !important; border-radius: 20% !important; }
     .katex-mathml { position: absolute !important; clip: rect(1px,1px,1px,1px) !important; padding: 0 !important; border: 0 !important; height: 1px !important; width: 1px !important; overflow: hidden !important; }
-    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
     .no-print, .solution-hide-print { display: none !important; }
     @media screen {
       body { background: #eef4fc !important; padding: 20px !important; }
@@ -9600,6 +9835,7 @@ explain: Dữ liệu chứa ký tự # nên được đặt trong khối rào b�
     @media print {
       body { background: #fff !important; padding: 0 !important; }
       #printAllContainer { max-width: none !important; padding: 0 !important; box-shadow: none !important; border-radius: 0 !important; }
+      .katex-display { overflow: visible !important; }
     }
   </style>
 </head>

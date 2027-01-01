@@ -13,6 +13,8 @@ import {
 } from './compile-service.js';
 import { getSinhtestRuntimeInfo, mountSinhtestRoutes, stopSinhtestWorker } from './sinhtest-service.js';
 import { mountShareRoutes } from './share-service.js';
+import { mountSupabaseStorageRoutes } from './storage-supabase.js';
+import { mountGDriveStorageRoutes } from './storage-gdrive.js';
 import {
   convertCodeWithGemini,
   generateCheckerWithGemini,
@@ -147,7 +149,7 @@ app.use('/api', (req: Request, res: Response, next: NextFunction) => {
   if (isAllowed) {
     res.setHeader('Access-Control-Allow-Origin', allowAll ? '*' : origin);
     res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, DELETE, OPTIONS');
     res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Accept, X-Session, X-Token');
     res.setHeader('Access-Control-Max-Age', '86400');
   }
@@ -565,6 +567,8 @@ mountSinhtestRoutes(app);
 app.post('/api/share', shareRateLimiter);
 app.post('/api/share/:id/update', shareRateLimiter);
 mountShareRoutes(app);
+mountSupabaseStorageRoutes(app);
+mountGDriveStorageRoutes(app);
 
 // ---------- Chặn truy cập tệp nhạy cảm / mã nguồn server / rác test ----------
 const BLOCKED_PREFIXES = [

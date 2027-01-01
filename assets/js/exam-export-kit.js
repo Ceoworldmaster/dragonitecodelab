@@ -988,16 +988,17 @@
     }
 
     if (scope === 'all') {
-      const allProbs = [];
-      bundle.folders.forEach((f) => {
+      const entries = [];
+      bundle.folders.forEach((f, fi) => {
         (f.problems || []).forEach((pr, pi) => {
           if (pr && pr.state) {
-            const np = normalizeProblemFromState(pr.state, pr.name, allProbs.length);
+            const np = normalizeProblemFromState(pr.state, pr.name, entries.length);
             np._folderName = f.name || '';
-            allProbs.push(np);
+            entries.push({ fi, pi, rawCode: np.code, prob: np });
           }
         });
       });
+      const allProbs = assignUniqueExportCodes(entries).map((e) => Object.assign({}, e.prob, { code: e.exportCode }));
       if (!allProbs.length) allProbs.push(readCurrentProblemFromPage());
       return {
         scope: 'all',
@@ -1011,9 +1012,11 @@
     }
 
     // Default: 'folder' (all problems inside the currently open folder)
-    const fProbs = (activeF.problems || []).map((pr, pi) =>
-      pr && pr.state ? normalizeProblemFromState(pr.state, pr.name, pi) : readCurrentProblemFromPage()
-    );
+    const fEntries = (activeF.problems || []).map((pr, pi) => {
+      const np = pr && pr.state ? normalizeProblemFromState(pr.state, pr.name, pi) : readCurrentProblemFromPage();
+      return { fi: bundle.activeFolderIdx || 0, pi, rawCode: np.code, prob: np };
+    });
+    const fProbs = assignUniqueExportCodes(fEntries).map((e) => Object.assign({}, e.prob, { code: e.exportCode }));
     if (!fProbs.length) fProbs.push(readCurrentProblemFromPage());
     return {
       scope: 'folder',
@@ -1855,17 +1858,19 @@
       .code-pill{width:fit-content;margin:0 auto 14px;padding:3px 12px;border-radius:999px;background:#DBEAFE;color:#1E3A8A;font-weight:800;font-size:12px;letter-spacing:.08em}
       h3{color:#0F2957;font-size:15px;margin:16px 0 6px;border-bottom:2px solid #DBEAFE;padding-bottom:3px}
       h4{color:#1E3A8A;font-size:14px;margin:10px 0 4px}
-      table{width:100%;border-collapse:collapse;margin:8px 0 12px}
+      p{margin:0 0 8px}
+      table{width:100%;border-collapse:collapse;margin:8px 0 12px;table-layout:auto}
       th,td{border:1px solid #94A3B8;padding:7px 9px;vertical-align:middle;font-size:13px}
       th{background:#E0EAFA;color:#0F2957;font-weight:800;text-align:center;border-bottom:2px solid #1E3A8A}
       tbody tr:nth-child(even) td{background:#F8FAFC}
       .inl-code{font-family:'JetBrains Mono','Courier New',monospace;font-size:.9em;background:#F1F5F9;color:#0F2957;padding:1px 5px;border-radius:4px}
-      .note-box{margin-top:12px;padding:8px 12px;border-left:4px solid #3B82F6;background:#F8FAFC;color:#334155;font-size:13px}
+      .note-box{margin-top:12px;padding:8px 12px;border-left:4px solid #3B82F6;background:#F8FAFC;color:#334155;font-size:13px;break-inside:avoid}
       .sol-box{margin-top:18px;padding:12px 16px;border:1.5px solid #DDD6FE;border-left:5px solid #7C3AED;background:#FAF5FF;border-radius:10px}
       .sol-box h3{color:#5B21B6;border-bottom-color:#DDD6FE;margin-top:0}
+      .sol-sec{break-inside:avoid}
       .sol-cap{font-size:12px;font-style:italic;color:#64748B;margin:6px 0 2px}
-      .code-box{background:#0F172A;color:#E2E8F0;padding:10px 12px;border-radius:8px;overflow:auto;font-family:'JetBrains Mono','Courier New',monospace;font-size:12px;line-height:1.5;margin:6px 0}
-      @media print{body{background:#fff;padding:0}.sheet{box-shadow:none;padding:0;border-radius:0;zoom:0.8}.code-box{background:#F8FAFC;color:#0F172A;border:1px solid #CBD5E1}}
+      .code-box{background:#0F172A;color:#E2E8F0;padding:10px 12px;border-radius:8px;overflow:auto;font-family:'JetBrains Mono','Courier New',monospace;font-size:12px;line-height:1.5;margin:6px 0;white-space:pre-wrap;word-break:break-word;break-inside:avoid}
+      @media print{body{background:#fff;padding:0}.sheet{max-width:none;width:100%;box-shadow:none;padding:0;border-radius:0;zoom:1}.code-box{background:#F8FAFC;color:#0F172A;border:1px solid #CBD5E1}}
     `;
     const plainCss = `
       body{font-family:'Times New Roman',serif;color:#000;background:#fff;padding:24px;margin:0;line-height:1.52}
@@ -1878,15 +1883,17 @@
       .code-pill{text-align:center;font-weight:700;font-size:12px;margin-bottom:12px;letter-spacing:.06em}
       h3{font-size:14.5px;margin:14px 0 5px;text-decoration:underline}
       h4{font-size:13.5px;margin:8px 0 3px}
-      table{width:100%;border-collapse:collapse;margin:8px 0 10px}
+      p{margin:0 0 8px}
+      table{width:100%;border-collapse:collapse;margin:8px 0 10px;table-layout:auto}
       th,td{border:1px solid #000;padding:6px 8px;vertical-align:middle;font-size:13px}
       th{background:#F1F5F9;text-align:center;font-weight:700}
       .inl-code{font-family:'Courier New',monospace;font-size:.92em}
-      .note-box{margin-top:10px;padding:6px 10px;border-left:2px solid #000;font-style:italic;font-size:13px}
+      .note-box{margin-top:10px;padding:6px 10px;border-left:2px solid #000;font-style:italic;font-size:13px;break-inside:avoid}
       .sol-box{margin-top:16px;padding-top:10px;border-top:1.5px dashed #000}
+      .sol-sec{break-inside:avoid}
       .sol-cap{font-size:12px;font-style:italic;margin:6px 0 2px}
-      .code-box{border:1px solid #000;padding:8px 10px;font-family:'Courier New',monospace;font-size:12px;white-space:pre-wrap;word-break:break-word;margin:6px 0}
-      @media print{body{padding:0}.sheet{padding:0}}
+      .code-box{border:1px solid #000;padding:8px 10px;font-family:'Courier New',monospace;font-size:12px;white-space:pre-wrap;word-break:break-word;margin:6px 0;break-inside:avoid}
+      @media print{body{padding:0}.sheet{max-width:none;width:100%;padding:0}}
     `;
 
     const katexHead = `
@@ -1936,11 +1943,16 @@ document.addEventListener('DOMContentLoaded', function () {
 
     return `<!doctype html><html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escHtml(docTitle)}${includeSol ? ' — Đáp án' : ''}</title>${fontHead}${katexHead}
 <style>
-  @page{size:A4;margin:16mm}
+  @page{size:A4 portrait;margin:14mm 14mm 16mm}
+  *,*::before,*::after{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   ${isColor ? colorCss : plainCss}
   .c{text-align:center}.mono{font-family:'Courier New',monospace}.ind{text-indent:1.5em;text-align:justify;margin:0 0 8px}
-  pre{margin:0;font-family:'Courier New',monospace;white-space:pre-wrap;font-size:12.5px}
+  pre{margin:0;font-family:'Courier New',monospace;white-space:pre-wrap;word-break:break-word;font-size:12.5px}
   ul{margin:4px 0 8px 1.4em;padding:0}li{margin-bottom:3px;font-size:13.5px}
+  thead{display:table-header-group}
+  tr{break-inside:avoid;page-break-inside:avoid}
+  h1,h2,h3,h4{break-after:avoid;page-break-after:avoid}
+  img{max-width:100%;height:auto}
   .katex-display{margin:.6em 0;overflow-x:auto;overflow-y:hidden}
   .katex-mathml{position:absolute!important;clip:rect(1px,1px,1px,1px)!important;padding:0!important;border:0!important;height:1px!important;width:1px!important;overflow:hidden!important}
   .ef-end-block{margin-top:26px;text-align:center;break-inside:avoid;page-break-inside:avoid}
@@ -1952,6 +1964,10 @@ document.addEventListener('DOMContentLoaded', function () {
   .ef-qr-wrap{margin-top:12px;display:inline-flex;flex-direction:column;align-items:center;padding:6px;border:1px solid #CBD5E1;border-radius:8px;background:#fff}
   .ef-qr-img{display:block;width:var(--ef-qr-sz,76px);height:var(--ef-qr-sz,76px);background:#fff}
   .ef-qr-lbl{font-size:11px;font-weight:700;color:#334155;margin-top:4px}
+  .pk-qr-card{--qr-sz:78px;position:relative;display:inline-flex;align-items:center;justify-content:center;width:calc(var(--qr-sz) + 14px);height:calc(var(--qr-sz) + 14px);padding:7px;border-radius:10px;border:1.25px solid #334155;background:#fff!important;box-sizing:border-box;flex-shrink:0}
+  .pk-qr-img{display:block;width:var(--qr-sz)!important;height:var(--qr-sz)!important;border-radius:4px;object-fit:contain;image-rendering:pixelated}
+  .pk-qr-shield{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:calc(var(--qr-sz) * 0.27);height:calc(var(--qr-sz) * 0.27);min-width:18px;min-height:18px;max-width:44px;max-height:44px;border-radius:26%;background:#fff!important;border:1.4px solid #0F172A;padding:2px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;pointer-events:none}
+  .pk-qr-logo{display:block!important;width:100%!important;height:100%!important;object-fit:contain!important;border-radius:20%}
   .page-break{page-break-before:always;break-before:page}
   .page-break-after{page-break-after:always;break-after:page}
   .no-p{max-width:820px;margin:0 auto 12px;text-align:right}
@@ -1975,21 +1991,68 @@ document.addEventListener('DOMContentLoaded', function () {
     return m ? Math.max(16, Number(m[1])) : 256;
   }
 
+  function assignUniqueExportCodes(entries) {
+    // Count how many distinct folders (or duplicate entries) share each raw problem code
+    const codeFolders = new Map();
+    const codeCounts = new Map();
+    entries.forEach((e) => {
+      const raw = safeSlug(e.rawCode || (e.prob && e.prob.code), `BAI${(e.pi || 0) + 1}`).toUpperCase();
+      e._rawCode = raw;
+      if (!codeFolders.has(raw)) codeFolders.set(raw, new Set());
+      codeFolders.get(raw).add(e.fi);
+      codeCounts.set(raw, (codeCounts.get(raw) || 0) + 1);
+    });
+    const used = new Set();
+    return entries.map((e) => {
+      const raw = e._rawCode;
+      const collide = codeFolders.get(raw).size > 1 || codeCounts.get(raw) > 1;
+      const fNum = String((e.fi || 0) + 1).padStart(2, '0');
+      let exp = collide ? `${fNum}_${raw}` : raw;
+      if (used.has(exp)) {
+        exp = `${fNum}_${String((e.pi || 0) + 1).padStart(2, '0')}_${raw}`;
+      }
+      used.add(exp);
+      return Object.assign({}, e, { exportCode: exp, collided: collide });
+    });
+  }
+
+  function buildPackagePrefix(assigned) {
+    if (!assigned || !assigned.length) return 'POKELAB_DE';
+    const codes = assigned.map((e) => e.exportCode);
+    if (codes.length === 1) return codes[0];
+    if (codes.length <= 3) return codes.join('_');
+    return `${codes.slice(0, 3).join('_')}_${codes.length}BAI`;
+  }
+
   // ---------- Full Contest Package (.zip) — EVERYTHING Bundled! ----------
   function buildContestPackageFiles(opts) {
     const o = opts || {};
-    const bundle = o.problem
-      ? {
-          scope: 'custom',
-          slug: safeSlug(o.code || o.problem.code, 'PROB').toUpperCase(),
-          title: o.problem.title || o.problem.code,
-          examMeta: o.examMeta || {},
-          problems: [Object.assign({}, readCurrentProblemFromPage(), o.problem)],
-          importJson: null,
-        }
-      : readExportScope(o.scope || 'folder');
+    const bundle = o.customBundle
+      ? o.customBundle
+      : o.problem
+        ? {
+            scope: 'custom',
+            slug: safeSlug(o.code || o.problem.code, 'PROB').toUpperCase(),
+            title: o.problem.title || o.problem.code,
+            examMeta: o.examMeta || {},
+            problems: [Object.assign({}, readCurrentProblemFromPage(), o.problem)],
+            importJson: null,
+          }
+        : readExportScope(o.scope || 'folder');
 
-    const probs = bundle.problems.length ? bundle.problems : [readCurrentProblemFromPage()];
+    const rawProbs = bundle.problems.length ? bundle.problems : [readCurrentProblemFromPage()];
+    // Guarantee every problem inside the ZIP gets a strictly unique folder code (no duplicate file paths ever)
+    const seenPkgCodes = new Set();
+    const probs = rawProbs.map((p, idx) => {
+      const base = safeSlug(p && p.code, `BAI${idx + 1}`).toUpperCase();
+      let uniq = base;
+      let n = 2;
+      while (seenPkgCodes.has(uniq)) {
+        uniq = `${base}_${String(n++).padStart(2, '0')}`;
+      }
+      seenPkgCodes.add(uniq);
+      return uniq === base && p && p.code === uniq ? p : Object.assign({}, p, { code: uniq });
+    });
     const firstCode = safeSlug(o.code || (probs[0] && probs[0].code), 'PROB').toUpperCase();
     const pkgSlug = safeSlug(o.pkgName || (probs.length === 1 ? firstCode : bundle.slug), firstCode).toUpperCase();
     const filePrefix = probs.length === 1 ? firstCode : pkgSlug;
@@ -2008,28 +2071,85 @@ document.addEventListener('DOMContentLoaded', function () {
 
     const files = [];
     const docOptsBase = { examMeta: bundle.examMeta, docTitle: bundle.title, pageBreakEach, efCfg: o.efCfg, qrBytes: o.qrBytes };
+    const useChk = Boolean(o.useChecker || (window.PokeChecker && window.PokeChecker.loadState().enabled));
 
-    // 1. 01_De_Thi/ — EXACTLY 5 files (when editorial exists):
-    //    [CODE]_color.pdf, [CODE]_raw.pdf, [CODE].docx, [CODE]_editorial.pdf, [CODE]_editorial.docx
-    if (incDocx) {
+    // Global combined DOCX (only when multi-problem; single problem already gets its own inside [CODE]/01_De_Thi/)
+    if (incDocx && probs.length > 1) {
       const docxMain = buildDocxBlob(probs, Object.assign({}, docOptsBase, { includeSolution: false }));
-      files.push({ name: `${pkgSlug}/01_De_Thi/${filePrefix}.docx`, data: docxMain });
+      files.push({ name: `${pkgSlug}/00_Tong_Hop/${filePrefix}.docx`, data: docxMain });
       if (incSol) {
         const docxEd = buildDocxBlob(probs, Object.assign({}, docOptsBase, { solutionOnly: true }));
-        files.push({ name: `${pkgSlug}/01_De_Thi/${filePrefix}_editorial.docx`, data: docxEd });
+        files.push({ name: `${pkgSlug}/00_Tong_Hop/${filePrefix}_editorial.docx`, data: docxEd });
       }
     }
 
-    // 2. 02_Test_Va_Cham/ — Samples + Generated Tests + Judge Configs together!
-    const useChk = Boolean(o.useChecker || (window.PokeChecker && window.PokeChecker.loadState().enabled));
-    probs.forEach((p) => {
-      const code = safeSlug(p.code, 'PROB').toUpperCase();
+    // Per-problem dedicated folder: [PKG_SLUG]/[CODE]/
+    probs.forEach((p, idx) => {
+      const code = safeSlug(p.code, `BAI${idx + 1}`).toUpperCase();
+      const pRoot = `${pkgSlug}/${code}`;
       const tl = o.timeLimit || parseTimeSec(p.timeLimit);
       const ml = o.memLimit || parseMemMb(p.memLimit);
+      const pHasEd = Array.isArray(p.solutionSections) && p.solutionSections.length > 0;
 
+      // 1. Per-problem README.md
+      files.push({
+        name: `${pRoot}/README.md`,
+        data: [
+          `# \`${code}\` — ${p.title || code}`,
+          '',
+          `| Thông số | Giá trị |`,
+          `| :--- | :--- |`,
+          `| **Mã bài** | \`${code}\` |`,
+          `| **Tệp dữ liệu** | \`${code}.INP\` / \`${code}.OUT\` |`,
+          `| **Giới hạn thời gian** | ${tl}s |`,
+          `| **Giới hạn bộ nhớ** | ${ml} MB |`,
+          `| **Test mẫu** | ${(p.samples || []).length} cặp |`,
+          `| **Subtask** | ${(p.subtasks || []).length} mức |`,
+          `| **Lời giải** | ${pHasEd ? 'Có kèm lời giải' : 'Chưa có'} |`,
+          '',
+          '## Cấu trúc thư mục bài này',
+          '',
+          '```text',
+          `${code}/`,
+          '├── README.md',
+          ...(incJson && p.rawState ? [`├── ${code}_import.json`] : []),
+          ...(incDocx ? ['├── 01_De_Thi/  (PDF màu, PDF thuần, DOCX & editorial nếu có)'] : []),
+          ...(incJudge || incSamples ? ['├── 02_Test_Va_Cham/'] : []),
+          ...(incCode ? ['└── 03_Code/'] : []),
+          '```',
+        ].join('\n') + '\n',
+      });
+
+      // 2. Per-problem importable JSON (v2)
+      if (incJson && p.rawState) {
+        files.push({
+          name: `${pRoot}/${code}_import.json`,
+          data: JSON.stringify({
+            version: 2,
+            folders: [{
+              name: p.title || code,
+              color: '#1E3A8A',
+              activeProblemIdx: 0,
+              examMeta: bundle.examMeta || {},
+              problems: [{ name: p.title || code, state: p.rawState }],
+            }],
+          }, null, 2) + '\n',
+        });
+      }
+
+      // 3. Per-problem 01_De_Thi/ (DOCX)
+      if (incDocx) {
+        const pDocOpts = { examMeta: bundle.examMeta, docTitle: p.title || code, pageBreakEach: false, efCfg: o.efCfg, qrBytes: o.qrBytes };
+        files.push({ name: `${pRoot}/01_De_Thi/${code}.docx`, data: buildDocxBlob([p], Object.assign({}, pDocOpts, { includeSolution: false })) });
+        if (pHasEd && o.includeSolution !== false) {
+          files.push({ name: `${pRoot}/01_De_Thi/${code}_editorial.docx`, data: buildDocxBlob([p], Object.assign({}, pDocOpts, { solutionOnly: true })) });
+        }
+      }
+
+      // 4. Per-problem 02_Test_Va_Cham/ (Judge configs + Samples + Generated tests)
       if (incJudge) {
         files.push({
-          name: `${pkgSlug}/02_Test_Va_Cham/${code}/problem.yaml`,
+          name: `${pRoot}/02_Test_Va_Cham/problem.yaml`,
           data: [
             `code: "${code}"`,
             `title: "${String(p.title || code).replace(/"/g, '\\"')}"`,
@@ -2043,11 +2163,11 @@ document.addEventListener('DOMContentLoaded', function () {
           ].filter(Boolean).join('\n') + '\n',
         });
         files.push({
-          name: `${pkgSlug}/02_Test_Va_Cham/${code}/config.ini`,
+          name: `${pRoot}/02_Test_Va_Cham/config.ini`,
           data: `[Settings]\nTimeLimit=${tl}\nMemoryLimit=${ml}\nInputFile=${code}.INP\nOutputFile=${code}.OUT\nChecker=${useChk ? 'checker.exe' : 'ncmp'}\nUseStandardIO=0\n`,
         });
         files.push({
-          name: `${pkgSlug}/02_Test_Va_Cham/${code}/domjudge.ini`,
+          name: `${pRoot}/02_Test_Va_Cham/domjudge.ini`,
           data: `probid=${code}\nname='${String(p.title || code).replace(/'/g, '')}'\ntimelimit=${tl}\nmemlimit=${ml}\n${useChk ? 'special_run=checker\n' : ''}`,
         });
       }
@@ -2055,31 +2175,39 @@ document.addEventListener('DOMContentLoaded', function () {
       if (incSamples) {
         (p.samples || []).forEach((t, i) => {
           const n = String(i + 1).padStart(2, '0');
-          files.push({ name: `${pkgSlug}/02_Test_Va_Cham/samples/${code}/sample${n}.inp`, data: (t.input || '') + '\n' });
-          files.push({ name: `${pkgSlug}/02_Test_Va_Cham/samples/${code}/sample${n}.out`, data: (t.output || '') + '\n' });
+          files.push({ name: `${pRoot}/02_Test_Va_Cham/samples/sample${n}.inp`, data: (t.input || '') + '\n' });
+          files.push({ name: `${pRoot}/02_Test_Va_Cham/samples/sample${n}.out`, data: (t.output || '') + '\n' });
         });
       }
 
-      // 3. 03_Code/ — Initial solution/gen code (auto-completed to all 3 langs cpp/py/js in downloadContestZip!)
+      if (probs.length === 1 && Array.isArray(o.tests) && o.tests.length) {
+        o.tests.forEach((t, i) => {
+          const idxStr = String(i + 1).padStart(3, '0');
+          files.push({ name: `${pRoot}/02_Test_Va_Cham/tests/TEST${idxStr}/${code}.INP`, data: t.input || '' });
+          if (t.output != null) files.push({ name: `${pRoot}/02_Test_Va_Cham/tests/TEST${idxStr}/${code}.OUT`, data: t.output });
+        });
+      }
+
+      // 5. Per-problem 03_Code/
       if (incCode) {
         if (probs.length === 1 && o.solutionCode && o.solutionCode.trim()) {
           const ext = o.solutionLang === 'py' ? 'py' : o.solutionLang === 'js' ? 'js' : 'cpp';
-          files.push({ name: `${pkgSlug}/03_Code/${code}/solve.${ext}`, data: o.solutionCode });
+          files.push({ name: `${pRoot}/03_Code/solve.${ext}`, data: o.solutionCode });
         } else if (p.solutionCode && p.solutionCode.trim()) {
           const ext = p.solutionLang === 'py' ? 'py' : p.solutionLang === 'js' ? 'js' : p.solutionLang === 'pas' ? 'pas' : 'cpp';
-          files.push({ name: `${pkgSlug}/03_Code/${code}/solve.${ext}`, data: p.solutionCode });
+          files.push({ name: `${pRoot}/03_Code/solve.${ext}`, data: p.solutionCode });
         }
         if (probs.length === 1 && o.genPy && o.genPy.trim()) {
-          files.push({ name: `${pkgSlug}/03_Code/${code}/gen.py`, data: o.genPy });
+          files.push({ name: `${pRoot}/03_Code/gen.py`, data: o.genPy });
         }
       }
     });
 
     if (incJudge) {
       files.push({
-        name: `${pkgSlug}/02_Test_Va_Cham/polygon_checklist.txt`,
+        name: `${pkgSlug}/00_Tong_Hop/checklist.txt`,
         data: [
-          `CHECKLIST KIỂM TRA ĐỀ THI — ${pkgSlug}`,
+          `CHECKLIST KIỂM TRA GÓI ĐỀ THI — ${pkgSlug}`,
           `Số bài: ${probs.length}`,
           ...probs.map((p, i) => `[ ] Bài ${i + 1} (${p.code}): ${p.title} | TL ${parseTimeSec(p.timeLimit)}s | ML ${parseMemMb(p.memLimit)}MB | ${p.samples.length} sample | ${p.subtasks.length} subtask | Lời giải: ${p.hasSolution ? 'CÓ' : 'CHƯA'}`),
           '',
@@ -2090,17 +2218,38 @@ document.addEventListener('DOMContentLoaded', function () {
       });
     }
 
-    if (Array.isArray(o.tests) && o.tests.length) {
-      const code = safeSlug(o.code || probs[0].code, 'PROB').toUpperCase();
-      o.tests.forEach((t, i) => {
-        const idx = String(i + 1).padStart(3, '0');
-        files.push({ name: `${pkgSlug}/02_Test_Va_Cham/tests/TEST${idx}/${code}.INP`, data: t.input || '' });
-        if (t.output != null) files.push({ name: `${pkgSlug}/02_Test_Va_Cham/tests/TEST${idx}/${code}.OUT`, data: t.output });
-      });
-    }
+    // Global Thank-You Letter (Markdown — renders beautifully inside Archive Inspector!)
+    files.push({
+      name: `${pkgSlug}/THANK_YOU.md`,
+      data: [
+        `# Lời cảm ơn từ PokéLab Studio`,
+        '',
+        `> Chân thành cảm ơn quý thầy cô, ban ra đề và các bạn học sinh đã tin tưởng sử dụng **[PokéLab Studio](https://pokelabstudio.vercel.app)** để biên soạn gói bài thi **\`${pkgSlug}\`**!`,
+        '',
+        '## Sứ mệnh của chúng tôi',
+        '',
+        'PokéLab Studio được xây dựng hoàn toàn miễn phí với mong muốn giúp cộng đồng Tin học & bồi dưỡng học sinh giỏi tiết kiệm thời gian **soạn đề, chuẩn hóa công thức LaTeX, sinh bộ test, đối chiếu Stress Test** và **đóng gói chuyên nghiệp** chỉ trong vài phút.',
+        '',
+        '## Đội ngũ phát triển',
+        '',
+        '| Thành viên | Vai trò |',
+        '| :--- | :--- |',
+        '| **Ceo_Dragonite** | Thiết kế hệ thống, kiến trúc & phát triển sản phẩm |',
+        '| **Ceoworldmaster** | Ý tưởng, kiểm thử thuật toán & phát triển cộng đồng |',
+        '',
+        '## Đồng hành & Liên kết',
+        '',
+        '- Trang chủ soạn đề: [https://pokelabstudio.vercel.app](https://pokelabstudio.vercel.app)',
+        '- Trang tri ân cộng đồng: [https://pokelabstudio.vercel.app/pokelabstudiothanks](https://pokelabstudio.vercel.app/pokelabstudiothanks)',
+        '- Cẩm nang & hướng dẫn: [https://pokelabstudio.vercel.app/huong-dan](https://pokelabstudio.vercel.app/huong-dan)',
+        '',
+        '---',
+        '',
+        '*Chúc kỳ thi diễn ra thành công tốt đẹp và thật nhiều cảm hứng! — **PokéLab Studio Team***',
+      ].join('\n') + '\n',
+    });
 
-    // Importable JSON (version 2) at package root — lets user re-import straight back into PokéLab Studio!
-    // Keeps 01_De_Thi/ strictly to the 5 PDF/DOCX files.
+    // Global importable JSON (version 2) at package root
     if (incJson && bundle.importJson) {
       files.push({
         name: `${pkgSlug}/${filePrefix}_import.json`,
@@ -2301,15 +2450,29 @@ document.addEventListener('DOMContentLoaded', function () {
     }
   }
 
-  // Convert nested Blobs (like .docx) into Uint8Array before building final outer ZIP
+  // Convert nested Blobs (like .docx) into Uint8Array & deduplicate paths before building final outer ZIP
   async function resolveFilesForZip(files) {
     const out = [];
+    const seenIdx = new Map();
     for (const f of files) {
-      if (typeof Blob !== 'undefined' && f.data instanceof Blob) {
-        const ab = await f.data.arrayBuffer();
-        out.push({ name: f.name, data: new Uint8Array(ab) });
+      if (!f || !f.name) continue;
+      const cleanName = String(f.name).replace(/\\/g, '/').replace(/^\/+/, '');
+      const key = cleanName.toLowerCase();
+      let data = f.data;
+      if (typeof Blob !== 'undefined' && data instanceof Blob) {
+        const ab = await data.arrayBuffer();
+        data = new Uint8Array(ab);
+      }
+      const entry = { name: cleanName, data };
+      if (seenIdx.has(key)) {
+        const prevIdx = seenIdx.get(key);
+        // Keep the non-empty / latest version so ZIP never contains duplicate paths
+        if (byteLenOf(data) > 0 || byteLenOf(out[prevIdx].data) === 0) {
+          out[prevIdx] = entry;
+        }
       } else {
-        out.push(f);
+        seenIdx.set(key, out.length);
+        out.push(entry);
       }
     }
     return out;
@@ -2335,31 +2498,114 @@ document.addEventListener('DOMContentLoaded', function () {
     return bytes;
   }
 
-  // Compact floating progress pill for 1-click instant ZIP export (no checkbox modal!)
-  let zipToastEl = null, zipToastTimer = null;
-  function showZipToast(msg, state) {
-    if ((state === 'ok' || state === 'err') && typeof window.showPokeToast === 'function') {
-      clearTimeout(zipToastTimer);
-      if (zipToastEl) { zipToastEl.remove(); zipToastEl = null; }
-      window.showPokeToast(msg, { tone: state === 'ok' ? 'ok' : 'err', duration: state === 'ok' ? 4000 : 6000 });
-      return;
+  // Compact corner progress card for background ZIP packaging (Light & Dark aware)
+  let zipToastEl = null, zipToastTimer = null, zipLastPct = 0, zipLastPkg = '';
+  function ensureZipToastCss() {
+    if (document.getElementById('pkZipToastCss')) return;
+    const s = document.createElement('style');
+    s.id = 'pkZipToastCss';
+    s.textContent = `
+      @keyframes pkztIn{from{opacity:0;transform:translateY(10px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+      #pkZipToast{position:fixed;right:18px;bottom:18px;z-index:99999;width:min(330px,calc(100vw - 28px));padding:11px 13px;border-radius:12px;background:#FFFFFF;color:#202631;border:1px solid #D1D5DB;box-shadow:0 18px 42px -14px rgba(15,23,42,.28),0 2px 6px rgba(15,23,42,.08);font-family:'Be Vietnam Pro',system-ui,sans-serif;animation:pkztIn .18s cubic-bezier(.23,1,.32,1);display:flex;flex-direction:column;gap:7px}
+      html[data-theme="dark"] #pkZipToast{background:#0F172A;color:#F1F5F9;border-color:rgba(148,163,184,.3);box-shadow:0 22px 50px -14px rgba(0,0,0,.78)}
+      #pkZipToast.is-ok{border-color:#10B981}
+      #pkZipToast.is-err{border-color:#EF4444}
+      .pkzt-top{display:flex;align-items:center;gap:8px}
+      .pkzt-ico{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:#EFF6FF;color:#1E3A8A;font-size:11.5px;flex-shrink:0}
+      html[data-theme="dark"] .pkzt-ico{background:rgba(59,130,246,.18);color:#93C5FD}
+      #pkZipToast.is-ok .pkzt-ico{background:#ECFDF5;color:#059669}
+      #pkZipToast.is-err .pkzt-ico{background:#FEF2F2;color:#DC2626}
+      .pkzt-head{flex:1;min-width:0}
+      .pkzt-title{font-size:12px;font-weight:700;color:inherit;display:flex;align-items:center;justify-content:space-between;gap:6px;line-height:1.25}
+      .pkzt-pct{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:700;color:#1E3A8A;font-variant-numeric:tabular-nums}
+      html[data-theme="dark"] .pkzt-pct{color:#93C5FD}
+      #pkZipToast.is-ok .pkzt-pct{color:#059669}
+      #pkZipToast.is-err .pkzt-pct{color:#DC2626}
+      .pkzt-msg{font-size:11.2px;color:#5B6472;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+      html[data-theme="dark"] .pkzt-msg{color:#94A3B8}
+      .pkzt-x{width:20px;height:20px;border:0;background:transparent;color:#6B7280;border-radius:5px;cursor:pointer;display:grid;place-items:center;font-size:11px;flex-shrink:0}
+      .pkzt-x:hover{background:#F1F5F9;color:#0F172A}
+      html[data-theme="dark"] .pkzt-x:hover{background:rgba(255,255,255,.08);color:#F8FAFC}
+      .pkzt-track{height:5px;border-radius:99px;background:#E5E7EB;overflow:hidden}
+      html[data-theme="dark"] .pkzt-track{background:rgba(148,163,184,.22)}
+      .pkzt-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#1E3A8A,#2563EB);transition:width .24s cubic-bezier(.23,1,.32,1)}
+      #pkZipToast.is-ok .pkzt-fill{background:#10B981}
+      #pkZipToast.is-err .pkzt-fill{background:#EF4444}
+    `;
+    document.head.appendChild(s);
+  }
+  function inferZipPct(msg, state) {
+    if (state === 'ok') return 100;
+    const m = String(msg || '');
+    const pdfM = m.match(/Tạo PDF\s+(\d+)\s*\/\s*(\d+)/i);
+    if (pdfM) {
+      const cur = Number(pdfM[1]) || 1;
+      const tot = Math.max(1, Number(pdfM[2]) || 1);
+      return Math.round(24 + ((cur - 0.35) / tot) * 50);
+    }
+    if (/QR|cấu hình/i.test(m)) return 10;
+    if (/cấu trúc|DOCX|chuẩn bị/i.test(m)) return 18;
+    if (/cầu nối|in chính xác|bridge/i.test(m)) return 22;
+    if (/Dịch\s+/i.test(m)) return 80;
+    if (/checker/i.test(m)) return 86;
+    if (/README\.md|nén gói/i.test(m)) return 94;
+    return Math.min(92, Math.max(zipLastPct + 4, 12));
+  }
+  function showZipToast(msg, state, meta) {
+    ensureZipToastCss();
+    if (meta && meta.pkgName) zipLastPkg = String(meta.pkgName);
+    if (state === 'run') {
+      const rawPct = meta && typeof meta.pct === 'number' ? meta.pct : inferZipPct(msg, state);
+      zipLastPct = Math.max(meta && meta.reset ? 0 : zipLastPct, Math.min(98, Math.round(rawPct)));
+    } else if (state === 'ok') {
+      zipLastPct = 100;
     }
     if (!zipToastEl || !zipToastEl.parentElement) {
       zipToastEl = document.createElement('div');
       zipToastEl.id = 'pkZipToast';
-      zipToastEl.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:99999;display:inline-flex;align-items:center;gap:9px;padding:10px 15px;border-radius:12px;background:#0F172A;color:#F8FAFC;font-family:"Be Vietnam Pro",system-ui,sans-serif;font-size:12.5px;font-weight:700;box-shadow:0 16px 36px -12px rgba(15,23,42,.55);border:1.5px solid rgba(56,189,248,.45);max-width:92vw;';
+      zipToastEl.setAttribute('role', 'status');
+      zipToastEl.setAttribute('aria-live', 'polite');
+      zipToastEl.innerHTML = `
+        <div class="pkzt-top">
+          <div class="pkzt-ico" data-el="ico"></div>
+          <div class="pkzt-head">
+            <div class="pkzt-title">
+              <span data-el="title"></span>
+              <span class="pkzt-pct" data-el="pct"></span>
+            </div>
+            <div class="pkzt-msg" data-el="msg"></div>
+          </div>
+          <button type="button" class="pkzt-x" data-el="x" title="Ẩn thông báo" aria-label="Ẩn">✕</button>
+        </div>
+        <div class="pkzt-track"><div class="pkzt-fill" data-el="fill"></div></div>
+      `;
+      zipToastEl.querySelector('[data-el="x"]').onclick = () => {
+        clearTimeout(zipToastTimer);
+        if (zipToastEl) { zipToastEl.remove(); zipToastEl = null; }
+      };
       document.body.appendChild(zipToastEl);
     }
     clearTimeout(zipToastTimer);
+    zipToastEl.classList.toggle('is-ok', state === 'ok');
+    zipToastEl.classList.toggle('is-err', state === 'err');
     const ico = state === 'ok'
-      ? '<i class="fa-solid fa-circle-check" style="color:#34D399"></i>'
+      ? '<i class="fa-solid fa-circle-check"></i>'
       : state === 'err'
-        ? '<i class="fa-solid fa-circle-exclamation" style="color:#F87171"></i>'
-        : '<i class="fa-solid fa-spinner fa-spin" style="color:#38BDF8"></i>';
-    zipToastEl.style.borderColor = state === 'ok' ? '#10B981' : state === 'err' ? '#EF4444' : 'rgba(56,189,248,.45)';
-    zipToastEl.innerHTML = `${ico}<span>${escHtml(msg)}</span>`;
+        ? '<i class="fa-solid fa-circle-exclamation"></i>'
+        : '<i class="fa-solid fa-spinner fa-spin"></i>';
+    const titleTxt = state === 'ok'
+      ? 'Đã xuất gói .ZIP'
+      : state === 'err'
+        ? 'Lỗi đóng gói .ZIP'
+        : (zipLastPkg ? `Đang xuất ${zipLastPkg}` : 'Đang xuất gói .ZIP');
+    zipToastEl.querySelector('[data-el="ico"]').innerHTML = ico;
+    zipToastEl.querySelector('[data-el="title"]').textContent = titleTxt;
+    zipToastEl.querySelector('[data-el="pct"]').textContent = state === 'err' ? '!' : `${zipLastPct}%`;
+    zipToastEl.querySelector('[data-el="msg"]').textContent = msg;
+    zipToastEl.querySelector('[data-el="msg"]').title = msg;
+    zipToastEl.querySelector('[data-el="fill"]').style.width = `${state === 'err' ? 100 : zipLastPct}%`;
     if (state === 'ok' || state === 'err') {
-      zipToastTimer = setTimeout(() => { if (zipToastEl) { zipToastEl.remove(); zipToastEl = null; } }, state === 'ok' ? 3600 : 6000);
+      zipToastTimer = setTimeout(() => { if (zipToastEl) { zipToastEl.remove(); zipToastEl = null; } }, state === 'ok' ? 4200 : 6500);
     }
   }
 
@@ -2420,16 +2666,80 @@ document.addEventListener('DOMContentLoaded', function () {
   async function downloadContestZip(opts) {
     const o = opts || {};
     const autoToast = Boolean(o.autoToast);
-    const onProg = (msg) => {
-      if (typeof o.onProgress === 'function') o.onProgress(msg);
-      if (autoToast) showZipToast(msg, 'run');
+    const onProg = (msg, pct, reset) => {
+      if (typeof o.onProgress === 'function') o.onProgress(msg, pct);
+      if (autoToast) showZipToast(msg, 'run', { pct, reset, pkgName: o.pkgName || o.code });
     };
+    onProg('Đang tải QR & cấu hình tài liệu…', 8, true);
     const apiBase = String(window.AI_STUDIO_API_BASE || window.__API_BASE__ || '').trim().replace(/\/+$/, '');
     const efCfgForDocx = readExamFooterConfig();
     const qrBytesForDocx = await fetchQrBytesForDocx(efCfgForDocx);
+    onProg('Đang đóng gói cấu trúc thư mục & DOCX…', 18);
     const { code, filePrefix, probs, files, problemCount, hasAnySol, hasEditorial } = buildContestPackageFiles(
       Object.assign({}, o, { efCfg: efCfgForDocx, qrBytes: qrBytesForDocx })
     );
+    // Smart-pull generated test bundles from shared IndexedDB (`pokelab_test_cache`) created in /sinhtest-studio!
+    if (window.PokeTestRelay && typeof window.PokeTestRelay.listLocalTestBundles === 'function') {
+      const allBundles = await window.PokeTestRelay.listLocalTestBundles().catch(() => []);
+      if (allBundles.length) {
+        const byKey = new Map(allBundles.map((b) => [b.key, b]));
+        const bindings = (o.customBundle && o.customBundle.testBindings) || {};
+        const selectedRefs = (o.customBundle && Array.isArray(o.customBundle.selectedRefs)) ? o.customBundle.selectedRefs : null;
+        const existingSet = new Set(files.map((f) => f.name));
+        for (let pi = 0; pi < probs.length; pi++) {
+          const pr = probs[pi];
+          const pCode = safeSlug(pr.code, `BAI${pi + 1}`).toUpperCase();
+          const hasTestsAlready = Array.from(existingSet).some((n) => n.startsWith(`${code}/${pCode}/02_Test_Va_Cham/tests/`));
+          if (hasTestsAlready) continue;
+          const ref = selectedRefs && selectedRefs[pi];
+          const bindKey = ref ? `${ref.fi}:${ref.pi}` : '';
+          let cached = null;
+          if (bindKey && Object.prototype.hasOwnProperty.call(bindings, bindKey)) {
+            const chosen = bindings[bindKey];
+            cached = chosen === '__none__' ? null : (byKey.get(chosen) || null);
+          } else if (typeof window.PokeTestRelay.findBestTestBundle === 'function') {
+            const hit = window.PokeTestRelay.findBestTestBundle(allBundles, {
+              fi: ref ? ref.fi : undefined,
+              pi: ref ? ref.pi : undefined,
+              folderName: pr._folderName || '',
+              rawCode: String(pCode).replace(/^\d+_/, ''),
+              code: pCode,
+              title: pr.title || '',
+            });
+            cached = hit ? hit.bundle : null;
+          }
+          if (cached && Array.isArray(cached.tests) && cached.tests.length) {
+            onProg(`Đang ghép ${cached.tests.length} test (${cached.problemCode}) → ${pCode}…`, 20);
+            cached.tests.forEach((t, ti) => {
+              const idxStr = String(ti + 1).padStart(3, '0');
+              const inpPath = `${code}/${pCode}/02_Test_Va_Cham/tests/TEST${idxStr}/${pCode}.INP`;
+              if (!existingSet.has(inpPath)) { existingSet.add(inpPath); files.push({ name: inpPath, data: t.input || '' }); }
+              if (t.output != null) {
+                const outPath = `${code}/${pCode}/02_Test_Va_Cham/tests/TEST${idxStr}/${pCode}.OUT`;
+                if (!existingSet.has(outPath)) { existingSet.add(outPath); files.push({ name: outPath, data: t.output }); }
+              }
+            });
+            if (cached.solutionCode && String(cached.solutionCode).trim()) {
+              const ext = cached.solutionLang === 'py' ? 'py' : cached.solutionLang === 'js' ? 'js' : 'cpp';
+              const sp = `${code}/${pCode}/03_Code/solve.${ext}`;
+              if (!existingSet.has(sp)) { existingSet.add(sp); files.push({ name: sp, data: cached.solutionCode }); }
+            }
+            if (cached.genPy && String(cached.genPy).trim()) {
+              const gp = `${code}/${pCode}/03_Code/gen.py`;
+              if (!existingSet.has(gp)) { existingSet.add(gp); files.push({ name: gp, data: cached.genPy }); }
+            }
+            if (Array.isArray(cached.extraCodeFiles)) {
+              cached.extraCodeFiles.forEach((ef) => {
+                const bn = String(ef && ef.path || '').replace(/^source\//, '');
+                if (!bn) return;
+                const ep = `${code}/${pCode}/03_Code/${bn}`;
+                if (!existingSet.has(ep) && ef.content) { existingSet.add(ep); files.push({ name: ep, data: ef.content }); }
+              });
+            }
+          }
+        }
+      }
+    }
     const incColor = o.includeColor !== false;
     const incPlain = o.includePlain !== false;
     const incSol = o.includeSolution !== false && hasEditorial;
@@ -2437,39 +2747,87 @@ document.addEventListener('DOMContentLoaded', function () {
     const pageBreakEach = o.pageBreakEach !== false;
 
     const pfx = filePrefix || code;
-    const pdfJobs = [];
-    if (incColor) pdfJobs.push({ mode: 'color', includeSolutions: false, solutionsOnly: false, pdfPath: `${code}/01_De_Thi/${pfx}_color.pdf`, label: `${pfx}_color.pdf` });
-    if (incPlain) pdfJobs.push({ mode: 'plain', includeSolutions: false, solutionsOnly: false, pdfPath: `${code}/01_De_Thi/${pfx}_raw.pdf`, label: `${pfx}_raw.pdf` });
-    if (incSol) pdfJobs.push({ mode: 'color', includeSolutions: true, solutionsOnly: true, pdfPath: `${code}/01_De_Thi/${pfx}_editorial.pdf`, label: `${pfx}_editorial.pdf` });
+    const pdfFolder = probs.length > 1 ? `${code}/00_Tong_Hop` : `${code}/${safeSlug(probs[0].code, 'PROB').toUpperCase()}/01_De_Thi`;
+    const customItems = (o.customBundle && Array.isArray(o.customBundle.selectedRefs) && o.customBundle.selectedRefs.length)
+      ? o.customBundle.selectedRefs
+      : null;
 
     const { bridge: exactBridge, cleanup: cleanupBridge } = await acquireExactPrintBridge(onProg);
+
+    // Derive exact { fi, pi } references from the live bridge when not using Scope Picker's customRefs
+    let allBridgeItems = customItems;
+    if (!allBridgeItems && exactBridge && typeof exactBridge.getExportBundle === 'function') {
+      try {
+        const br = exactBridge.getExportBundle();
+        if (br && Array.isArray(br.folders) && br.folders.length) {
+          if (scope === 'current') {
+            allBridgeItems = [{ fi: br.activeFolderIdx || 0, pi: br.activeProblemIdx || 0 }];
+          } else if (scope === 'all') {
+            allBridgeItems = [];
+            br.folders.forEach((f, fi) => (f.problems || []).forEach((_, pi) => allBridgeItems.push({ fi, pi })));
+          } else {
+            const af = br.activeFolderIdx || 0;
+            allBridgeItems = (br.folders[af]?.problems || []).map((_, pi) => ({ fi: af, pi }));
+          }
+        }
+      } catch {}
+    }
+
+    const pdfJobs = [];
+    // 1. Global combined PDFs (uses 100% REAL web Color & Plain CSS + Cover + Overview + Story!)
+    if (incColor) pdfJobs.push({ mode: 'color', includeSolutions: false, solutionsOnly: false, targetProbs: null, exactItems: allBridgeItems, skipFront: false, pdfPath: `${pdfFolder}/${pfx}_color.pdf`, label: `${pfx}_color.pdf` });
+    if (incPlain) pdfJobs.push({ mode: 'plain', includeSolutions: false, solutionsOnly: false, targetProbs: null, exactItems: allBridgeItems, skipFront: false, pdfPath: `${pdfFolder}/${pfx}_raw.pdf`, label: `${pfx}_raw.pdf` });
+    if (incSol) pdfJobs.push({ mode: 'color', includeSolutions: true, solutionsOnly: true, targetProbs: null, exactItems: allBridgeItems, skipFront: true, pdfPath: `${pdfFolder}/${pfx}_editorial.pdf`, label: `${pfx}_editorial.pdf` });
+
+    // 2. Per-problem individual PDFs inside EVERY problem's own [CODE]/01_De_Thi/ folder when multi-problem
+    if (probs.length > 1 && o.includePerProblemPdf !== false) {
+      probs.forEach((pr, pi) => {
+        const pCode = safeSlug(pr.code, `BAI${pi + 1}`).toUpperCase();
+        const pDir = `${code}/${pCode}/01_De_Thi`;
+        const pHasEd = Array.isArray(pr.solutionSections) && pr.solutionSections.length > 0;
+        const singleRef = (allBridgeItems && allBridgeItems[pi]) ? [allBridgeItems[pi]] : null;
+        if (incColor) pdfJobs.push({ mode: 'color', includeSolutions: false, solutionsOnly: false, targetProbs: [pr], exactItems: singleRef, skipFront: true, title: pr.title || pCode, pdfPath: `${pDir}/${pCode}_color.pdf`, label: `${pCode}/${pCode}_color.pdf` });
+        if (incPlain) pdfJobs.push({ mode: 'plain', includeSolutions: false, solutionsOnly: false, targetProbs: [pr], exactItems: singleRef, skipFront: true, title: pr.title || pCode, pdfPath: `${pDir}/${pCode}_raw.pdf`, label: `${pCode}/${pCode}_raw.pdf` });
+        if (o.includeSolution !== false && pHasEd) {
+          pdfJobs.push({ mode: 'color', includeSolutions: true, solutionsOnly: true, targetProbs: [pr], exactItems: singleRef, skipFront: true, title: pr.title || pCode, pdfPath: `${pDir}/${pCode}_editorial.pdf`, label: `${pCode}/${pCode}_editorial.pdf` });
+        }
+      });
+    }
+
     const pdfErrors = [];
     let pdfCount = 0;
     try {
+      const baseExamMeta = o.examMeta || (o.customBundle ? o.customBundle.examMeta : (readExportScope(scope).examMeta || {}));
       for (let i = 0; i < pdfJobs.length; i++) {
         const job = pdfJobs[i];
         onProg(`Tạo PDF ${i + 1}/${pdfJobs.length}: ${job.label}…`);
         let htmlToPrint = '';
-        if (exactBridge) {
+        if (exactBridge && (!job.targetProbs || (job.exactItems && job.exactItems.length))) {
           try {
             htmlToPrint = await exactBridge.buildExactPrintHtml({
               mode: job.mode,
               includeSolutions: job.includeSolutions,
               solutionsOnly: job.solutionsOnly,
               scope,
-              pageBreakEach,
-              title: o.pkgName || code,
+              items: job.exactItems && job.exactItems.length ? job.exactItems : undefined,
+              skipFront: Boolean(job.skipFront),
+              pageBreakEach: job.targetProbs ? false : pageBreakEach,
+              title: job.title || o.pkgName || code,
             }) || '';
           } catch {}
         }
-        if (!htmlToPrint && !job.solutionsOnly) {
-          htmlToPrint = renderEditionHtml(probs, {
-            examMeta: o.examMeta || (readExportScope(scope).examMeta || {}),
-            docTitle: o.pkgName || code,
-            pageBreakEach,
-            theme: job.mode,
-            includeSolution: false,
-          });
+        if (!htmlToPrint) {
+          const runProbs = job.targetProbs || probs;
+          const runHasEd = runProbs.some((pr) => Array.isArray(pr.solutionSections) && pr.solutionSections.length > 0);
+          if (!job.solutionsOnly || runHasEd) {
+            htmlToPrint = renderEditionHtml(runProbs, {
+              examMeta: baseExamMeta,
+              docTitle: job.title || o.pkgName || code,
+              pageBreakEach: job.targetProbs ? false : pageBreakEach,
+              theme: job.mode,
+              includeSolution: Boolean(job.includeSolutions || job.solutionsOnly),
+            });
+          }
         }
         if (!htmlToPrint) {
           if (job.solutionsOnly) continue; // skip empty editorial PDF quietly
@@ -2519,12 +2877,12 @@ document.addEventListener('DOMContentLoaded', function () {
     }
     if (pdfErrors.length) {
       files.push({
-        name: `${code}/01_De_Thi/PDF_NOTE.txt`,
+        name: `${pdfFolder}/PDF_NOTE.txt`,
         data: `Một số file PDF không tạo tự động được:\n- ${pdfErrors.join('\n- ')}\n`,
       });
     }
 
-    // 3. Ensure ALL 3 languages (gen.py/cpp/js + solve.cpp/py/js + checker) in 03_Code/<CODE>/!
+    // 3. Ensure ALL 3 languages (gen.py/cpp/js + solve.cpp/py/js + checker) in <CODE>/03_Code/!
     const existingNames = new Set(files.map((f) => f.name));
     const pushIfMissing = (path, content) => {
       if (!content || !String(content).trim() || existingNames.has(path)) return;
@@ -2533,17 +2891,17 @@ document.addEventListener('DOMContentLoaded', function () {
     };
 
     if (Array.isArray(o.extraCodeFiles) && o.extraCodeFiles.length) {
-      const targetCode = safeSlug(o.code || probs[0].code, 'PROB').toUpperCase();
+      const targetCode = safeSlug(probs[0].code, 'PROB').toUpperCase();
       o.extraCodeFiles.forEach((ef) => {
         const baseName = String(ef.path || '').replace(/^source\//, '');
-        if (baseName) pushIfMissing(`${code}/03_Code/${targetCode}/${baseName}`, ef.content);
+        if (baseName) pushIfMissing(`${code}/${targetCode}/03_Code/${baseName}`, ef.content);
       });
     }
 
-    // Auto-fill missing solve.{cpp,py,js} & gen.{py,cpp,js} via AI for each problem that has at least 1 lang
+    // Auto-fill missing solve.{cpp,py,js} & gen.{py,cpp,js} via AI inside each problem's own 03_Code/ folder
     for (const prob of probs) {
       const pCode = safeSlug(prob.code, 'PROB').toUpperCase();
-      const folder = `${code}/03_Code/${pCode}`;
+      const folder = `${code}/${pCode}/03_Code`;
       const solEntry = files.find((f) => new RegExp(`^${folder}/solve\\.(cpp|py|js)$`).test(f.name));
       if (solEntry && typeof solEntry.data === 'string') {
         const fromL = solEntry.name.endsWith('.py') ? 'py' : solEntry.name.endsWith('.js') ? 'js' : 'cpp';
@@ -2566,12 +2924,12 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     }
 
-    // Checker files in 03_Code/<CODE>/checker.{cpp,py,js} (auto-AI if enabled & empty!)
+    // Checker files in [CODE]/03_Code/checker.{cpp,py,js}
     const useChecker = Boolean(o.useChecker || (window.PokeChecker && window.PokeChecker.loadState().enabled));
     if (useChecker && window.PokeChecker) {
       for (const prob of probs) {
         const pCode = safeSlug(prob.code, 'PROB').toUpperCase();
-        if (existingNames.has(`${code}/03_Code/${pCode}/checker.cpp`)) continue;
+        if (existingNames.has(`${code}/${pCode}/03_Code/checker.cpp`)) continue;
         try {
           const chkRes = await window.PokeChecker.ensureCheckerFiles({
             apiBase,
@@ -2588,86 +2946,156 @@ document.addEventListener('DOMContentLoaded', function () {
               solutionCode: prob.solutionCode || '',
             },
           }, onProg);
-          ['cpp', 'py', 'js'].forEach((l) => pushIfMissing(`${code}/03_Code/${pCode}/checker.${l}`, chkRes.code[l]));
+          ['cpp', 'py', 'js'].forEach((l) => pushIfMissing(`${code}/${pCode}/03_Code/checker.${l}`, chkRes.code[l]));
         } catch (err) {
-          pushIfMissing(`${code}/03_Code/${pCode}/CHECKER_NOTE.txt`, `Chưa tự sinh được checker: ${err.message || err}\n`);
+          pushIfMissing(`${code}/${pCode}/03_Code/CHECKER_NOTE.txt`, `Chưa tự sinh được checker: ${err.message || err}\n`);
         }
       }
     }
 
-    onProg('Đang tạo README.txt & nén gói .ZIP…');
-    // Build accurate README.txt reflecting the EXACT files actually present in this package!
+    onProg('Đang tạo README.md & nén gói .ZIP…', 94);
+    // Build accurate Markdown README.md reflecting the EXACT files actually present in this package!
     const preResolved = await resolveFilesForZip(files);
-    const readmeIdx = preResolved.findIndex((f) => f.name === `${code}/README.txt`);
+    const readmeLow = `${code}/readme.md`.toLowerCase();
+    const readmeTxtLow = `${code}/readme.txt`.toLowerCase();
+    const readmeIdx = preResolved.findIndex((f) => {
+      const nl = String(f.name || '').toLowerCase();
+      return nl === readmeLow || nl === readmeTxtLow;
+    });
     if (readmeIdx >= 0) preResolved.splice(readmeIdx, 1);
 
     const names = preResolved.map((f) => f.name);
     const relOf = (n) => n.startsWith(`${code}/`) ? n.slice(code.length + 1) : n;
     const relNames = names.map(relOf);
-    const deThiFiles = relNames.filter((r) => r.startsWith('01_De_Thi/'));
-    const testFiles = relNames.filter((r) => r.startsWith('02_Test_Va_Cham/'));
-    const codeFiles = relNames.filter((r) => r.startsWith('03_Code/'));
-    const rootExtras = relNames.filter((r) => !r.includes('/') && r !== 'README.txt');
-    const samplePairs = testFiles.filter((r) => /\/samples\/.+\.inp$/i.test(`/${r}`)).length;
-    const genTestPairs = testFiles.filter((r) => /\/tests\/TEST\d+\/.+\.inp$/i.test(`/${r}`)).length;
-    const hasChk = codeFiles.some((r) => /checker\.(cpp|py|js)$/i.test(r));
-    const hasEd = deThiFiles.some((r) => /_editorial\.(pdf|docx)$/i.test(r));
+    const rootExtras = relNames.filter((r) => !r.includes('/') && !/^readme\.(md|txt)$/i.test(r));
+    const tongHopFiles = relNames.filter((r) => r.startsWith('00_Tong_Hop/'));
+    const topFolders = Array.from(new Set(
+      relNames
+        .filter((r) => r.includes('/'))
+        .map((r) => r.split('/')[0])
+        .filter((f) => f !== '00_Tong_Hop'),
+    ));
+    const hasChkAny = relNames.some((r) => /\/03_Code\/checker\.(cpp|py|js)$/i.test(`/${r}`));
+    const hasEd = relNames.some((r) => /_editorial\.(pdf|docx)$/i.test(r));
     const hasJson = rootExtras.some((r) => r.endsWith('_import.json'));
+    const hasThankYou = rootExtras.some((r) => /^thank_you\.md$/i.test(r));
+    const docxCount = relNames.filter((r) => r.endsWith('.docx')).length;
+    const totalSamples = relNames.filter((r) => /\/samples\/.+\.inp$/i.test(`/${r}`)).length;
+    const totalGenTests = relNames.filter((r) => /\/tests\/TEST\d+\/.+\.inp$/i.test(`/${r}`)).length;
     const totalSz = preResolved.reduce((acc, f) => acc + byteLenOf(f.data), 0);
 
-    const readmeLines = [
-      `╔══════════════════════════════════════════════════════════════╗`,
-      `  POKÉLAB STUDIO — GÓI BÀI THI: ${code}`,
-      `╚══════════════════════════════════════════════════════════════╝`,
-      `Thời gian xuất : ${new Date().toLocaleString('vi-VN')}`,
-      `Số bài toán    : ${probs.length} bài`,
-      `Tổng số file   : ${preResolved.length + 1} file (~${fmtBytes(totalSz)})`,
-      `Trạng thái     : ${pdfCount} PDF · ${deThiFiles.filter((r) => r.endsWith('.docx')).length} DOCX · ${hasEd ? 'Có lời giải' : 'Chưa có lời giải'} · ${hasJson ? 'Có JSON nhập lại' : 'Không kèm JSON'}`,
+    const treeLines = [];
+    treeLines.push(`├── README.md  # Tài liệu hướng dẫn cấu trúc gói (toàn cục)`);
+    rootExtras.forEach((r) => {
+      let desc = '';
+      if (/^thank_you\.md$/i.test(r)) desc = '  # Thư cảm ơn từ PokéLab Studio';
+      else if (r.endsWith('_import.json')) desc = '  # File JSON chuẩn v2 toàn cục — nhập lại toàn bộ đề vào web';
+      treeLines.push(`├── ${r}${desc}`);
+    });
+    if (tongHopFiles.length) {
+      treeLines.push(`├── 00_Tong_Hop/  (${tongHopFiles.length} file tổng hợp cả đề)`);
+      tongHopFiles.forEach((r, idx) => {
+        const prefix = idx === tongHopFiles.length - 1 && !topFolders.length ? '    └── ' : '│   ├── ';
+        treeLines.push(`${prefix}${r.slice('00_Tong_Hop/'.length)}`);
+      });
+    }
+    topFolders.forEach((fld, fIdx) => {
+      const isLastFld = fIdx === topFolders.length - 1;
+      const br = isLastFld ? '└──' : '├──';
+      const pipe = isLastFld ? '    ' : '│   ';
+      const inFld = relNames.filter((r) => r.startsWith(`${fld}/`)).map((r) => r.slice(fld.length + 1));
+      const fRoots = inFld.filter((r) => !r.includes('/'));
+      const fDeThi = inFld.filter((r) => r.startsWith('01_De_Thi/'));
+      const fTest = inFld.filter((r) => r.startsWith('02_Test_Va_Cham/'));
+      const fCode = inFld.filter((r) => r.startsWith('03_Code/'));
+      const fSamples = fTest.filter((r) => /\/samples\/.+\.inp$/i.test(`/${r}`)).length;
+      const fGen = fTest.filter((r) => /\/tests\/TEST\d+\/.+\.inp$/i.test(`/${r}`)).length;
+      const fHasChk = fCode.some((r) => /checker\.(cpp|py|js)$/i.test(r));
+      const sections = [];
+      if (fDeThi.length) sections.push('deThi');
+      if (fTest.length) sections.push('test');
+      if (fCode.length) sections.push('code');
+
+      treeLines.push(`${br} ${fld}/  (Thư mục riêng · ${inFld.length} file)`);
+      fRoots.forEach((r, idx) => {
+        const last = idx === fRoots.length - 1 && !sections.length;
+        let desc = '';
+        if (/^readme\.md$/i.test(r)) desc = '  # Hướng dẫn & metadata riêng của bài';
+        else if (r.endsWith('_import.json')) desc = '  # JSON riêng — nhập lẻ bài này vào web';
+        treeLines.push(`${pipe}${last ? '└──' : '├──'} ${r}${desc}`);
+      });
+      if (fDeThi.length) {
+        const last = sections[sections.length - 1] === 'deThi';
+        const sp = last ? '    ' : '│   ';
+        treeLines.push(`${pipe}${last ? '└──' : '├──'} 01_De_Thi/  (${fDeThi.length} file PDF / DOCX)`);
+        fDeThi.forEach((r, i) => treeLines.push(`${pipe}${sp}${i === fDeThi.length - 1 ? '└──' : '├──'} ${r.slice('01_De_Thi/'.length)}`));
+      }
+      if (fTest.length) {
+        const last = sections[sections.length - 1] === 'test';
+        const sp = last ? '    ' : '│   ';
+        const cfgs = fTest.filter((r) => !/\/(samples|tests)\//i.test(`/${r}`) && /\.(yaml|yml|ini|txt)$/i.test(r));
+        treeLines.push(`${pipe}${last ? '└──' : '├──'} 02_Test_Va_Cham/  (${fSamples} test mẫu · ${fGen} test sinh)`);
+        const tItems = [];
+        if (fSamples) tItems.push(`samples/  (${fSamples} cặp .inp/.out mẫu)`);
+        if (fGen) tItems.push(`tests/    (${fGen} bộ test sinh tự động)`);
+        cfgs.forEach((r) => tItems.push(r.slice('02_Test_Va_Cham/'.length)));
+        tItems.forEach((label, i) => treeLines.push(`${pipe}${sp}${i === tItems.length - 1 ? '└──' : '├──'} ${label}`));
+      }
+      if (fCode.length) {
+        treeLines.push(`${pipe}└── 03_Code/  (${fCode.length} file mã nguồn${fHasChk ? ' · có Checker' : ''})`);
+        fCode.forEach((r, i) => treeLines.push(`${pipe}    ${i === fCode.length - 1 ? '└──' : '├──'} ${r.slice('03_Code/'.length)}`));
+      }
+    });
+
+    const mdLines = [
+      `# Gói bài thi: \`${code}\``,
       '',
-      '1. DANH SÁCH BÀI TOÁN',
+      `> Xuất từ **[PokéLab Studio](https://pokelabstudio.vercel.app)** lúc **${new Date().toLocaleString('vi-VN')}**`,
+      '',
+      '| Thông số | Giá trị |',
+      '| :--- | :--- |',
+      `| **Số bài toán** | ${probs.length} bài (mỗi bài 1 thư mục riêng) |`,
+      `| **Tổng số file** | ${preResolved.length + 1} file (~${fmtBytes(totalSz)}) |`,
+      `| **Tài liệu in** | ${pdfCount} PDF · ${docxCount} DOCX |`,
+      `| **Bộ test & Chấm** | ${totalSamples} test mẫu · ${totalGenTests} test sinh${hasChkAny ? ' · có Checker' : ''} |`,
+      `| **Toàn cục** | ${hasEd ? 'Có lời giải' : 'Chưa có lời giải'} · ${hasJson ? 'Có JSON toàn cục' : 'Không kèm JSON'}${hasThankYou ? ' · Có THANK_YOU.md' : ''} |`,
+      '',
+      '## 1. Danh sách bài toán',
+      '',
+      '| # | Thư mục / Mã bài | Tên bài | Tệp chương trình | Thời gian | Bộ nhớ |',
+      '| :---: | :---: | :--- | :---: | :---: | :---: |',
       ...probs.map((p, i) => {
         const pc = safeSlug(p.code, `BAI${i + 1}`).toUpperCase();
         const tl = p.timeLimit || p.time || '1 giây / test';
         const ml = p.memLimit || p.mem || '256 MB';
         const fn = p.file || `${pc}.*`;
-        return `   ${i + 1}. [${pc}] ${p.title || pc}  |  File: ${fn}  |  ${tl}  |  ${ml}`;
+        return `| ${i + 1} | \`${pc}/\` | **${p.title || pc}** | \`${fn}\` | ${tl} | ${ml} |`;
       }),
       '',
-      '2. CẤU TRÚC THỰC TẾ TRONG GÓI ZIP',
-    ];
-    if (rootExtras.length) {
-      rootExtras.forEach((r) => {
-        const desc = r.endsWith('_import.json') ? '  (File JSON chuẩn v2 — nhập lại nguyên đề vào web)' : '';
-        readmeLines.push(`   ├── ${r}${desc}`);
-      });
-    }
-    readmeLines.push(`   ├── README.txt  (File hướng dẫn này)`);
-    if (deThiFiles.length) {
-      readmeLines.push(`   ├── 01_De_Thi/  (${deThiFiles.length} file đề in & Word)`);
-      deThiFiles.forEach((r) => readmeLines.push(`   │     • ${r.slice('01_De_Thi/'.length)}`));
-    }
-    if (testFiles.length) {
-      const cfgFiles = testFiles.filter((r) => /\.(yaml|yml|ini|txt)$/i.test(r));
-      readmeLines.push(`   ├── 02_Test_Va_Cham/  (${samplePairs} test mẫu · ${genTestPairs} test sinh · ${cfgFiles.length} cấu hình/checklist)`);
-      if (samplePairs) readmeLines.push(`   │     • samples/  (${samplePairs} cặp .inp/.out mẫu)`);
-      if (genTestPairs) readmeLines.push(`   │     • tests/    (${genTestPairs} bộ test sinh tự động)`);
-      cfgFiles.forEach((r) => readmeLines.push(`   │     • ${r.slice('02_Test_Va_Cham/'.length)}`));
-    }
-    if (codeFiles.length) {
-      readmeLines.push(`   └── 03_Code/  (${codeFiles.length} file mã nguồn${hasChk ? ' · có Checker' : ''})`);
-      codeFiles.forEach((r) => readmeLines.push(`         • ${r.slice('03_Code/'.length)}`));
-    }
-    if (pdfErrors.length) {
-      readmeLines.push('', '3. LƯU Ý KHI XUẤT PDF', ...pdfErrors.map((e) => `   - ${e}`));
-    }
-    readmeLines.push(
+      '## 2. Cấu trúc thư mục thực tế',
       '',
-      '────────────────────────────────────────────────────────────────',
-      'Hướng dẫn nhập lại đề: mở https://pokelabstudio.vercel.app → Nhập .JSON → chọn file *_import.json.',
-      'Chúc kỳ thi thành công tốt đẹp! · Created with love by Ceo_dragonite & Ceoworldmaster',
+      '```text',
+      `${code}/`,
+      ...treeLines,
+      '```',
+    ];
+    if (pdfErrors.length) {
+      mdLines.push('', '## 3. Lưu ý khi xuất PDF', '', ...pdfErrors.map((e) => `- ${e}`));
+    }
+    mdLines.push(
+      '',
+      '---',
+      '',
+      '### Hướng dẫn nhập lại đề vào PokéLab Studio',
+      '',
+      '1. Mở [https://pokelabstudio.vercel.app](https://pokelabstudio.vercel.app).',
+      '2. Chọn **Nhập đề → Chọn nhanh file .json…** (hoặc kéo thả).',
+      `3. Chọn \`${pfx}_import.json\` ở thư mục gốc để nhập **toàn bộ đề**, hoặc chọn \`[MÃ_BÀI]/[MÃ_BÀI]_import.json\` để nhập **lẻ từng bài**.`,
+      '',
+      '> Xem thêm `THANK_YOU.md` ở thư mục gốc · Created with love by **Ceo_dragonite & Ceoworldmaster**',
     );
 
-    const readmeEntry = { name: `${code}/README.txt`, data: readmeLines.join('\n') + '\n' };
+    const readmeEntry = { name: `${code}/README.md`, data: mdLines.join('\n') + '\n' };
     const resolved = [readmeEntry, ...preResolved];
     const zipFilename = `${pfx}_FULL_PACKAGE.zip`;
     if (opts && opts.skipPreview) {
@@ -2735,139 +3163,531 @@ document.addEventListener('DOMContentLoaded', function () {
   }
   function groupOfZipPath(fullName) {
     const parts = String(fullName).split('/');
-    if (parts.length <= 2) return 'Gốc gói (JSON & README)';
+    if (parts.length <= 2) return 'Gốc gói (Global)';
     const sub = parts[1];
+    if (sub === '00_Tong_Hop') return '00_Tong_Hop (Đề gộp PDF/DOCX)';
     if (sub === '01_De_Thi') return '01_De_Thi (PDF & Word)';
     if (sub === '02_Test_Va_Cham') return '02_Test_Va_Cham (Test & Cấu hình)';
     if (sub === '03_Code') return '03_Code (Lời giải, Gen & Checker)';
-    return sub;
+    return `Bài · ${sub}`;
+  }
+
+  // Lazy-load pdf.js (3.11.174) for sleek Chrome-free PDF canvas preview inside Archive Inspector!
+  let pdfJsLoadPromise = null;
+  function loadPdfJs() {
+    if (window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
+    if (pdfJsLoadPromise) return pdfJsLoadPromise;
+    pdfJsLoadPromise = new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      s.crossOrigin = 'anonymous';
+      s.onload = () => {
+        if (window.pdfjsLib) {
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          resolve(window.pdfjsLib);
+        } else {
+          reject(new Error('pdf.js chưa sẵn sàng'));
+        }
+      };
+      s.onerror = () => {
+        pdfJsLoadPromise = null;
+        reject(new Error('Không tải được pdf.js'));
+      };
+      document.head.appendChild(s);
+    });
+    return pdfJsLoadPromise;
+  }
+
+  async function renderSleekPdfInto(hostEl, data, fileName, onDownload, objUrls) {
+    hostEl.innerHTML = `
+      <div class="pkzp-pdfv">
+        <div class="pkzp-pdfbar">
+          <div class="pkzp-pdfl">
+            <button type="button" class="pkzp-mini" data-pv="prev" title="Trang trước"><i class="fa-solid fa-chevron-left"></i></button>
+            <span class="pkzp-pdf-pg" data-el="pg">Đang mở…</span>
+            <button type="button" class="pkzp-mini" data-pv="next" title="Trang sau"><i class="fa-solid fa-chevron-right"></i></button>
+          </div>
+          <div class="pkzp-pdfc">
+            <button type="button" class="pkzp-mini" data-pv="zout" title="Thu nhỏ"><i class="fa-solid fa-minus"></i></button>
+            <span class="pkzp-pdf-zm" data-el="zm">75%</span>
+            <button type="button" class="pkzp-mini" data-pv="zin" title="Phóng to"><i class="fa-solid fa-plus"></i></button>
+            <button type="button" class="pkzp-mini" data-pv="fit" title="Vừa khung">Vừa khung</button>
+          </div>
+          <div class="pkzp-pdfr">
+            <button type="button" class="pkzp-mini on" data-pv="dl"><i class="fa-solid fa-download"></i> Tải PDF</button>
+          </div>
+        </div>
+        <div class="pkzp-pdf-stage" data-el="stage">
+          <div class="pkzp-pdf-msg">Đang tải trang PDF…</div>
+        </div>
+      </div>`;
+    const stage = hostEl.querySelector('[data-el="stage"]');
+    const pgEl = hostEl.querySelector('[data-el="pg"]');
+    const zmEl = hostEl.querySelector('[data-el="zm"]');
+    hostEl.querySelector('[data-pv="dl"]').onclick = () => onDownload && onDownload();
+
+    let zoom = 0.75;
+    let curPage = 1;
+    let numPages = 1;
+    let pdfDoc = null;
+    let renderToken = 0;
+
+    const getBytes = async () => {
+      if (data instanceof Uint8Array) return data.slice();
+      if (data instanceof ArrayBuffer) return new Uint8Array(data.slice(0));
+      if (typeof Blob !== 'undefined' && data instanceof Blob) return new Uint8Array(await data.arrayBuffer());
+      return new Uint8Array();
+    };
+
+    const renderAllPages = async () => {
+      if (!pdfDoc) return;
+      const myTok = ++renderToken;
+      zmEl.textContent = `${Math.round(zoom * 100)}%`;
+      pgEl.textContent = `Trang ${curPage} / ${numPages}`;
+      stage.innerHTML = '';
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      for (let p = 1; p <= numPages; p++) {
+        if (myTok !== renderToken) return;
+        const page = await pdfDoc.getPage(p);
+        const vp = page.getViewport({ scale: zoom * 1.333 });
+        const card = document.createElement('div');
+        card.className = 'pkzp-pdf-page';
+        card.dataset.p = String(p);
+        const cv = document.createElement('canvas');
+        cv.width = Math.round(vp.width * dpr);
+        cv.height = Math.round(vp.height * dpr);
+        cv.style.width = `${Math.round(vp.width)}px`;
+        cv.style.height = `${Math.round(vp.height)}px`;
+        const ctx = cv.getContext('2d');
+        ctx.scale(dpr, dpr);
+        card.appendChild(cv);
+        const tag = document.createElement('span');
+        tag.className = 'pkzp-pdf-pnum';
+        tag.textContent = `${p} / ${numPages}`;
+        card.appendChild(tag);
+        stage.appendChild(card);
+        await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      }
+    };
+
+    const scrollToPage = (p) => {
+      curPage = Math.max(1, Math.min(numPages, p));
+      pgEl.textContent = `Trang ${curPage} / ${numPages}`;
+      const el = stage.querySelector(`[data-p="${curPage}"]`);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+
+    hostEl.querySelector('[data-pv="prev"]').onclick = () => scrollToPage(curPage - 1);
+    hostEl.querySelector('[data-pv="next"]').onclick = () => scrollToPage(curPage + 1);
+    hostEl.querySelector('[data-pv="zout"]').onclick = () => { zoom = Math.max(0.45, zoom - 0.15); renderAllPages(); };
+    hostEl.querySelector('[data-pv="zin"]').onclick = () => { zoom = Math.min(2.0, zoom + 0.15); renderAllPages(); };
+    hostEl.querySelector('[data-pv="fit"]').onclick = async () => {
+      if (!pdfDoc) return;
+      const p1 = await pdfDoc.getPage(1);
+      const base = p1.getViewport({ scale: 1.333 }).width;
+      const avail = stage.clientWidth - 48;
+      if (avail > 80 && base > 0) zoom = Math.max(0.45, Math.min(1.5, avail / base));
+      renderAllPages();
+    };
+    stage.addEventListener('scroll', () => {
+      const cards = Array.from(stage.querySelectorAll('.pkzp-pdf-page'));
+      const mid = stage.scrollTop + 120;
+      let hit = 1;
+      cards.forEach((c) => { if (c.offsetTop <= mid) hit = Number(c.dataset.p) || hit; });
+      if (hit !== curPage) {
+        curPage = hit;
+        pgEl.textContent = `Trang ${curPage} / ${numPages}`;
+      }
+    }, { passive: true });
+
+    try {
+      const pdfjsLib = await loadPdfJs();
+      const bytes = await getBytes();
+      pdfDoc = await pdfjsLib.getDocument({ data: bytes }).promise;
+      numPages = pdfDoc.numPages || 1;
+      curPage = 1;
+      await renderAllPages();
+    } catch {
+      // Graceful offline fallback without Chrome toolbar clutter
+      const url = URL.createObjectURL(data instanceof Blob ? data : new Blob([data], { type: 'application/pdf' }));
+      if (Array.isArray(objUrls)) objUrls.push(url);
+      pgEl.textContent = fileName;
+      stage.innerHTML = `<iframe class="pkzp-pdf-frame" src="${url}#toolbar=0&navpanes=0&view=FitH" title="${escHtml(fileName)}"></iframe>`;
+    }
   }
   function ensureZipPreviewCss() {
-    if (document.getElementById('pkZipPrevCss')) return;
+    const old = document.getElementById('pkZipPrevCss');
+    if (old) old.remove();
     const s = document.createElement('style');
     s.id = 'pkZipPrevCss';
     s.textContent = `
-      @keyframes pkzpBeam{0%{background-position:0% 50%}100%{background-position:200% 50%}}
-      @keyframes pkzpFloat{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-6px) rotate(-2deg)}}
-      @keyframes pkzpPulse{0%,100%{transform:scale(1);opacity:.55}50%{transform:scale(1.16);opacity:.15}}
-      @keyframes pkzpScan{0%{transform:translateY(-100%)}100%{transform:translateY(320%)}}
-      @keyframes pkzpIn{from{opacity:0;transform:scale(.94) translateY(14px)}to{opacity:1;transform:scale(1) translateY(0)}}
-      @keyframes pkzpRowIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
-      .pkzp-bd{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;padding:14px;background:radial-gradient(circle at 50% 20%,rgba(14,165,233,.18),rgba(3,7,18,.84) 70%);backdrop-filter:blur(10px);font-family:'Be Vietnam Pro',system-ui,sans-serif}
-      .pkzp-shell{position:relative;width:min(1040px,96vw);height:min(740px,90vh);padding:2px;background:linear-gradient(120deg,#0EA5E9,#38BDF8,#A855F7,#F59E0B,#10B981,#0EA5E9);background-size:200% 200%;animation:pkzpBeam 5s linear infinite,pkzpIn .26s cubic-bezier(.18,.89,.32,1.15);clip-path:polygon(18px 0,100% 0,100% calc(100% - 18px),calc(100% - 18px) 100%,0 100%,0 18px);box-shadow:0 36px 90px -20px rgba(0,0,0,.78),0 0 42px -12px rgba(56,189,248,.65)}
-      .pkzp-card{position:relative;width:100%;height:100%;display:flex;flex-direction:column;background:linear-gradient(160deg,#FFFFFF,#F1F5F9);color:#0F172A;clip-path:polygon(17px 0,100% 0,100% calc(100% - 17px),calc(100% - 17px) 100%,0 100%,0 17px);overflow:hidden}
-      html[data-theme="dark"] .pkzp-card{background:linear-gradient(160deg,#0B142C 0%,#060C1D 60%,#0A1026 100%);color:#E2E8F0}
-      .pkzp-corner{position:absolute;width:16px;height:16px;pointer-events:none;z-index:4;border:2.5px solid #38BDF8;filter:drop-shadow(0 0 6px rgba(56,189,248,.9))}
-      .pkzp-corner.tr{top:6px;right:6px;border-left:0;border-bottom:0}
-      .pkzp-corner.bl{bottom:6px;left:6px;border-right:0;border-top:0;border-color:#F59E0B;filter:drop-shadow(0 0 6px rgba(245,158,11,.9))}
-      .pkzp-head{position:relative;display:flex;align-items:center;gap:12px;padding:12px 18px;border-bottom:1.5px solid rgba(56,189,248,.28);background:linear-gradient(90deg,rgba(14,165,233,.14),rgba(168,85,247,.06) 55%,rgba(245,158,11,.08));flex-wrap:wrap;overflow:hidden}
-      .pkzp-head::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 28px,rgba(56,189,248,.05) 28px 29px);pointer-events:none}
-      .pkzp-mascot-badge{position:relative;width:48px;height:48px;flex-shrink:0;display:grid;place-items:center;background:radial-gradient(circle,rgba(56,189,248,.34),rgba(15,23,42,.2));border:1.5px solid rgba(56,189,248,.7);clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);box-shadow:0 0 18px -4px rgba(56,189,248,.7);z-index:1}
-      .pkzp-mascot-badge img{width:42px;height:42px;object-fit:contain;animation:pkzpFloat 3s ease-in-out infinite;filter:drop-shadow(0 4px 8px rgba(0,0,0,.45))}
-      .pkzp-title-wrap{position:relative;z-index:1;margin-right:auto;min-width:0}
-      .pkzp-kicker{font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:800;letter-spacing:.14em;color:#0284C7;text-transform:uppercase}
-      html[data-theme="dark"] .pkzp-kicker{color:#38BDF8}
-      .pkzp-title{font-family:'Baloo 2','Be Vietnam Pro',sans-serif;font-size:1.12rem;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap;line-height:1.15}
-      .pkzp-title code{font-family:'JetBrains Mono',monospace;font-size:.76rem;padding:2px 9px;background:rgba(14,165,233,.14);color:#0369A1;border:1px solid rgba(14,165,233,.35);clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px)}
-      html[data-theme="dark"] .pkzp-title code{background:rgba(56,189,248,.16);color:#7DD3FC;border-color:rgba(56,189,248,.48)}
-      .pkzp-chip{position:relative;z-index:1;font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:800;padding:4px 10px;background:rgba(15,23,42,.08);color:#1E293B;border:1px solid rgba(148,163,184,.36);clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);white-space:nowrap}
-      html[data-theme="dark"] .pkzp-chip{color:#E0F2FE;background:rgba(56,189,248,.1);border-color:rgba(56,189,248,.35)}
-      .pkzp-chip.warn{background:rgba(245,158,11,.2);color:#B45309;border-color:rgba(245,158,11,.6)}
-      html[data-theme="dark"] .pkzp-chip.warn{color:#FCD34D}
-      .pkzp-x{position:relative;z-index:1;border:1.5px solid rgba(148,163,184,.35);background:rgba(239,68,68,.08);width:32px;height:32px;cursor:pointer;color:#94A3B8;font-size:.95rem;font-weight:900;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);transition:all .16s ease}
-      .pkzp-x:hover{background:#EF4444;border-color:#EF4444;color:#fff;transform:rotate(90deg)}
-      .pkzp-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(290px,400px) minmax(0,1fr)}
-      @media(max-width:760px){.pkzp-main{grid-template-columns:1fr;grid-template-rows:46% 54%}}
-      .pkzp-left{border-right:1.5px solid rgba(56,189,248,.2);display:flex;flex-direction:column;min-height:0;background:rgba(248,250,252,.8)}
-      html[data-theme="dark"] .pkzp-left{background:rgba(5,10,24,.78)}
-      .pkzp-tools{padding:9px 11px;display:flex;gap:6px;align-items:center;border-bottom:1px dashed rgba(56,189,248,.25)}
-      .pkzp-search{flex:1;height:32px;border:1.5px solid rgba(148,163,184,.35);padding:0 10px;font-size:12px;background:#fff;color:#0F172A;outline:none;clip-path:polygon(6px 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%,0 6px);transition:border-color .15s,box-shadow .15s}
-      .pkzp-search:focus{border-color:#0EA5E9;box-shadow:0 0 0 2px rgba(14,165,233,.22)}
-      html[data-theme="dark"] .pkzp-search{background:#0D1833;color:#E2E8F0;border-color:rgba(56,189,248,.3)}
-      .pkzp-mini{border:1.5px solid rgba(56,189,248,.32);background:rgba(14,165,233,.06);color:inherit;padding:5px 9px;font-size:10.5px;font-weight:800;cursor:pointer;white-space:nowrap;flex-shrink:0;clip-path:polygon(5px 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%,0 5px);transition:all .15s ease;text-transform:uppercase;letter-spacing:.03em}
-      .pkzp-mini:hover{border-color:#38BDF8;background:rgba(56,189,248,.22);color:#0284C7;transform:translateY(-1px)}
-      html[data-theme="dark"] .pkzp-mini:hover{color:#E0F2FE}
-      .pkzp-tree{flex:1;overflow:auto;padding:7px 9px}
-      .pkzp-grp-h{--gc:#0EA5E9;position:relative;display:flex;align-items:center;gap:7px;padding:7.5px 10px;margin-top:5px;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:800;color:var(--gc);cursor:pointer;user-select:none;background:linear-gradient(90deg,color-mix(in srgb,var(--gc) 16%,transparent),color-mix(in srgb,var(--gc) 4%,transparent));border:1px solid color-mix(in srgb,var(--gc) 28%,transparent);border-left:3.5px solid var(--gc);clip-path:polygon(0 0,100% 0,100% calc(100% - 7px),calc(100% - 7px) 100%,0 100%);transition:all .16s ease}
-      html[data-theme="dark"] .pkzp-grp-h{color:color-mix(in srgb,var(--gc) 82%,#fff);background:linear-gradient(90deg,color-mix(in srgb,var(--gc) 22%,rgba(6,12,29,.88)),color-mix(in srgb,var(--gc) 6%,rgba(6,12,29,.88)));border-color:color-mix(in srgb,var(--gc) 36%,transparent);border-left-color:var(--gc);box-shadow:inset 3px 0 12px -4px var(--gc)}
-      .pkzp-grp-h:hover{background:linear-gradient(90deg,color-mix(in srgb,var(--gc) 30%,transparent),color-mix(in srgb,var(--gc) 10%,transparent));transform:translateX(2px)}
-      .pkzp-grp-h .grp-ic{font-size:11.5px;color:var(--gc);filter:drop-shadow(0 0 6px color-mix(in srgb,var(--gc) 65%,transparent))}
-      .pkzp-grp-h span.cnt{margin-left:auto;font-weight:800;font-size:10px;padding:1.5px 6px;background:color-mix(in srgb,var(--gc) 18%,transparent);border:1px solid color-mix(in srgb,var(--gc) 34%,transparent);clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)}
-      .pkzp-row{--gc:#38BDF8;display:flex;align-items:center;gap:7px;padding:6px 9px 6px 12px;margin:2px 0;cursor:pointer;font-size:11.6px;border-left:2px solid transparent;clip-path:polygon(0 0,100% 0,100% calc(100% - 5px),calc(100% - 5px) 100%,0 100%);transition:all .14s ease;animation:pkzpRowIn .18s ease}
-      .pkzp-row:hover{background:color-mix(in srgb,var(--gc) 14%,transparent);border-left-color:var(--gc);transform:translateX(3px)}
-      .pkzp-row.on{background:linear-gradient(90deg,color-mix(in srgb,var(--gc) 28%,transparent),color-mix(in srgb,var(--gc) 8%,transparent));border-left:3px solid var(--gc);box-shadow:inset 0 0 12px color-mix(in srgb,var(--gc) 20%,transparent)}
-      .pkzp-row input{accent-color:#0EA5E9;width:14px;height:14px;flex-shrink:0;cursor:pointer}
-      .pkzp-tag{font-family:'JetBrains Mono',monospace;font-size:9px;font-weight:800;color:#fff;padding:2px 6px;flex-shrink:0;min-width:36px;text-align:center;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px);box-shadow:0 0 8px -2px rgba(0,0,0,.4)}
-      .pkzp-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600}
-      .pkzp-sz{font-family:'JetBrains Mono',monospace;font-size:10px;color:#64748B;flex-shrink:0;font-variant-numeric:tabular-nums;white-space:nowrap}
+      @keyframes pkzpIn{from{opacity:0;transform:scale(.985) translateY(6px)}to{opacity:1;transform:scale(1) translateY(0)}}
+      .pkzp-bd{position:fixed;inset:0;z-index:99998;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,.56);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-family:'Be Vietnam Pro',system-ui,sans-serif}
+      .pkzp-bd.is-full{padding:0}
+      .pkzp-bd,.pkzp-bd *{box-sizing:border-box}
+      .pkzp-shell{position:relative;width:min(1260px,96vw);height:min(820px,92vh);animation:pkzpIn .18s cubic-bezier(.23,1,.32,1);transition:width .18s ease,height .18s ease,border-radius .18s ease}
+      .pkzp-bd.is-full .pkzp-shell{width:100vw;height:100vh}
+      .pkzp-card{position:relative;width:100%;height:100%;display:flex;flex-direction:column;background:#FFFFFF;color:#202631;border:1px solid #D1D5DB;border-radius:12px;overflow:hidden;box-shadow:0 28px 80px -20px rgba(15,23,42,.42)}
+      .pkzp-bd.is-full .pkzp-card{border-radius:0;border:0}
+      html[data-theme="dark"] .pkzp-card{background:#0F172A;color:#E2E8F0;border-color:rgba(148,163,184,.28);box-shadow:0 32px 90px -18px rgba(0,0,0,.85)}
+
+      /* Clean 3-Zone Header */
+      .pkzp-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:10px 14px;background:#FFFFFF;border-bottom:1px solid #E5E7EB;flex-shrink:0}
+      html[data-theme="dark"] .pkzp-head{background:#111827;border-bottom-color:rgba(148,163,184,.22)}
+      .pkzp-head-l{display:flex;align-items:center;gap:9px;min-width:0}
+      .pkzp-logo{width:28px;height:28px;border-radius:7px;object-fit:contain;border:1px solid #E5E7EB;background:#F8F9FB;padding:2px;flex-shrink:0}
+      html[data-theme="dark"] .pkzp-logo{border-color:rgba(148,163,184,.28);background:#1E293B}
+      .pkzp-kicker{font-size:11.5px;font-weight:700;color:#202631;white-space:nowrap;line-height:1.15}
+      html[data-theme="dark"] .pkzp-kicker{color:#F1F5F9}
+      .pkzp-subbrand{font-size:10.5px;color:#6B7280;white-space:nowrap}
+      .pkzp-head-c{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0}
+      .pkzp-zipwrap{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:3px 9px;border-radius:7px;border:1px solid #E5E7EB;background:#F8F9FB;transition:border-color .14s,background .14s,box-shadow .14s}
+      .pkzp-zipwrap:hover{border-color:#CBD5E1;background:#FFFFFF}
+      .pkzp-zipwrap:focus-within{border-color:#1E3A8A;background:#FFFFFF;box-shadow:0 0 0 2.5px rgba(30,58,138,.12)}
+      .pkzp-zipname-inp{font-family:'JetBrains Mono',monospace;font-size:12.2px;font-weight:700;color:#1E3A8A;background:transparent;border:0;outline:0;min-width:140px;width:240px;max-width:34vw;text-align:center;padding:0}
+      .pkzp-zip-edit-ic{color:#94A3B8;font-size:10.5px;pointer-events:none;flex-shrink:0}
+      html[data-theme="dark"] .pkzp-zipwrap{background:#0B1120;border-color:rgba(148,163,184,.28)}
+      html[data-theme="dark"] .pkzp-zipwrap:focus-within{border-color:#38BDF8;box-shadow:0 0 0 2.5px rgba(56,189,248,.18)}
+      html[data-theme="dark"] .pkzp-zipname-inp{color:#7DD3FC}
+      .pkzp-head-r{display:flex;align-items:center;gap:6px;flex-shrink:0}
+      .pkzp-chip{font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;padding:3px 8px;border-radius:6px;background:#F5F6F8;color:#475569;border:1px solid #E5E7EB;white-space:nowrap;font-variant-numeric:tabular-nums}
+      html[data-theme="dark"] .pkzp-chip{background:#1E293B;color:#CBD5E1;border-color:rgba(148,163,184,.25)}
+      .pkzp-chip.val-ok{background:#F0FDF4;border-color:#BBF7D0;color:#166534;cursor:pointer}
+      .pkzp-chip.val-warn{background:#FFF7ED;border-color:#FDBA74;color:#9A3412;cursor:pointer}
+      html[data-theme="dark"] .pkzp-chip.val-ok{background:rgba(16,185,129,.16);border-color:rgba(52,211,153,.4);color:#6EE7B7}
+      html[data-theme="dark"] .pkzp-chip.val-warn{background:rgba(234,88,12,.18);border-color:rgba(251,146,60,.45);color:#FDBA74}
+      .pkzp-iconbtn{width:29px;height:29px;border-radius:7px;border:1px solid transparent;background:transparent;color:#475569;cursor:pointer;display:inline-grid;place-items:center;font-size:12.5px;transition:background .12s,color .12s}
+      .pkzp-iconbtn:hover{background:#F1F5F9;color:#1E3A8A}
+      .pkzp-iconbtn.x:hover{background:#FEE2E2;color:#DC2626}
+      html[data-theme="dark"] .pkzp-iconbtn{color:#94A3B8}
+      html[data-theme="dark"] .pkzp-iconbtn:hover{background:#1E293B;color:#F8FAFC}
+      @media(max-width:780px){.pkzp-head{grid-template-columns:1fr auto}.pkzp-head-c{display:none}}
+
+      /* Two-column Workbench Body (slightly wider sidebar for deep nested tree indentation) */
+      .pkzp-main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(310px,380px) minmax(0,1fr)}
+      @media(max-width:760px){.pkzp-main{grid-template-columns:1fr;grid-template-rows:44% 56%}}
+
+      /* Left File Explorer Sidebar */
+      .pkzp-left{border-right:1px solid #E5E7EB;display:flex;flex-direction:column;min-height:0;background:#FFFFFF}
+      html[data-theme="dark"] .pkzp-left{background:#0F172A;border-right-color:rgba(148,163,184,.2)}
+      .pkzp-tools{padding:8px 10px;display:flex;flex-direction:column;gap:6px;border-bottom:1px solid #E5E7EB;background:#F8F9FB}
+      html[data-theme="dark"] .pkzp-tools{background:#111827;border-bottom-color:rgba(148,163,184,.2)}
+      .pkzp-search-row{display:flex;gap:5px;align-items:center}
+      .pkzp-search{flex:1;height:30px;border:1px solid #D1D5DB;border-radius:7px;padding:0 9px;font-size:11.8px;background:#FFFFFF;color:#202631;outline:none;min-width:0}
+      .pkzp-search:focus{border-color:#1E3A8A;box-shadow:0 0 0 2.5px rgba(30,58,138,.12)}
+      html[data-theme="dark"] .pkzp-search{background:#0B1120;color:#E2E8F0;border-color:rgba(148,163,184,.3)}
+      .pkzp-act-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap}
+      .pkzp-mini{border:1px solid #D1D5DB;background:#FFFFFF;color:#374151;border-radius:6px;padding:3px 7px;font-size:10.5px;font-weight:600;cursor:pointer;white-space:nowrap;flex-shrink:0;transition:background .12s,border-color .12s,color .12s}
+      .pkzp-mini:hover{border-color:#1E3A8A;color:#1E3A8A;background:#EFF4FC}
+      .pkzp-mini.on{background:#1E3A8A;border-color:#1E3A8A;color:#FFFFFF}
+      html[data-theme="dark"] .pkzp-mini{background:#1E293B;border-color:rgba(148,163,184,.28);color:#CBD5E1}
+      html[data-theme="dark"] .pkzp-mini:hover{border-color:#38BDF8;color:#7DD3FC}
+      html[data-theme="dark"] .pkzp-mini.on{background:#2563EB;border-color:#3B82F6;color:#FFFFFF}
+
+      .pkzp-tree{flex:1;overflow:auto;padding:6px 4px 14px}
+      /* VS Code Explorer-style recursive directory tree with straight vertical indent guide lines */
+      .pkzp-dir{position:relative}
+      .pkzp-dir-h{display:flex;align-items:center;gap:5px;min-height:27px;padding:2px 8px 2px 5px;margin:0 2px;border-radius:5px;font-size:11.6px;font-weight:600;color:#202631;cursor:pointer;user-select:none;transition:background .1s}
+      .pkzp-dir-h:hover{background:#EEF1F6}
+      .pkzp-dir-h.is-root{min-height:30px;font-weight:700;color:#0F172A;background:#F6F8FC;border:1px solid #E5E9F0;margin:0 4px 4px;padding:3px 8px 3px 6px}
+      .pkzp-dir-h.is-root:hover{background:#EEF2F9}
+      .pkzp-dir-h.is-prob{min-height:29px;margin:4px 2px 2px;padding:3px 8px 3px 6px;border-radius:6px;border-left:3px solid var(--dc,#1E3A8A);background:color-mix(in srgb,var(--dc,#1E3A8A) 9%,#FFFFFF);border-top:1px solid color-mix(in srgb,var(--dc,#1E3A8A) 16%,transparent);border-bottom:1px solid color-mix(in srgb,var(--dc,#1E3A8A) 12%,transparent);font-weight:700}
+      .pkzp-dir-h.is-prob:hover{background:color-mix(in srgb,var(--dc,#1E3A8A) 14%,#FFFFFF)}
+      .pkzp-dir-h.is-prob .pkzp-dname{color:color-mix(in srgb,var(--dc,#1E3A8A) 80%,#0F172A);font-weight:700}
+      .pkzp-dir-h.is-prob .pkzp-dcnt{background:color-mix(in srgb,var(--dc,#1E3A8A) 12%,#FFFFFF);color:var(--dc,#1E3A8A)}
+      html[data-theme="dark"] .pkzp-dir-h{color:#E2E8F0}
+      html[data-theme="dark"] .pkzp-dir-h:hover{background:#162036}
+      html[data-theme="dark"] .pkzp-dir-h.is-root{color:#F8FAFC;background:#111B2E;border-color:rgba(148,163,184,.2)}
+      html[data-theme="dark"] .pkzp-dir-h.is-root:hover{background:#172540}
+      html[data-theme="dark"] .pkzp-dir-h.is-prob{background:color-mix(in srgb,var(--dc,#38BDF8) 18%,#0F172A);border-top-color:color-mix(in srgb,var(--dc,#38BDF8) 26%,transparent);border-bottom-color:color-mix(in srgb,var(--dc,#38BDF8) 20%,transparent)}
+      html[data-theme="dark"] .pkzp-dir-h.is-prob:hover{background:color-mix(in srgb,var(--dc,#38BDF8) 24%,#0F172A)}
+      html[data-theme="dark"] .pkzp-dir-h.is-prob .pkzp-dname{color:#F8FAFC}
+      html[data-theme="dark"] .pkzp-dir-h.is-prob .pkzp-dcnt{background:rgba(15,23,42,.65);color:#E2E8F0}
+      .pkzp-dir-h input{accent-color:#1E3A8A;width:12.5px;height:12.5px;flex-shrink:0;cursor:pointer;margin:0 1px 0 0}
+      .pkzp-chev{width:12px;height:12px;display:inline-flex;align-items:center;justify-content:center;font-size:9px;color:#64748B;flex-shrink:0;transition:transform .14s ease}
+      .pkzp-chev.is-open{transform:rotate(90deg)}
+      html[data-theme="dark"] .pkzp-chev{color:#94A3B8}
+      .pkzp-fic{font-size:12.5px;color:var(--dc,#1E3A8A);width:14px;text-align:center;flex-shrink:0}
+      .pkzp-dname{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:11.3px;font-weight:600;letter-spacing:-.01em}
+      .pkzp-dir-h.is-root .pkzp-dname{font-family:'Be Vietnam Pro',system-ui,sans-serif;font-size:11.8px;font-weight:700}
+      .pkzp-dcnt{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:600;color:#64748B;background:#F1F5F9;padding:0.5px 5.5px;border-radius:99px;font-variant-numeric:tabular-nums;flex-shrink:0}
+      html[data-theme="dark"] .pkzp-dcnt{color:#94A3B8;background:#1E293B}
+      /* Distinct deeper indentation + crisp tree guide lines & horizontal branch ticks */
+      .pkzp-kids{position:relative;margin-left:15px;padding-left:18px;border-left:1.5px solid #B6C2D4;transition:border-color .12s ease}
+      .pkzp-dir:hover > .pkzp-kids{border-left-color:#1E3A8A}
+      html[data-theme="dark"] .pkzp-kids{border-left-color:rgba(148,163,184,.34)}
+      html[data-theme="dark"] .pkzp-dir:hover > .pkzp-kids{border-left-color:rgba(96,165,250,.72)}
+      .pkzp-kids.is-root-kids{margin-left:14px;padding-left:18px;border-left-color:#94A3B8}
+      .pkzp-kids > .pkzp-dir > .pkzp-dir-h,
+      .pkzp-kids > .pkzp-row,
+      .pkzp-kids > .pkzp-pair-card{position:relative}
+      .pkzp-kids > .pkzp-dir > .pkzp-dir-h::before,
+      .pkzp-kids > .pkzp-row::before,
+      .pkzp-kids > .pkzp-pair-card::before{content:"";position:absolute;left:-18px;top:50%;width:13px;height:1.5px;background:#CBD5E1;pointer-events:none}
+      html[data-theme="dark"] .pkzp-kids > .pkzp-dir > .pkzp-dir-h::before,
+      html[data-theme="dark"] .pkzp-kids > .pkzp-row::before,
+      html[data-theme="dark"] .pkzp-kids > .pkzp-pair-card::before{background:rgba(148,163,184,.3)}
+      .pkzp-dir-h.is-prob[data-dir="00_tong_hop"],
+      .pkzp-dir-h[data-dir="01_de_thi"]{--dc:#111827}
+      .pkzp-dir-h.is-prob[data-dir="00_tong_hop"]{border-left-color:#111827;background:#F3F4F6;border-top-color:#E5E7EB;border-bottom-color:#E5E7EB}
+      .pkzp-dir-h.is-prob[data-dir="00_tong_hop"]:hover{background:#E5E7EB}
+      html[data-theme="dark"] .pkzp-dir-h.is-prob[data-dir="00_tong_hop"],
+      html[data-theme="dark"] .pkzp-dir-h[data-dir="01_de_thi"]{--dc:#E2E8F0}
+      html[data-theme="dark"] .pkzp-dir-h.is-prob[data-dir="00_tong_hop"]{border-left-color:#E2E8F0;background:rgba(226,232,240,.1);border-top-color:rgba(226,232,240,.22);border-bottom-color:rgba(226,232,240,.16)}
+      html[data-theme="dark"] .pkzp-dir-h.is-prob[data-dir="00_tong_hop"]:hover{background:rgba(226,232,240,.16)}
+
+      /* Distinct VIEWING (.on) vs UNCHECKED (.is-off) file states */
+      .pkzp-row{display:flex;align-items:center;gap:5.5px;min-height:26px;padding:2px 8px 2px 6px;margin:1px 2px;border-radius:5px;cursor:pointer;font-size:11.2px;border-left:2px solid transparent;transition:background .1s}
+      .pkzp-row:hover{background:#EEF1F6}
+      .pkzp-row.on{background:#E8F0FE;border-left-color:#1E3A8A}
+      .pkzp-row.is-off .pkzp-name,.pkzp-row.is-off .pkzp-tag,.pkzp-row.is-off .pkzp-sz{opacity:.42;text-decoration:line-through}
+      html[data-theme="dark"] .pkzp-row:hover{background:#162036}
+      html[data-theme="dark"] .pkzp-row.on{background:rgba(56,189,248,.16);border-left-color:#38BDF8}
+      .pkzp-row input{accent-color:#1E3A8A;width:12.5px;height:12.5px;flex-shrink:0;cursor:pointer;margin:0}
+      /* Compact subtle format badge */
+      .pkzp-tag{font-family:'JetBrains Mono',monospace;font-size:8.6px;font-weight:700;padding:1px 4px;border-radius:4px;flex-shrink:0;min-width:29px;text-align:center;background:#F1F5F9;color:#475569;border:1px solid #E2E8F0}
+      html[data-theme="dark"] .pkzp-tag{background:#1E293B;color:#CBD5E1;border-color:rgba(148,163,184,.25)}
+      .pkzp-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;color:#202631}
+      .pkzp-row.on .pkzp-name{font-weight:700;color:#1E3A8A}
+      html[data-theme="dark"] .pkzp-name{color:#CBD5E1}
+      html[data-theme="dark"] .pkzp-row.on .pkzp-name{color:#F8FAFC}
+      .pkzp-sz{font-family:'JetBrains Mono',monospace;font-size:10px;color:#6B7280;flex-shrink:0;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
       html[data-theme="dark"] .pkzp-sz{color:#94A3B8}
-      .pkzp-bd, .pkzp-bd *{box-sizing:border-box}
-      .pkzp-right{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;position:relative}
-      .pkzp-phead{display:flex;align-items:center;gap:6px;padding:8px 14px;border-bottom:1px dashed rgba(56,189,248,.28);min-height:46px;flex-wrap:wrap;background:rgba(14,165,233,.05)}
-      .pkzp-ppath{flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:800}
-      .pkzp-pbody{position:relative;flex:1;min-height:0;overflow:auto;padding:12px;background:radial-gradient(circle at 80% 20%,rgba(56,189,248,.09),transparent 50%),#F8FAFC}
-      html[data-theme="dark"] .pkzp-pbody{background:radial-gradient(circle at 80% 20%,rgba(56,189,248,.1),transparent 52%),radial-gradient(circle at 20% 80%,rgba(168,85,247,.08),transparent 45%),#040814}
-      .pkzp-pre{margin:0;white-space:pre;word-break:normal;font-family:'JetBrains Mono',monospace;font-size:11.5px;line-height:1.62;color:#0F172A;background:rgba(255,255,255,.88);border:1px solid rgba(56,189,248,.24);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);overflow:auto;display:grid;grid-template-columns:auto minmax(0,1fr)}
-      html[data-theme="dark"] .pkzp-pre{color:#E2E8F0;background:rgba(8,15,34,.92);border-color:rgba(56,189,248,.28)}
-      .pkzp-ln{user-select:none;-webkit-user-select:none;text-align:right;padding:12px 10px 12px 12px;color:#94A3B8;background:rgba(14,165,233,.06);border-right:1px solid rgba(56,189,248,.22);font-variant-numeric:tabular-nums;min-width:42px}
-      html[data-theme="dark"] .pkzp-ln{color:#64748B;background:rgba(56,189,248,.07);border-right-color:rgba(56,189,248,.22)}
+
+      /* Compact test pair row inside samples/ or tests/ */
+      .pkzp-pair-card{display:flex;align-items:center;gap:5.5px;min-height:26px;padding:2px 8px 2px 6px;margin:1px 2px;border-radius:5px;cursor:pointer;border-left:2px solid transparent;transition:background .1s}
+      .pkzp-pair-card:hover{background:#EEF1F6}
+      .pkzp-pair-card.on{background:#E8F0FE;border-left-color:#1E3A8A}
+      .pkzp-pair-card.is-off .pkzp-pair-title{opacity:.42;text-decoration:line-through}
+      html[data-theme="dark"] .pkzp-pair-card:hover{background:#162036}
+      html[data-theme="dark"] .pkzp-pair-card.on{background:rgba(56,189,248,.16);border-left-color:#38BDF8}
+      .pkzp-pair-card input{accent-color:#1E3A8A;width:12.5px;height:12.5px;flex-shrink:0;cursor:pointer;margin:0}
+      .pkzp-pair-info{flex:1;min-width:0;display:flex;align-items:center;gap:5px}
+      .pkzp-pair-title{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;color:#202631;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0}
+      .pkzp-pair-card.on .pkzp-pair-title{color:#1E3A8A;font-weight:700}
+      html[data-theme="dark"] .pkzp-pair-title{color:#CBD5E1}
+      html[data-theme="dark"] .pkzp-pair-card.on .pkzp-pair-title{color:#F8FAFC}
+      .pkzp-pair-pills{display:flex;gap:3px;flex-shrink:0}
+      .pkzp-io-pill{font-family:'JetBrains Mono',monospace;font-size:8.6px;font-weight:600;padding:1px 4px;border-radius:3px;background:#F1F5F9;color:#475569;border:1px solid #E2E8F0}
+      html[data-theme="dark"] .pkzp-io-pill{background:#1E293B;color:#94A3B8;border-color:rgba(148,163,184,.25)}
+
+      /* Right Document / Code Viewer */
+      .pkzp-right{display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden;background:#F5F6F8}
+      html[data-theme="dark"] .pkzp-right{background:#0B1120}
+      .pkzp-phead{display:flex;align-items:center;gap:7px;padding:7px 14px;border-bottom:1px solid #E5E7EB;background:#FFFFFF;min-height:42px;flex-wrap:wrap}
+      html[data-theme="dark"] .pkzp-phead{background:#111827;border-bottom-color:rgba(148,163,184,.2)}
+      .pkzp-ppath{flex:1;min-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:700;color:#202631}
+      html[data-theme="dark"] .pkzp-ppath{color:#F1F5F9}
+      .pkzp-meta-pill{font-family:'JetBrains Mono',monospace;font-size:10px;color:#64748B;white-space:nowrap}
+      html[data-theme="dark"] .pkzp-meta-pill{color:#94A3B8}
+      .pkzp-seg{display:inline-flex;padding:2px;border-radius:6px;background:#F1F5F9;border:1px solid #E2E8F0;gap:2px}
+      html[data-theme="dark"] .pkzp-seg{background:#0B1120;border-color:rgba(148,163,184,.25)}
+      .pkzp-seg button{border:0;background:transparent;color:#475569;font-size:10.5px;font-weight:600;padding:2.5px 8px;border-radius:4px;cursor:pointer}
+      .pkzp-seg button.on{background:#FFFFFF;color:#1E3A8A;box-shadow:0 1px 2px rgba(15,23,42,.08)}
+      html[data-theme="dark"] .pkzp-seg button{color:#94A3B8}
+      html[data-theme="dark"] .pkzp-seg button.on{background:#1E293B;color:#7DD3FC}
+      .pkzp-insearch{width:140px;height:26px;border:1px solid #D1D5DB;border-radius:6px;padding:0 7px;font-size:11px;background:#FFFFFF;color:#202631;outline:none}
+      .pkzp-insearch:focus{border-color:#1E3A8A}
+      html[data-theme="dark"] .pkzp-insearch{background:#0B1120;border-color:rgba(148,163,184,.3);color:#F1F5F9}
+
+      .pkzp-pbody{position:relative;flex:1;min-height:0;overflow:auto;padding:14px}
+      .pkzp-pre{margin:0;white-space:pre;word-break:normal;font-family:'JetBrains Mono',monospace;font-size:11.6px;line-height:1.62;color:#202631;background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;overflow:auto;display:grid;grid-template-columns:auto minmax(0,1fr)}
+      html[data-theme="dark"] .pkzp-pre{color:#E2E8F0;background:#070C18;border-color:rgba(148,163,184,.22)}
+      .pkzp-ln{user-select:none;-webkit-user-select:none;text-align:right;padding:12px 10px 12px 12px;color:#9CA3AF;background:#F8F9FB;border-right:1px solid #E5E7EB;font-variant-numeric:tabular-nums;min-width:42px}
+      html[data-theme="dark"] .pkzp-ln{color:#475569;background:#0B1120;border-right-color:rgba(148,163,184,.18)}
       .pkzp-code-src{padding:12px 14px;overflow-x:auto;min-width:0}
-      /* Syntax highlighting tokens */
+      /* Syntax highlighting */
       .pkzp-pre .tk-cm{color:#64748B;font-style:italic}
-      .pkzp-pre .tk-pp{color:#D97706;font-weight:700}
-      .pkzp-pre .tk-kw{color:#9333EA;font-weight:700}
-      .pkzp-pre .tk-ty{color:#0284C7;font-weight:700}
-      .pkzp-pre .tk-st{color:#059669}
-      .pkzp-pre .tk-nu{color:#EA580C;font-weight:600}
-      .pkzp-pre .tk-fn{color:#2563EB;font-weight:600}
-      html[data-theme="dark"] .pkzp-pre .tk-cm{color:#64748B}
+      .pkzp-pre .tk-pp{color:#B45309;font-weight:600}
+      .pkzp-pre .tk-kw{color:#7C3AED;font-weight:600}
+      .pkzp-pre .tk-ty{color:#1E3A8A;font-weight:600}
+      .pkzp-pre .tk-st{color:#047857}
+      .pkzp-pre .tk-nu{color:#C2410C}
+      .pkzp-pre .tk-fn{color:#2563EB}
       html[data-theme="dark"] .pkzp-pre .tk-pp{color:#FBBF24}
-      html[data-theme="dark"] .pkzp-pre .tk-kw{color:#F472B6}
+      html[data-theme="dark"] .pkzp-pre .tk-kw{color:#C084FC}
       html[data-theme="dark"] .pkzp-pre .tk-ty{color:#38BDF8}
-      html[data-theme="dark"] .pkzp-pre .tk-st{color:#34D399}
+      html[data-theme="dark"] .pkzp-pre .tk-st{color:#4ADE80}
       html[data-theme="dark"] .pkzp-pre .tk-nu{color:#FB923C}
-      html[data-theme="dark"] .pkzp-pre .tk-fn{color:#93C5FD}
-      /* Paired test card in tree & side-by-side preview */
-      .pkzp-pair-card{--gc:#10B981;display:flex;align-items:center;gap:8px;padding:6.5px 9px 6.5px 11px;margin:3px 0;cursor:pointer;background:rgba(16,185,129,.06);border:1px solid rgba(16,185,129,.22);border-left:2.5px solid #10B981;clip-path:polygon(0 0,100% 0,100% calc(100% - 6px),calc(100% - 6px) 100%,0 100%);transition:all .14s ease;animation:pkzpRowIn .18s ease}
-      .pkzp-pair-card:hover{background:rgba(16,185,129,.14);border-color:rgba(16,185,129,.55);transform:translateX(3px)}
-      .pkzp-pair-card.on{background:linear-gradient(90deg,rgba(16,185,129,.28),rgba(56,189,248,.12));border-color:#10B981;border-left:3.5px solid #10B981;box-shadow:inset 0 0 14px rgba(16,185,129,.22)}
-      .pkzp-pair-card input{accent-color:#10B981;width:14px;height:14px;flex-shrink:0;cursor:pointer}
-      .pkzp-pair-info{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-      .pkzp-pair-title{font-family:'JetBrains Mono',monospace;font-size:11.2px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-      .pkzp-pair-pills{display:flex;gap:5px;flex-wrap:wrap}
-      .pkzp-io-pill{font-family:'JetBrains Mono',monospace;font-size:9.3px;font-weight:700;padding:1px 6px;clip-path:polygon(4px 0,100% 0,100% calc(100% - 4px),calc(100% - 4px) 100%,0 100%,0 4px)}
-      .pkzp-io-pill.inp{background:rgba(139,92,246,.22);color:#6D28D9}
-      .pkzp-io-pill.out{background:rgba(236,72,153,.2);color:#BE185D}
-      html[data-theme="dark"] .pkzp-io-pill.inp{color:#DDD6FE;background:rgba(139,92,246,.3)}
-      html[data-theme="dark"] .pkzp-io-pill.out{color:#FBCFE8;background:rgba(236,72,153,.28)}
+      html[data-theme="dark"] .pkzp-pre .tk-fn{color:#60A5FA}
+      .pkzp-hit{background:#FEF08A;color:#0F172A;border-radius:2px;padding:0 1px}
+
+      /* Rendered Markdown Preview */
+      .pkzp-md{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;padding:24px 28px;color:#202631;font-size:13.6px;line-height:1.68;max-width:860px;margin:0 auto}
+      html[data-theme="dark"] .pkzp-md{background:#0F172A;border-color:rgba(148,163,184,.22);color:#E2E8F0}
+      .pkzp-md h1{font-size:1.45em;font-weight:800;margin:0 0 .6em;padding-bottom:.3em;border-bottom:1px solid #E5E7EB;color:#0F172A}
+      .pkzp-md h2{font-size:1.18em;font-weight:700;margin:1.25em 0 .45em;color:#1E3A8A}
+      .pkzp-md h3{font-size:1.02em;font-weight:700;margin:1em 0 .35em;color:#334155}
+      html[data-theme="dark"] .pkzp-md h1{color:#F8FAFC;border-bottom-color:rgba(148,163,184,.2)}
+      html[data-theme="dark"] .pkzp-md h2{color:#7DD3FC}
+      html[data-theme="dark"] .pkzp-md h3{color:#CBD5E1}
+      .pkzp-md p{margin:.45em 0 .75em}
+      .pkzp-md ul,.pkzp-md ol{margin:.4em 0 .85em;padding-left:1.5em}
+      .pkzp-md li{margin:.25em 0}
+      .pkzp-md code{font-family:'JetBrains Mono',monospace;font-size:.86em;background:#F1F5F9;padding:1.5px 5px;border-radius:4px;color:#1E3A8A}
+      html[data-theme="dark"] .pkzp-md code{background:#1E293B;color:#7DD3FC}
+      .pkzp-md pre{margin:.7em 0 1em;padding:12px 14px;border-radius:7px;background:#F8F9FB;border:1px solid #E5E7EB;overflow-x:auto;font-family:'JetBrains Mono',monospace;font-size:11.6px;line-height:1.55}
+      html[data-theme="dark"] .pkzp-md pre{background:#070C18;border-color:rgba(148,163,184,.22)}
+      .pkzp-md pre code{background:none;padding:0;color:inherit}
+      .pkzp-md blockquote{margin:.6em 0;padding:6px 12px;border-left:3px solid #1E3A8A;background:#F8F9FB;color:#475569;border-radius:0 5px 5px 0}
+      html[data-theme="dark"] .pkzp-md blockquote{background:#111827;color:#94A3B8;border-left-color:#38BDF8}
+      .pkzp-md table{width:100%;border-collapse:collapse;margin:.8em 0;font-size:12.6px}
+      .pkzp-md th,.pkzp-md td{border:1px solid #D1D5DB;padding:6px 10px;text-align:left}
+      .pkzp-md th{background:#F5F6F8;font-weight:700}
+      html[data-theme="dark"] .pkzp-md th{background:#1E293B;border-color:rgba(148,163,184,.28)}
+      html[data-theme="dark"] .pkzp-md td{border-color:rgba(148,163,184,.22)}
+      .pkzp-md a{color:#1E3A8A;text-decoration:underline}
+      html[data-theme="dark"] .pkzp-md a{color:#7DD3FC}
+
+      /* Side-by-side Test Pair Viewer */
       .pkzp-io-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;height:100%;min-height:260px}
       @media(max-width:760px){.pkzp-io-grid{grid-template-columns:1fr;height:auto}}
-      .pkzp-io-pane{display:flex;flex-direction:column;min-height:0;min-width:0;border:1.5px solid rgba(139,92,246,.35);background:rgba(255,255,255,.85);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);overflow:hidden}
-      .pkzp-io-pane.out{border-color:rgba(236,72,153,.38)}
-      html[data-theme="dark"] .pkzp-io-pane{background:rgba(8,15,34,.92)}
-      .pkzp-io-head{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px dashed rgba(148,163,184,.28);background:rgba(139,92,246,.12);font-family:'JetBrains Mono',monospace;font-size:10.8px;font-weight:800}
-      .pkzp-io-pane.out .pkzp-io-head{background:rgba(236,72,153,.12)}
+      .pkzp-io-pane{display:flex;flex-direction:column;min-height:0;min-width:0;border:1px solid #E5E7EB;border-radius:8px;background:#FFFFFF;overflow:hidden}
+      html[data-theme="dark"] .pkzp-io-pane{background:#070C18;border-color:rgba(148,163,184,.22)}
+      .pkzp-io-head{display:flex;align-items:center;gap:6px;padding:7px 10px;border-bottom:1px solid #E5E7EB;background:#F8F9FB;font-family:'JetBrains Mono',monospace;font-size:10.8px;font-weight:700}
+      html[data-theme="dark"] .pkzp-io-head{background:#111827;border-bottom-color:rgba(148,163,184,.2)}
       .pkzp-io-head span.lbl{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-      .pkzp-io-code{flex:1;min-height:0;overflow:auto;margin:0;padding:10px 12px;white-space:pre-wrap;word-break:break-word;font-family:'JetBrains Mono',monospace;font-size:11.6px;line-height:1.56;color:#0F172A}
-      html[data-theme="dark"] .pkzp-io-code{color:#E0F2FE}
-      .pkzp-bin{position:relative;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;color:#475569;overflow:hidden}
+      .pkzp-io-code{flex:1;min-height:0;overflow:auto;margin:0;padding:10px 12px;white-space:pre-wrap;word-break:break-word;font-family:'JetBrains Mono',monospace;font-size:11.6px;line-height:1.58;color:#202631}
+      html[data-theme="dark"] .pkzp-io-code{color:#E2E8F0}
+
+      /* Validation Report Panel */
+      .pkzp-val-card{background:#FFFFFF;border:1px solid #E5E7EB;border-radius:8px;padding:18px 20px;max-width:760px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+      html[data-theme="dark"] .pkzp-val-card{background:#0F172A;border-color:rgba(148,163,184,.22)}
+      .pkzp-val-h{font-size:14px;font-weight:700;margin:0;display:flex;align-items:center;gap:8px}
+      .pkzp-val-row{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:7px;font-size:12px;border:1px solid #E5E7EB;background:#F8F9FB}
+      .pkzp-val-row.ok{border-color:#BBF7D0;background:#F0FDF4;color:#166534}
+      .pkzp-val-row.warn{border-color:#FDBA74;background:#FFF7ED;color:#9A3412}
+      html[data-theme="dark"] .pkzp-val-row{background:#111827;border-color:rgba(148,163,184,.2)}
+      html[data-theme="dark"] .pkzp-val-row.ok{background:rgba(16,185,129,.12);border-color:rgba(52,211,153,.35);color:#6EE7B7}
+      html[data-theme="dark"] .pkzp-val-row.warn{background:rgba(234,88,12,.14);border-color:rgba(251,146,60,.4);color:#FDBA74}
+      .pkzp-val-jump{margin-left:auto;border:1px solid currentColor;background:transparent;color:inherit;border-radius:5px;padding:2px 7px;font-size:10.5px;font-weight:600;cursor:pointer}
+
+      /* Binary / PDF View */
+      .pkzp-bin{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;color:#475569;padding:24px}
       html[data-theme="dark"] .pkzp-bin{color:#CBD5E1}
-      .pkzp-bin::before{content:"";position:absolute;left:0;right:0;height:60px;background:linear-gradient(180deg,transparent,rgba(56,189,248,.09),transparent);animation:pkzpScan 4.5s linear infinite;pointer-events:none}
-      .pkzp-poke-stage{position:relative;width:136px;height:136px;display:grid;place-items:center}
-      .pkzp-ring{position:absolute;inset:8px;border:1.5px dashed rgba(56,189,248,.55);border-radius:50%;animation:pkzpPulse 2.6s ease-in-out infinite}
-      .pkzp-ring.r2{inset:0;border-color:rgba(245,158,11,.4);animation-delay:.9s}
-      .pkzp-poke-art{width:104px;height:104px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(14,165,233,.45));animation:pkzpFloat 3.2s ease-in-out infinite;position:relative;z-index:2}
-      .pkzp-pdf-frame{width:100%;height:100%;border:1.5px solid rgba(56,189,248,.35);background:#fff;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
-      .pkzp-foot{display:flex;align-items:center;gap:10px;padding:11px 18px;border-top:1.5px solid rgba(56,189,248,.28);background:linear-gradient(90deg,rgba(14,165,233,.06),rgba(16,185,129,.08));flex-wrap:wrap}
-      .pkzp-sum{font-family:'JetBrains Mono',monospace;font-size:11.5px;font-weight:800;color:#475569;margin-right:auto}
-      html[data-theme="dark"] .pkzp-sum{color:#7DD3FC}
-      .pkzp-btn{position:relative;padding:9px 16px;border:1.5px solid rgba(56,189,248,.42);background:rgba(14,165,233,.08);color:inherit;font-size:12.5px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:7px;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);transition:all .16s ease;overflow:hidden;text-transform:uppercase;letter-spacing:.03em}
-      .pkzp-btn:hover{border-color:#38BDF8;background:rgba(56,189,248,.2);transform:translateY(-1px)}
-      .pkzp-btn.pri{background:linear-gradient(120deg,#0284C7,#0EA5E9,#2563EB,#0284C7);background-size:200% 200%;animation:pkzpBeam 4s linear infinite;border-color:transparent;color:#fff;box-shadow:0 0 22px -6px rgba(14,165,233,.85)}
-      .pkzp-btn.pri:hover{filter:brightness(1.1);color:#fff;box-shadow:0 0 28px -4px rgba(56,189,248,.95)}
-      .pkzp-btn.pri:disabled{opacity:.42;cursor:not-allowed;filter:none;animation:none}
+      /* Sleek PokéLab Custom PDF Viewer (replaces ugly dark Chrome toolbar!) */
+      .pkzp-pdfv{display:flex;flex-direction:column;height:100%;min-height:360px;border:1px solid #D1D5DB;border-radius:9px;overflow:hidden;background:#E2E5EA}
+      html[data-theme="dark"] .pkzp-pdfv{background:#080E1C;border-color:rgba(148,163,184,.25)}
+      .pkzp-pdfbar{flex:0 0 auto;height:40px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;background:#F6F7F9;border-bottom:1px solid #DCDFE4}
+      html[data-theme="dark"] .pkzp-pdfbar{background:#111827;border-bottom-color:rgba(148,163,184,.2)}
+      .pkzp-pdfl,.pkzp-pdfc,.pkzp-pdfr{display:flex;align-items:center;gap:5px}
+      .pkzp-pdf-pg,.pkzp-pdf-zm{font-family:'JetBrains Mono',monospace;font-size:10.8px;font-weight:700;color:#202631;min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+      html[data-theme="dark"] .pkzp-pdf-pg,html[data-theme="dark"] .pkzp-pdf-zm{color:#E2E8F0}
+      .pkzp-pdf-stage{position:relative;flex:1 1 0%;min-height:0;overflow:auto;padding:20px 18px 36px;display:flex;flex-direction:column;align-items:center;gap:18px;background:#E2E5EA}
+      html[data-theme="dark"] .pkzp-pdf-stage{background:#080E1C}
+      .pkzp-pdf-page{position:relative;background:#FFFFFF;border-radius:2px;box-shadow:0 1px 2px rgba(15,23,42,.08),0 10px 28px -8px rgba(15,23,42,.22);overflow:hidden;flex-shrink:0}
+      .pkzp-pdf-page canvas{display:block}
+      .pkzp-pdf-pnum{position:absolute;right:8px;bottom:6px;font-family:'JetBrains Mono',monospace;font-size:9.5px;font-weight:700;padding:1.5px 6px;border-radius:4px;background:rgba(15,23,42,.68);color:#FFFFFF;pointer-events:none}
+      .pkzp-pdf-msg{padding:36px;font-size:12.5px;color:#5B6472;font-weight:600}
+      html[data-theme="dark"] .pkzp-pdf-msg{color:#94A3B8}
+      .pkzp-pdf-frame{width:100%;height:100%;min-height:460px;border:0;background:#FFFFFF}
+
+      /* Executive Footer Bar */
+      .pkzp-foot{display:flex;align-items:center;gap:8px;padding:9px 14px;border-top:1px solid #E5E7EB;background:#FFFFFF;flex-wrap:wrap;flex-shrink:0}
+      html[data-theme="dark"] .pkzp-foot{background:#111827;border-top-color:rgba(148,163,184,.22)}
+      .pkzp-sum{font-family:'JetBrains Mono',monospace;font-size:11.2px;font-weight:600;color:#475569;margin-right:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+      html[data-theme="dark"] .pkzp-sum{color:#CBD5E1}
+      .pkzp-btn{padding:7px 13px;border-radius:7px;border:1px solid #D1D5DB;background:#FFFFFF;color:#202631;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background .12s,border-color .12s}
+      .pkzp-btn:hover{background:#F5F6F8;border-color:#9CA3AF}
+      html[data-theme="dark"] .pkzp-btn{background:#1E293B;border-color:rgba(148,163,184,.3);color:#E2E8F0}
+      .pkzp-btn.pri{background:#1E3A8A;border-color:#172554;color:#FFFFFF;font-weight:700}
+      .pkzp-btn.pri:hover{background:#172554;color:#FFFFFF}
+      .pkzp-btn.pri:disabled{opacity:.45;cursor:not-allowed}
+      html[data-theme="dark"] .pkzp-btn.pri{background:#2563EB;border-color:#3B82F6}
     `;
     document.head.appendChild(s);
+  }
+
+  // Lightweight zero-dependency Markdown renderer for README.md / *.md inside Archive Inspector
+  function renderSimpleMarkdown(mdText) {
+    const escM = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const inline = (s) => escM(s)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*([^*]+)\*/g, '<em>$1</em>')
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    const lines = String(mdText || '').replace(/\r\n/g, '\n').split('\n');
+    const out = [];
+    let i = 0;
+    while (i < lines.length) {
+      const ln = lines[i];
+      if (/^```/.test(ln)) {
+        const buf = []; i++;
+        while (i < lines.length && !/^```/.test(lines[i])) { buf.push(escM(lines[i])); i++; }
+        out.push(`<pre><code>${buf.join('\n')}</code></pre>`);
+        i++; continue;
+      }
+      if (/^\|.+\|\s*$/.test(ln) && i + 1 < lines.length && /^\|[\s:|-]+\|\s*$/.test(lines[i + 1])) {
+        const parseRow = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+        const ths = parseRow(ln).map((c) => `<th>${inline(c)}</th>`).join('');
+        i += 2;
+        const trs = [];
+        while (i < lines.length && /^\|.+\|\s*$/.test(lines[i])) {
+          trs.push('<tr>' + parseRow(lines[i]).map((c) => `<td>${inline(c)}</td>`).join('') + '</tr>');
+          i++;
+        }
+        out.push(`<table><thead><tr>${ths}</tr></thead><tbody>${trs.join('')}</tbody></table>`);
+        continue;
+      }
+      const hm = ln.match(/^(#{1,3})\s+(.+)$/);
+      if (hm) { out.push(`<h${hm[1].length}>${inline(hm[2])}</h${hm[1].length}>`); i++; continue; }
+      if (/^[-*_]{3,}\s*$/.test(ln)) { out.push('<hr style="border:0;border-top:1px solid #E5E7EB;margin:1em 0">'); i++; continue; }
+      if (/^>\s?/.test(ln)) {
+        const buf = [];
+        while (i < lines.length && /^>\s?/.test(lines[i])) { buf.push(inline(lines[i].replace(/^>\s?/, ''))); i++; }
+        out.push(`<blockquote>${buf.join('<br>')}</blockquote>`); continue;
+      }
+      if (/^[-*+]\s+/.test(ln)) {
+        const lis = [];
+        while (i < lines.length && /^[-*+]\s+/.test(lines[i])) { lis.push(`<li>${inline(lines[i].replace(/^[-*+]\s+/, ''))}</li>`); i++; }
+        out.push(`<ul>${lis.join('')}</ul>`); continue;
+      }
+      if (/^\d+\.\s+/.test(ln)) {
+        const lis = [];
+        while (i < lines.length && /^\d+\.\s+/.test(lines[i])) { lis.push(`<li>${inline(lines[i].replace(/^\d+\.\s+/, ''))}</li>`); i++; }
+        out.push(`<ol>${lis.join('')}</ol>`); continue;
+      }
+      if (!ln.trim()) { i++; continue; }
+      const pbuf = [];
+      while (i < lines.length && lines[i].trim() && !/^(#{1,3}\s|```|>|[-*+]\s|\d+\.\s|\|)/.test(lines[i])) {
+        pbuf.push(inline(lines[i])); i++;
+      }
+      out.push(`<p>${pbuf.join('<br>')}</p>`);
+    }
+    return out.join('\n');
+  }
+
+  // Real Archive Integrity Validator
+  function validateArchiveItems(items, decodeText) {
+    const issues = [];
+    const seen = new Map();
+    const pairs = new Map();
+    items.forEach((it) => {
+      const k = it.name.toLowerCase();
+      if (seen.has(k)) issues.push({ level: 'warn', msg: `Trùng đường dẫn file: ${it.rel}`, idx: it.idx });
+      else seen.set(k, true);
+      if (it.size === 0) issues.push({ level: 'warn', msg: `File rỗng (0 B): ${it.rel}`, idx: it.idx });
+      if (/\.json$/i.test(it.short)) {
+        try { JSON.parse(decodeText(it.data)); }
+        catch (err) { issues.push({ level: 'warn', msg: `JSON không hợp lệ (${it.short}): ${err.message}`, idx: it.idx }); }
+      }
+      const p = parseTestPairKey(it.rel);
+      if (p) {
+        if (!pairs.has(p.key)) pairs.set(p.key, { label: p.label, inp: null, out: null });
+        pairs.get(p.key)[p.role] = it;
+      }
+    });
+    pairs.forEach((pr) => {
+      if (pr.inp && !pr.out) issues.push({ level: 'warn', msg: `Thiếu file Output cho test: ${pr.label}`, idx: pr.inp.idx });
+      if (!pr.inp && pr.out) issues.push({ level: 'warn', msg: `Thiếu file Input cho test: ${pr.label}`, idx: pr.out.idx });
+    });
+    if (!items.some((it) => /readme/i.test(it.short))) {
+      issues.push({ level: 'warn', msg: 'Không tìm thấy file README.md hướng dẫn cấu trúc gói.' });
+    }
+    if (!issues.length) {
+      issues.push({ level: 'ok', msg: `Cấu trúc hợp lệ — không phát hiện file trùng, rỗng, JSON lỗi hay test thiếu cặp.` });
+    }
+    return issues;
   }
 
   // Lightweight multi-language syntax highlighter for ZIP preview modal
@@ -2997,9 +3817,24 @@ document.addEventListener('DOMContentLoaded', function () {
 
   function showZipPreviewModal(resolvedFiles, zipFilename, meta) {
     ensureZipPreviewCss();
-    const headPoke = pickRandomPoke();
     return new Promise((resolve) => {
-      const items = resolvedFiles.map((f, idx) => ({
+      // Final safety net: guarantee unique normalized paths in Archive Inspector
+      const uniqueFiles = [];
+      const seenModalPaths = new Map();
+      (resolvedFiles || []).forEach((f) => {
+        if (!f || !f.name) return;
+        const cleanName = String(f.name).replace(/\\/g, '/').replace(/^\/+/, '');
+        const key = cleanName.toLowerCase();
+        const entry = { name: cleanName, data: f.data };
+        if (seenModalPaths.has(key)) {
+          const prev = seenModalPaths.get(key);
+          if (byteLenOf(entry.data) > 0 || byteLenOf(uniqueFiles[prev].data) === 0) uniqueFiles[prev] = entry;
+        } else {
+          seenModalPaths.set(key, uniqueFiles.length);
+          uniqueFiles.push(entry);
+        }
+      });
+      const items = uniqueFiles.map((f, idx) => ({
         idx,
         name: f.name,
         rel: f.name.includes('/') ? f.name.split('/').slice(1).join('/') : f.name,
@@ -3013,9 +3848,23 @@ document.addEventListener('DOMContentLoaded', function () {
       }));
       const collapsedGroups = new Set();
       const objUrls = [];
+      const decodeText = (data) => {
+        if (typeof data === 'string') return data;
+        try { return new TextDecoder('utf-8').decode(data); } catch { return '[Không đọc được nội dung văn bản]'; }
+      };
+      const valIssues = validateArchiveItems(items, decodeText);
+      const warnCount = valIssues.filter((v) => v.level === 'warn').length;
+
       let selectedRef = items.length ? { type: 'file', idx: 0 } : null;
       let query = '';
-      let pdfInline = false;
+      let searchContent = false;
+      let mdView = 'preview'; // 'preview' | 'source'
+      let inFileQuery = '';
+      let isFull = true;
+
+      // Prefer README.md as initial opened file so users immediately see a crisp Preview document!
+      const readmeIdx = items.findIndex((x) => /^readme\.md$/i.test(x.short));
+      if (readmeIdx >= 0) selectedRef = { type: 'file', idx: readmeIdx };
 
       // Build paired view entries per group for .inp/.out test files
       function buildGroupEntries(list) {
@@ -3046,42 +3895,55 @@ document.addEventListener('DOMContentLoaded', function () {
           if (a.sortNum !== b.sortNum) return a.sortNum - b.sortNum;
           return a.label.localeCompare(b.label);
         });
-        // Keep samples first, then generated tests, then config/checklist files
         return [...pairs, ...others];
       }
 
-      const decodeText = (data) => {
-        if (typeof data === 'string') return data;
-        try { return new TextDecoder('utf-8').decode(data); } catch { return '[Không đọc được nội dung văn bản]'; }
-      };
-
+      const totalAllBytes = items.reduce((s, x) => s + x.size, 0);
       const bd = document.createElement('div');
-      bd.className = 'pkzp-bd';
+      bd.className = 'pkzp-bd is-full';
       bd.innerHTML = `
         <div class="pkzp-shell">
-          <div class="pkzp-card" role="dialog" aria-modal="true" aria-label="Xem trước gói ZIP">
-            <span class="pkzp-corner tr"></span>
-            <span class="pkzp-corner bl"></span>
+          <div class="pkzp-card" role="dialog" aria-modal="true" aria-label="Archive Inspector">
             <div class="pkzp-head">
-              <div class="pkzp-mascot-badge" id="pkzpHeadBadge" title="${escHtml(headPoke.label || headPoke.name)}">
-                <img id="pkzpHeadImg" data-pk-rand-done="1" src="${headPoke.url}" alt="${escHtml(headPoke.name)}" onerror="this.src='assets/img/logomain.png'">
+              <div class="pkzp-head-l">
+                <img class="pkzp-logo" src="assets/img/logomain.png" alt="PokéLab">
+                <div>
+                  <div class="pkzp-kicker">Archive Inspector</div>
+                  <div class="pkzp-subbrand">PokéLab Studio</div>
+                </div>
               </div>
-              <div class="pkzp-title-wrap">
-                <div class="pkzp-kicker">// POKÉLAB ARCHIVE INSPECTOR</div>
-                <div class="pkzp-title">Xem trước gói ZIP <code>${escHtml(zipFilename)}</code></div>
+              <div class="pkzp-head-c">
+                <div class="pkzp-zipwrap" title="Bấm vào để đổi tên file .ZIP trước khi tải">
+                  <i class="fa-solid fa-file-zipper" style="color:#64748B;font-size:12px;flex-shrink:0"></i>
+                  <input type="text" class="pkzp-zipname-inp" data-el="zipname" value="${escHtml(zipFilename)}" spellcheck="false" aria-label="Tên file ZIP">
+                  <i class="fa-solid fa-pen pkzp-zip-edit-ic" aria-hidden="true"></i>
+                </div>
               </div>
-              <span class="pkzp-chip">${items.length} file</span>
-              <span class="pkzp-chip">${fmtBytes(items.reduce((s, x) => s + x.size, 0))}</span>
-              ${meta && meta.pdfCount ? `<span class="pkzp-chip">${meta.pdfCount} PDF</span>` : ''}
-              ${meta && meta.hasWarnings ? '<span class="pkzp-chip warn">⚠ Có lưu ý</span>' : ''}
-              <button type="button" class="pkzp-x" data-act="close" aria-label="Đóng">✕</button>
+              <div class="pkzp-head-r">
+                <span class="pkzp-chip">${items.length} file</span>
+                <span class="pkzp-chip">${fmtBytes(totalAllBytes)}</span>
+                ${meta && meta.pdfCount ? `<span class="pkzp-chip">${meta.pdfCount} PDF</span>` : ''}
+                <button type="button" class="pkzp-chip ${warnCount ? 'val-warn' : 'val-ok'}" data-act="validate" title="Xem báo cáo kiểm tra cấu trúc gói ZIP">
+                  ${warnCount ? `⚠ ${warnCount} lưu ý` : '✓ Hợp lệ'}
+                </button>
+                <button type="button" class="pkzp-iconbtn" data-act="full" title="Thu về cửa sổ"><i class="fa-solid fa-compress"></i></button>
+                <button type="button" class="pkzp-iconbtn x" data-act="close" aria-label="Đóng" title="Đóng (Esc)"><i class="fa-solid fa-xmark"></i></button>
+              </div>
             </div>
             <div class="pkzp-main">
               <div class="pkzp-left">
                 <div class="pkzp-tools">
-                  <input type="search" class="pkzp-search" placeholder="Tìm file (vd: pdf, cpp, TEST01)..." data-el="q">
-                  <button type="button" class="pkzp-mini" data-act="all">Tất cả</button>
-                  <button type="button" class="pkzp-mini" data-act="none">Bỏ chọn</button>
+                  <div class="pkzp-search-row">
+                    <input type="search" class="pkzp-search" placeholder="Tìm file, đuôi, thư mục..." data-el="q">
+                    <button type="button" class="pkzp-mini" data-act="scon" title="Tìm cả bên trong nội dung file văn bản">Nội dung</button>
+                  </div>
+                  <div class="pkzp-act-row">
+                    <button type="button" class="pkzp-mini" data-act="all">Chọn hết</button>
+                    <button type="button" class="pkzp-mini" data-act="none">Bỏ chọn</button>
+                    <button type="button" class="pkzp-mini" data-act="expall" title="Mở rộng tất cả thư mục"><i class="fa-solid fa-angles-down"></i></button>
+                    <button type="button" class="pkzp-mini" data-act="colall" title="Thu gọn các thư mục con"><i class="fa-solid fa-angles-up"></i></button>
+                    <button type="button" class="pkzp-mini" data-act="validate">Kiểm tra</button>
+                  </div>
                 </div>
                 <div class="pkzp-tree" data-el="tree"></div>
               </div>
@@ -3093,7 +3955,8 @@ document.addEventListener('DOMContentLoaded', function () {
             <div class="pkzp-foot">
               <span class="pkzp-sum" data-el="sum"></span>
               <button type="button" class="pkzp-btn" data-act="close">Đóng</button>
-              <button type="button" class="pkzp-btn pri" data-act="dl"><i class="fa-solid fa-download"></i><span data-el="dlTxt">Tải gói .ZIP</span></button>
+              <button type="button" class="pkzp-btn hidden" data-act="dlall"><i class="fa-solid fa-box-archive"></i>Tải toàn bộ (${items.length})</button>
+              <button type="button" class="pkzp-btn pri" data-act="dl"><i class="fa-solid fa-download"></i><span data-el="dlTxt">Tải đã chọn</span></button>
             </div>
           </div>
         </div>
@@ -3104,8 +3967,26 @@ document.addEventListener('DOMContentLoaded', function () {
       const pbodyEl = bd.querySelector('[data-el="pbody"]');
       const sumEl = bd.querySelector('[data-el="sum"]');
       const dlBtn = bd.querySelector('[data-act="dl"]');
+      const dlAllBtn = bd.querySelector('[data-act="dlall"]');
       const dlTxt = bd.querySelector('[data-el="dlTxt"]');
       const qInp = bd.querySelector('[data-el="q"]');
+      const zipNameInp = bd.querySelector('[data-el="zipname"]');
+      const fullBtn = bd.querySelector('[data-act="full"]');
+      const sconBtn = bd.querySelector('[data-act="scon"]');
+
+      const getFinalZipName = () => {
+        const raw = (zipNameInp ? zipNameInp.value : zipFilename) || zipFilename || 'pokelab_package.zip';
+        let clean = String(raw).trim().replace(/[\\/:*?"<>|]+/g, '_').replace(/\s+/g, '_');
+        if (!clean) clean = 'pokelab_package.zip';
+        if (!/\.zip$/i.test(clean)) clean += '.zip';
+        return clean;
+      };
+      if (zipNameInp) {
+        zipNameInp.addEventListener('blur', () => { zipNameInp.value = getFinalZipName(); });
+        zipNameInp.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') { e.preventDefault(); zipNameInp.blur(); }
+        });
+      }
 
       const cleanup = () => {
         objUrls.forEach((u) => { try { URL.revokeObjectURL(u); } catch {} });
@@ -3113,7 +3994,13 @@ document.addEventListener('DOMContentLoaded', function () {
         bd.remove();
       };
       const done = (res) => { cleanup(); resolve(res); };
-      const onKey = (e) => { if (e.key === 'Escape') done({ downloaded: false }); };
+      const onKey = (e) => {
+        if (e.key === 'Escape') done({ downloaded: false });
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+          const inp = pheadEl.querySelector('.pkzp-insearch');
+          if (inp) { e.preventDefault(); inp.focus(); inp.select(); }
+        }
+      };
       document.addEventListener('keydown', onKey);
 
       function downloadSingle(it) {
@@ -3126,20 +4013,63 @@ document.addEventListener('DOMContentLoaded', function () {
 
       function updateSummary() {
         const chosen = items.filter((x) => x.checked);
+        const unchecked = items.length - chosen.length;
         const bytes = chosen.reduce((s, x) => s + x.size, 0);
-        sumEl.textContent = `Đã chọn ${chosen.length}/${items.length} file · ~${fmtBytes(bytes)}`;
-        dlTxt.textContent = `Tải gói .ZIP (${chosen.length} file)`;
+        const statusStr = warnCount ? `Kiểm tra: ${warnCount} lưu ý` : 'Kiểm tra: Hợp lệ';
+        sumEl.innerHTML = `<span>Đã chọn <b>${chosen.length}/${items.length}</b> file · ${fmtBytes(bytes)}</span>${unchecked ? `<span style="opacity:.7">(${unchecked} bỏ chọn)</span>` : ''}<span style="opacity:.6">· ${statusStr}</span>`;
+        dlTxt.textContent = unchecked ? `Tải đã chọn (${chosen.length})` : `Tải gói .ZIP (${chosen.length})`;
         dlBtn.disabled = chosen.length === 0;
+        dlAllBtn.classList.toggle('hidden', unchecked === 0);
+      }
+
+      function applyInFileHighlight(htmlStr, q) {
+        const needle = (q || '').trim();
+        if (needle.length < 2) return htmlStr;
+        const re = new RegExp(`(${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+        // Replace text outside HTML tags cleanly
+        return htmlStr.replace(/(>[^<]+<)/g, (seg) => seg.replace(re, '<mark class="pkzp-hit">$1</mark>'));
+      }
+
+      function renderValidationPanel() {
+        pheadEl.innerHTML = `
+          <span class="pkzp-tag">CHECK</span>
+          <span class="pkzp-ppath">Báo cáo kiểm tra cấu trúc ZIP</span>
+          <span class="pkzp-meta-pill">${warnCount ? `${warnCount} cảnh báo` : '0 cảnh báo'}</span>
+        `;
+        pbodyEl.innerHTML = `
+          <div class="pkzp-val-card">
+            <h4 class="pkzp-val-h">${warnCount ? `<i class="fa-solid fa-triangle-exclamation" style="color:#EA580C"></i> Phát hiện ${warnCount} điểm cần lưu ý` : '<i class="fa-solid fa-circle-check" style="color:#16A34A"></i> Gói ZIP đạt kiểm tra toàn vẹn'}</h4>
+            ${valIssues.map((v) => `
+              <div class="pkzp-val-row ${v.level}">
+                <i class="fa-solid ${v.level === 'ok' ? 'fa-circle-check' : 'fa-circle-exclamation'}"></i>
+                <span>${escHtml(v.msg)}</span>
+                ${v.idx != null ? `<button type="button" class="pkzp-val-jump" data-vjump="${v.idx}">Mở file</button>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        `;
+        pbodyEl.querySelectorAll('[data-vjump]').forEach((b) => {
+          b.onclick = () => {
+            selectedRef = { type: 'file', idx: Number(b.dataset.vjump) };
+            inFileQuery = '';
+            renderTree();
+            renderPreviewPane();
+          };
+        });
       }
 
       function renderPreviewPane() {
+        if (selectedRef && selectedRef.type === 'validate') {
+          renderValidationPanel();
+          return;
+        }
         if (selectedRef && selectedRef.type === 'pair') {
           const pair = selectedRef.pair;
           const totalSz = (pair.inp ? pair.inp.size : 0) + (pair.out ? pair.out.size : 0);
           pheadEl.innerHTML = `
-            <span class="pkzp-tag" style="background:${pair.isSample ? '#0EA5E9' : '#10B981'}">${escHtml(pair.shortBadge)}</span>
+            <span class="pkzp-tag">${escHtml(pair.shortBadge)}</span>
             <span class="pkzp-ppath">${escHtml(pair.label)}</span>
-            <span class="pkzp-sz">${fmtBytes(totalSz)}</span>
+            <span class="pkzp-meta-pill">UTF-8 · ${fmtBytes(totalSz)}</span>
           `;
           const paneHtml = (kind, it) => {
             if (!it) {
@@ -3149,7 +4079,7 @@ document.addEventListener('DOMContentLoaded', function () {
             const shown = full.length > 40000 ? full.slice(0, 40000) + `\n… (đã cắt bớt — file gốc ${fmtBytes(it.size)})` : (full || '(File rỗng)');
             return `<div class="pkzp-io-pane ${kind}">
               <div class="pkzp-io-head">
-                <span class="pkzp-tag" style="background:${kind === 'inp' ? '#8B5CF6' : '#EC4899'}">${kind.toUpperCase()}</span>
+                <span class="pkzp-tag">${kind.toUpperCase()}</span>
                 <span class="lbl" title="${escHtml(it.rel)}">${escHtml(it.short)}</span>
                 <span class="pkzp-sz">${fmtBytes(it.size)}</span>
                 <button type="button" class="pkzp-mini" data-iop="${kind}-copy">Copy</button>
@@ -3163,7 +4093,7 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!it) return;
             const cBtn = pbodyEl.querySelector(`[data-iop="${k}-copy"]`);
             if (cBtn) cBtn.onclick = async () => {
-              try { await navigator.clipboard.writeText(decodeText(it.data)); cBtn.textContent = '✓'; setTimeout(() => { cBtn.textContent = 'Copy'; }, 1000); } catch {}
+              try { await navigator.clipboard.writeText(decodeText(it.data)); cBtn.textContent = 'Đã copy'; setTimeout(() => { cBtn.textContent = 'Copy'; }, 1000); } catch {}
             };
             const dBtn = pbodyEl.querySelector(`[data-iop="${k}-dl"]`);
             if (dBtn) dBtn.onclick = () => downloadSingle(it);
@@ -3172,139 +4102,247 @@ document.addEventListener('DOMContentLoaded', function () {
         }
         const it = selectedRef && selectedRef.type === 'file' ? items.find((x) => x.idx === selectedRef.idx) : null;
         if (!it) {
-          pheadEl.innerHTML = '<span class="pkzp-ppath" style="opacity:.6">Chọn 1 file hoặc cặp test bên trái để xem nhanh</span>';
-          pbodyEl.innerHTML = '<div class="pkzp-bin"><i class="fa-regular fa-folder-open" style="font-size:2rem;opacity:.5"></i><div>Bấm vào file bất kỳ trong cây thư mục</div></div>';
+          pheadEl.innerHTML = '<span class="pkzp-ppath" style="opacity:.6">Chọn 1 file bên trái để xem nội dung</span>';
+          pbodyEl.innerHTML = '<div class="pkzp-bin"><i class="fa-regular fa-folder-open" style="font-size:2rem;opacity:.45"></i><div>Chọn file trong danh sách để xem trực tiếp</div></div>';
           return;
         }
         const isPdf = /\.pdf$/i.test(it.name);
+        const isMd = /\.(md|markdown)$/i.test(it.name);
+        const text = !it.isBin ? decodeText(it.data) : '';
+        const lineCount = text ? text.split('\n').length : 0;
+
         pheadEl.innerHTML = `
-          <span class="pkzp-tag" style="background:${it.badge.clr}">${it.badge.lbl}</span>
+          <span class="pkzp-tag">${it.badge.lbl}</span>
           <span class="pkzp-ppath" title="${escHtml(it.rel)}">${escHtml(it.rel)}</span>
-          <span class="pkzp-sz">${fmtBytes(it.size)}</span>
-          ${isPdf ? `<button type="button" class="pkzp-mini" data-pa="pdf">${pdfInline ? 'Ẩn xem PDF' : 'Xem PDF'}</button>` : ''}
+          <span class="pkzp-meta-pill">${it.isBin ? 'Binary' : `UTF-8 · ${lineCount} dòng`} · ${fmtBytes(it.size)}</span>
+          ${isMd ? `<div class="pkzp-seg"><button type="button" data-mdv="preview" class="${mdView === 'preview' ? 'on' : ''}">Preview</button><button type="button" data-mdv="source" class="${mdView === 'source' ? 'on' : ''}">Source</button></div>` : ''}
+          ${!it.isBin ? `<input type="search" class="pkzp-insearch" placeholder="Tìm trong file…" value="${escHtml(inFileQuery)}">` : ''}
           ${!it.isBin ? '<button type="button" class="pkzp-mini" data-pa="copy">Copy</button>' : ''}
           <button type="button" class="pkzp-mini" data-pa="one">Tải riêng</button>
         `;
         const btnOne = pheadEl.querySelector('[data-pa="one"]');
         if (btnOne) btnOne.onclick = () => downloadSingle(it);
-        const btnPdf = pheadEl.querySelector('[data-pa="pdf"]');
-        if (btnPdf) btnPdf.onclick = () => { pdfInline = !pdfInline; renderPreviewPane(); };
-
-        if (isPdf && pdfInline) {
-          const url = URL.createObjectURL(it.data instanceof Blob ? it.data : new Blob([it.data], { type: 'application/pdf' }));
-          objUrls.push(url);
-          pbodyEl.innerHTML = `<iframe class="pkzp-pdf-frame" src="${url}" title="${escHtml(it.short)}"></iframe>`;
-          return;
+        pheadEl.querySelectorAll('[data-mdv]').forEach((b) => {
+          b.onclick = () => { mdView = b.dataset.mdv; renderPreviewPane(); };
+        });
+        const inInp = pheadEl.querySelector('.pkzp-insearch');
+        if (inInp) {
+          inInp.addEventListener('input', () => {
+            inFileQuery = inInp.value;
+            renderFileBodyOnly();
+          });
         }
-        if (it.isBin) {
-          const pk = pickRandomPoke(headPoke.id);
-          pbodyEl.innerHTML = `<div class="pkzp-bin">
-            <div class="pkzp-poke-stage">
-              <span class="pkzp-ring" style="border-color:${pk.color}"></span>
-              <span class="pkzp-ring r2" style="border-color:${pk.light || pk.color}"></span>
-              <img class="pkzp-poke-art" data-pk-rand-done="1" src="${pk.url}" alt="${escHtml(pk.name)}" title="${escHtml(pk.label || pk.name)}" onerror="this.src='assets/img/logomain.png'">
-            </div>
-            <span class="pkzp-tag" style="background:${it.badge.clr};font-size:12px;padding:4px 12px">${it.badge.lbl}</span>
-            <div style="font-family:'JetBrains Mono',monospace;font-weight:800;font-size:14px">${escHtml(it.short)}</div>
-            <div class="pkzp-bin-meta" style="font-size:12px;opacity:.82">Dung lượng: <b>${fmtBytes(it.size)}</b> · <span class="pkzp-bin-pk">${escHtml(pk.label || `#${String(pk.id).padStart(3, '0')}`)}</span></div>
-            <div style="display:flex;gap:10px;margin-top:4px;flex-wrap:wrap;justify-content:center">
-              ${isPdf ? '<button type="button" class="pkzp-btn" data-bb="pdf"><i class="fa-regular fa-eye"></i>Xem trước PDF</button>' : ''}
-              <button type="button" class="pkzp-btn pri" data-bb="one"><i class="fa-solid fa-download"></i>Tải riêng file này</button>
-            </div>
-          </div>`;
-          const b1 = pbodyEl.querySelector('[data-bb="one"]');
-          if (b1) b1.onclick = () => downloadSingle(it);
-          const bp = pbodyEl.querySelector('[data-bb="pdf"]');
-          if (bp) bp.onclick = () => { pdfInline = true; renderPreviewPane(); };
-          // Dynamically harmonize radar rings & art shadow with this random #1..#1000 Pokémon
-          const artImg = pbodyEl.querySelector('.pkzp-poke-art');
-          const stageEl = pbodyEl.querySelector('.pkzp-poke-stage');
-          const pkLblEl = pbodyEl.querySelector('.pkzp-bin-pk');
-          if (window.PokeDexRand && artImg && stageEl) {
-            window.PokeDexRand.bindImageWithColor(artImg, stageEl, pk, {
-              vars: ['--pk-c'],
-              onPalette: (pal) => {
-                stageEl.querySelectorAll('.pkzp-ring').forEach((rg, idx) => {
-                  rg.style.borderColor = idx === 0 ? pal.hex : pal.light;
-                });
-                artImg.style.filter = `drop-shadow(0 10px 20px ${pal.glow})`;
-              },
-              onName: (lbl) => { if (pkLblEl) pkLblEl.textContent = lbl; },
-            });
-          }
-          return;
-        }
-        const text = decodeText(it.data);
-        const MAX_SHOW = 80000;
-        const truncated = text.length > MAX_SHOW;
-        const shown = truncated ? text.slice(0, MAX_SHOW) : text;
-        const lineCount = shown ? shown.split('\n').length : 1;
-        const lineNums = Array.from({ length: lineCount }, (_, i) => i + 1).join('\n');
-        pbodyEl.innerHTML = `<div class="pkzp-pre"><div class="pkzp-ln" aria-hidden="true"></div><div class="pkzp-code-src"></div></div>${truncated ? `<div style="margin-top:10px;font-size:11px;color:#F59E0B;font-weight:700">Chỉ hiển thị 80.000 ký tự đầu (${fmtBytes(it.size)}). Bấm "Tải riêng" để xem đủ.</div>` : ''}`;
-        pbodyEl.querySelector('.pkzp-ln').textContent = lineNums;
-        pbodyEl.querySelector('.pkzp-code-src').innerHTML = shown ? highlightZipCode(shown, it.short) : '(File rỗng)';
         const btnCopy = pheadEl.querySelector('[data-pa="copy"]');
         if (btnCopy) {
           btnCopy.onclick = async () => {
             try { await navigator.clipboard.writeText(text); btnCopy.textContent = 'Đã copy ✓'; setTimeout(() => { btnCopy.textContent = 'Copy'; }, 1200); } catch {}
           };
         }
+
+        function renderFileBodyOnly() {
+          // Sleek custom pdf.js canvas PDF viewer (no ugly dark Chrome PDF bar!)
+          if (isPdf) {
+            renderSleekPdfInto(pbodyEl, it.data, it.short, () => downloadSingle(it), objUrls);
+            return;
+          }
+          if (it.isBin) {
+            pbodyEl.innerHTML = `<div class="pkzp-bin">
+              <i class="fa-regular fa-file-word" style="font-size:2.4rem;color:#1E3A8A;opacity:.8"></i>
+              <div style="font-family:'JetBrains Mono',monospace;font-weight:700;font-size:13.5px">${escHtml(it.short)}</div>
+              <div style="font-size:12px;color:#64748B">Tệp nhị phân (${it.badge.lbl}) · ${fmtBytes(it.size)} · Tải riêng để mở bằng phần mềm chuyên dụng</div>
+              <button type="button" class="pkzp-btn pri" data-bb="one"><i class="fa-solid fa-download"></i>Tải riêng file này</button>
+            </div>`;
+            const b1 = pbodyEl.querySelector('[data-bb="one"]');
+            if (b1) b1.onclick = () => downloadSingle(it);
+            return;
+          }
+          const MAX_SHOW = 80000;
+          const truncated = text.length > MAX_SHOW;
+          const shown = truncated ? text.slice(0, MAX_SHOW) : text;
+          if (isMd && mdView === 'preview') {
+            let html = `<div class="pkzp-md">${renderSimpleMarkdown(shown)}</div>`;
+            if (inFileQuery.trim().length >= 2) html = applyInFileHighlight(html, inFileQuery);
+            pbodyEl.innerHTML = html;
+            return;
+          }
+          const linesCnt = shown ? shown.split('\n').length : 1;
+          const lineNums = Array.from({ length: linesCnt }, (_, i) => i + 1).join('\n');
+          let codeHtml = shown ? highlightZipCode(shown, it.short) : '(File rỗng)';
+          if (inFileQuery.trim().length >= 2) codeHtml = applyInFileHighlight(`<span>${codeHtml}</span>`, inFileQuery);
+          pbodyEl.innerHTML = `<div class="pkzp-pre"><div class="pkzp-ln" aria-hidden="true"></div><div class="pkzp-code-src"></div></div>${truncated ? `<div style="margin-top:10px;font-size:11px;color:#B45309;font-weight:600">Chỉ hiển thị 80.000 ký tự đầu (${fmtBytes(it.size)}). Bấm "Tải riêng" để xem đủ.</div>` : ''}`;
+          pbodyEl.querySelector('.pkzp-ln').textContent = lineNums;
+          pbodyEl.querySelector('.pkzp-code-src').innerHTML = codeHtml;
+        }
+        renderFileBodyOnly();
       }
 
-      function renderTree() {
-        const ql = query.trim().toLowerCase();
-        const filtered = ql ? items.filter((x) => x.rel.toLowerCase().includes(ql) || x.name.toLowerCase().includes(ql)) : items;
-        const groups = new Map();
-        filtered.forEach((it) => {
-          if (!groups.has(it.group)) groups.set(it.group, []);
-          groups.get(it.group).push(it);
+      const rootFolderName = (items[0] && items[0].name.includes('/'))
+        ? items[0].name.split('/')[0]
+        : String(zipFilename || 'PACKAGE').replace(/\.zip$/i, '');
+
+      function dirStyleFor(name, depth, isOpen) {
+        const low = String(name || '').toLowerCase();
+        if (depth === 0) return { color: '#1E3A8A', icon: 'fa-solid fa-box-archive' };
+        if (low === '00_tong_hop') return { color: '#111827', icon: isOpen ? 'fa-solid fa-folder-open' : 'fa-solid fa-folder' };
+        if (low === '01_de_thi') return { color: '#111827', icon: isOpen ? 'fa-solid fa-file-pdf' : 'fa-regular fa-folder' };
+        if (low === '02_test_va_cham') return { color: '#047857', icon: isOpen ? 'fa-solid fa-flask-vial' : 'fa-solid fa-vials' };
+        if (low === '03_code') return { color: '#4F46E5', icon: isOpen ? 'fa-solid fa-code' : 'fa-solid fa-laptop-code' };
+        if (low === 'samples') return { color: '#0284C7', icon: isOpen ? 'fa-solid fa-folder-open' : 'fa-solid fa-folder' };
+        if (low === 'tests') return { color: '#0D9488', icon: isOpen ? 'fa-solid fa-folder-open' : 'fa-solid fa-folder' };
+        if (/^test\d+/i.test(low)) return { color: '#64748B', icon: isOpen ? 'fa-solid fa-folder-open' : 'fa-regular fa-folder' };
+        return { color: '#D97706', icon: isOpen ? 'fa-solid fa-folder-open' : 'fa-solid fa-folder' };
+      }
+
+      function buildDirTree(list) {
+        const root = { name: rootFolderName, path: '', depth: 0, dirs: new Map(), files: [] };
+        list.forEach((it) => {
+          const parts = String(it.rel || it.short).replace(/\\/g, '/').split('/').filter(Boolean);
+          let cur = root;
+          for (let i = 0; i < parts.length - 1; i++) {
+            const seg = parts[i];
+            const nextPath = cur.path ? `${cur.path}/${seg}` : seg;
+            if (!cur.dirs.has(seg)) {
+              cur.dirs.set(seg, { name: seg, path: nextPath, depth: cur.depth + 1, dirs: new Map(), files: [] });
+            }
+            cur = cur.dirs.get(seg);
+          }
+          cur.files.push(it);
         });
-        treeEl.innerHTML = '';
-        if (!filtered.length) {
-          treeEl.innerHTML = '<div style="padding:18px;text-align:center;font-size:12px;opacity:.65">Không có file khớp bộ lọc.</div>';
-          updateSummary();
-          return;
-        }
-        const GROUP_STYLE = {
-          'Gốc gói (JSON & README)': { color: '#F59E0B', icon: 'fa-solid fa-box-archive' },
-          '01_De_Thi (PDF & Word)': { color: '#F43F5E', icon: 'fa-solid fa-file-pdf' },
-          '02_Test_Va_Cham (Test & Cấu hình)': { color: '#10B981', icon: 'fa-solid fa-vials' },
-          '03_Code (Lời giải, Gen & Checker)': { color: '#A855F7', icon: 'fa-solid fa-code' },
+        return root;
+      }
+
+      function collectDirItems(node, out = []) {
+        node.files.forEach((f) => out.push(f));
+        node.dirs.forEach((d) => collectDirItems(d, out));
+        return out;
+      }
+
+      function collectAllDirPaths(node, out = []) {
+        if (node.path) out.push(node.path);
+        node.dirs.forEach((d) => collectAllDirPaths(d, out));
+        return out;
+      }
+
+      // Auto-collapse very large tests/ folders on initial open so the tree stays scannable
+      {
+        const initTree = buildDirTree(items);
+        const autoWalk = (node) => {
+          if (node.name.toLowerCase() === 'tests' && collectDirItems(node).length > 16) {
+            collapsedGroups.add(node.path);
+          }
+          node.dirs.forEach(autoWalk);
         };
-        const FALLBACK_COLORS = ['#0EA5E9', '#10B981', '#F59E0B', '#A855F7', '#F43F5E', '#14B8A6'];
-        let gIdx = 0;
-        groups.forEach((list, grp) => {
-          const st = GROUP_STYLE[grp] || { color: FALLBACK_COLORS[gIdx % FALLBACK_COLORS.length], icon: 'fa-solid fa-folder-open' };
-          gIdx++;
-          const isCol = !ql && collapsedGroups.has(grp);
-          const gh = document.createElement('div');
-          gh.className = 'pkzp-grp-h';
-          gh.style.setProperty('--gc', st.color);
-          const entries = buildGroupEntries(list);
-          const pairCount = entries.filter((e) => e.type === 'pair').length;
-          const cntLabel = pairCount > 0 ? `${pairCount} test · ${fmtBytes(list.reduce((s, x) => s + x.size, 0))}` : `${list.length} · ${fmtBytes(list.reduce((s, x) => s + x.size, 0))}`;
-          gh.innerHTML = `<span>${isCol ? '▸' : '▾'}</span><i class="grp-ic ${st.icon}"></i><span>${escHtml(grp)}</span><span class="cnt">${cntLabel}</span>`;
-          gh.onclick = () => {
-            if (collapsedGroups.has(grp)) collapsedGroups.delete(grp);
-            else collapsedGroups.add(grp);
-            renderTree();
-          };
-          treeEl.appendChild(gh);
-          if (isCol) return;
+        autoWalk(initTree);
+      }
+
+      function sortDirNames(names) {
+        const rank = (n) => {
+          const l = n.toLowerCase();
+          if (l === '00_tong_hop') return 0;
+          if (l === '01_de_thi') return 1;
+          if (l === '02_test_va_cham') return 2;
+          if (l === '03_code') return 3;
+          if (l === 'samples') return 4;
+          if (l === 'tests') return 5;
+          return 10;
+        };
+        return [...names].sort((a, b) => {
+          const ra = rank(a), rb = rank(b);
+          if (ra !== rb) return ra - rb;
+          return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+        });
+      }
+
+      function sortFilesNaturally(list) {
+        const fRank = (f) => {
+          const l = f.short.toLowerCase();
+          if (l === 'readme.md' || l === 'readme.txt') return 0;
+          if (l === 'thank_you.md') return 1;
+          if (l.endsWith('_import.json')) return 2;
+          return 10;
+        };
+        return [...list].sort((a, b) => {
+          const ra = fRank(a), rb = fRank(b);
+          if (ra !== rb) return ra - rb;
+          return a.short.localeCompare(b.short, undefined, { numeric: true, sensitivity: 'base' });
+        });
+      }
+
+      const PROB_BAND_COLORS = ['#1D4ED8', '#047857', '#B45309', '#6D28D9', '#0F766E', '#334155'];
+      const probColorMap = new Map();
+      function getProbBandColor(name) {
+        if (String(name || '').toLowerCase() === '00_tong_hop') return '#111827';
+        if (!probColorMap.has(name)) {
+          probColorMap.set(name, PROB_BAND_COLORS[probColorMap.size % PROB_BAND_COLORS.length]);
+        }
+        return probColorMap.get(name);
+      }
+
+      function renderDirNode(node, parentEl, ql) {
+        const allDesc = collectDirItems(node);
+        const selCount = allDesc.filter((x) => x.checked).length;
+        const isRoot = node.depth === 0;
+        const isProbBand = node.depth === 1;
+        const isCol = !ql && !isRoot && collapsedGroups.has(node.path);
+        const st = dirStyleFor(node.name, node.depth, !isCol);
+        const bandColor = isProbBand ? getProbBandColor(node.name) : st.color;
+
+        const wrap = document.createElement('div');
+        wrap.className = 'pkzp-dir';
+
+        const hdr = document.createElement('div');
+        hdr.className = `pkzp-dir-h${isRoot ? ' is-root' : ''}${isProbBand ? ' is-prob' : ''}`;
+        hdr.dataset.dir = String(node.name || '').toLowerCase();
+        hdr.style.setProperty('--dc', bandColor);
+        hdr.title = node.path ? `${rootFolderName}/${node.path}/` : `${rootFolderName}/`;
+
+        const chevHtml = isRoot
+          ? `<span class="pkzp-chev is-open"><i class="fa-solid fa-chevron-right"></i></span>`
+          : `<span class="pkzp-chev${!isCol ? ' is-open' : ''}"><i class="fa-solid fa-chevron-right"></i></span>`;
+        hdr.innerHTML = `${chevHtml}<input type="checkbox" title="Chọn/bỏ cả thư mục này"><i class="pkzp-fic ${st.icon}"></i><span class="pkzp-dname">${escHtml(isRoot ? `${node.name}/` : node.name)}</span><span class="pkzp-dcnt">${allDesc.length}</span>`;
+
+        const dChk = hdr.querySelector('input');
+        dChk.checked = selCount === allDesc.length && allDesc.length > 0;
+        dChk.indeterminate = selCount > 0 && selCount < allDesc.length;
+        dChk.onclick = (e) => {
+          e.stopPropagation();
+          const next = dChk.checked;
+          allDesc.forEach((x) => { x.checked = next; });
+          renderTree();
+        };
+
+        hdr.onclick = () => {
+          if (isRoot) return;
+          if (collapsedGroups.has(node.path)) collapsedGroups.delete(node.path);
+          else collapsedGroups.add(node.path);
+          renderTree();
+        };
+        wrap.appendChild(hdr);
+
+        if (!isCol) {
+          const kids = document.createElement('div');
+          kids.className = `pkzp-kids${isRoot ? ' is-root-kids' : ''}`;
+
+          // 1. Subfolders first (VS Code Explorer order)
+          const subNames = sortDirNames(Array.from(node.dirs.keys()));
+          subNames.forEach((sn) => renderDirNode(node.dirs.get(sn), kids, ql));
+
+          // 2. Direct files inside this folder (paired .inp/.out tests grouped cleanly)
+          const entries = buildGroupEntries(sortFilesNaturally(node.files));
           entries.forEach((ent) => {
             if (ent.type === 'pair') {
               const bothOn = (!ent.inp || ent.inp.checked) && (!ent.out || ent.out.checked);
               const isSel = selectedRef && selectedRef.type === 'pair' && selectedRef.pair.key === ent.key;
               const card = document.createElement('div');
-              card.className = `pkzp-pair-card${isSel ? ' on' : ''}`;
+              card.className = `pkzp-pair-card${isSel ? ' on' : ''}${!bothOn ? ' is-off' : ''}`;
               card.innerHTML = `
-                <input type="checkbox" ${bothOn ? 'checked' : ''}>
-                <span class="pkzp-tag" style="background:${ent.isSample ? '#0EA5E9' : '#10B981'}">${escHtml(ent.shortBadge)}</span>
+                <input type="checkbox" ${bothOn ? 'checked' : ''} title="Chọn tải cặp test này">
+                <span class="pkzp-tag">${escHtml(ent.shortBadge)}</span>
                 <div class="pkzp-pair-info">
-                  <div class="pkzp-pair-title">${escHtml(ent.label)}</div>
+                  <div class="pkzp-pair-title" title="${escHtml(ent.label)}">${escHtml(ent.label)}</div>
                   <div class="pkzp-pair-pills">
-                    ${ent.inp ? `<span class="pkzp-io-pill inp">INP ${fmtBytes(ent.inp.size)}</span>` : ''}
-                    ${ent.out ? `<span class="pkzp-io-pill out">OUT ${fmtBytes(ent.out.size)}</span>` : ''}
+                    ${ent.inp ? `<span class="pkzp-io-pill">I ${fmtBytes(ent.inp.size)}</span>` : ''}
+                    ${ent.out ? `<span class="pkzp-io-pill">O ${fmtBytes(ent.out.size)}</span>` : ''}
                   </div>
                 </div>
               `;
@@ -3313,35 +4351,62 @@ document.addEventListener('DOMContentLoaded', function () {
                 e.stopPropagation();
                 if (ent.inp) ent.inp.checked = chk.checked;
                 if (ent.out) ent.out.checked = chk.checked;
-                updateSummary();
+                renderTree();
               };
               card.onclick = () => {
                 selectedRef = { type: 'pair', pair: ent };
-                pdfInline = false;
+                inFileQuery = '';
                 renderTree();
                 renderPreviewPane();
               };
-              treeEl.appendChild(card);
+              kids.appendChild(card);
               return;
             }
             const it = ent.item;
             const isSel = selectedRef && selectedRef.type === 'file' && selectedRef.idx === it.idx;
             const row = document.createElement('div');
-            row.className = `pkzp-row${isSel ? ' on' : ''}`;
-            row.style.setProperty('--gc', st.color);
-            const relDisplay = it.rel.split('/').slice(1).join('/') || it.short;
-            row.innerHTML = `<input type="checkbox" ${it.checked ? 'checked' : ''}><span class="pkzp-tag" style="background:${it.badge.clr}">${it.badge.lbl}</span><span class="pkzp-name" title="${escHtml(it.rel)}">${escHtml(relDisplay)}</span><span class="pkzp-sz">${fmtBytes(it.size)}</span>`;
+            row.className = `pkzp-row${isSel ? ' on' : ''}${!it.checked ? ' is-off' : ''}`;
+            row.innerHTML = `<input type="checkbox" ${it.checked ? 'checked' : ''} title="Chọn tải file này"><span class="pkzp-tag">${it.badge.lbl}</span><span class="pkzp-name" title="${escHtml(it.rel)}">${escHtml(it.short)}</span><span class="pkzp-sz">${fmtBytes(it.size)}</span>`;
             const chk = row.querySelector('input');
-            chk.onclick = (e) => { e.stopPropagation(); it.checked = chk.checked; updateSummary(); };
+            chk.onclick = (e) => {
+              e.stopPropagation();
+              it.checked = chk.checked;
+              renderTree();
+            };
             row.onclick = () => {
               selectedRef = { type: 'file', idx: it.idx };
-              pdfInline = false;
+              inFileQuery = '';
               renderTree();
               renderPreviewPane();
             };
-            treeEl.appendChild(row);
+            kids.appendChild(row);
           });
-        });
+
+          wrap.appendChild(kids);
+        }
+
+        parentEl.appendChild(wrap);
+      }
+
+      function renderTree() {
+        const ql = query.trim().toLowerCase();
+        const filtered = ql
+          ? items.filter((x) => {
+            if (x.rel.toLowerCase().includes(ql) || x.name.toLowerCase().includes(ql)) return true;
+            if (searchContent && !x.isBin && x.size < 200000) {
+              return decodeText(x.data).toLowerCase().includes(ql);
+            }
+            return false;
+          })
+          : items;
+        treeEl.innerHTML = '';
+        if (!filtered.length) {
+          treeEl.innerHTML = '<div style="padding:18px;text-align:center;font-size:12px;color:#6B7280">Không có file khớp bộ lọc.</div>';
+          updateSummary();
+          return;
+        }
+        const rootNode = buildDirTree(filtered);
+        renderDirNode(rootNode, treeEl, ql);
         updateSummary();
       }
 
@@ -3349,35 +4414,41 @@ document.addEventListener('DOMContentLoaded', function () {
       bd.querySelectorAll('[data-act="close"]').forEach((b) => { b.onclick = () => done({ downloaded: false }); });
       bd.querySelector('[data-act="all"]').onclick = () => { items.forEach((x) => { x.checked = true; }); renderTree(); };
       bd.querySelector('[data-act="none"]').onclick = () => { items.forEach((x) => { x.checked = false; }); renderTree(); };
+      bd.querySelector('[data-act="expall"]').onclick = () => { collapsedGroups.clear(); renderTree(); };
+      bd.querySelector('[data-act="colall"]').onclick = () => {
+        const rootNode = buildDirTree(items);
+        collapsedGroups.clear();
+        collectAllDirPaths(rootNode).forEach((p) => { if (p.includes('/')) collapsedGroups.add(p); });
+        renderTree();
+      };
+      bd.querySelectorAll('[data-act="validate"]').forEach((b) => {
+        b.onclick = () => { selectedRef = { type: 'validate' }; renderTree(); renderPreviewPane(); };
+      });
+      fullBtn.onclick = () => {
+        isFull = !isFull;
+        bd.classList.toggle('is-full', isFull);
+        fullBtn.innerHTML = isFull ? '<i class="fa-solid fa-compress"></i>' : '<i class="fa-solid fa-expand"></i>';
+        fullBtn.title = isFull ? 'Thu về cửa sổ' : 'Mở rộng toàn màn hình';
+      };
+      sconBtn.onclick = () => {
+        searchContent = !searchContent;
+        sconBtn.classList.toggle('on', searchContent);
+        renderTree();
+      };
       qInp.addEventListener('input', () => { query = qInp.value; renderTree(); });
       dlBtn.onclick = () => {
         const chosen = items.filter((x) => x.checked).map((x) => ({ name: x.name, data: x.data }));
         if (!chosen.length) return;
-        const blob = buildZipBlob(chosen);
-        downloadBlob(blob, zipFilename);
+        downloadBlob(buildZipBlob(chosen), getFinalZipName());
         done({ downloaded: true, fileCount: chosen.length });
+      };
+      dlAllBtn.onclick = () => {
+        const all = items.map((x) => ({ name: x.name, data: x.data }));
+        downloadBlob(buildZipBlob(all), getFinalZipName());
+        done({ downloaded: true, fileCount: all.length });
       };
 
       document.body.appendChild(bd);
-      // Dynamically tint ZIP modal header badge & border glow with its random #1..#1000 Pokémon!
-      if (window.PokeDexRand) {
-        const headImg = bd.querySelector('#pkzpHeadImg');
-        const headBadge = bd.querySelector('#pkzpHeadBadge');
-        const shellEl = bd.querySelector('.pkzp-shell');
-        const headEl = bd.querySelector('.pkzp-head');
-        if (headImg && headBadge) {
-          window.PokeDexRand.bindImageWithColor(headImg, headBadge, headPoke, {
-            vars: ['--pk-c'],
-            onPalette: (pal) => {
-              headBadge.style.borderColor = pal.hex;
-              headBadge.style.boxShadow = `0 0 18px -3px ${pal.glow}`;
-              headBadge.style.background = `radial-gradient(circle, ${pal.soft}, rgba(15,23,42,.28))`;
-              if (headEl) headEl.style.background = `linear-gradient(90deg, ${pal.soft}, rgba(14,165,233,.06) 60%, rgba(245,158,11,.05))`;
-              if (shellEl) shellEl.style.boxShadow = `0 36px 90px -20px rgba(0,0,0,.78), 0 0 46px -12px ${pal.glow}`;
-            },
-          });
-        }
-      }
       renderTree();
       renderPreviewPane();
     });
@@ -3424,7 +4495,348 @@ document.addEventListener('DOMContentLoaded', function () {
     document.head.appendChild(s);
   }
 
-  // Direct 1-click export (no checkbox modal!)
+  // Multi-folder / multi-problem ZIP Scope Picker Modal with unique [FolderIdx]_[Code] naming!
+  function ensureZipScopeCss() {
+    if (document.getElementById('pkZipScopeCss')) return;
+    const s = document.createElement('style');
+    s.id = 'pkZipScopeCss';
+    s.textContent = `
+      .pkzs-bd{position:fixed;inset:0;z-index:99996;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.54);backdrop-filter:blur(6px);font-family:'Be Vietnam Pro',system-ui,sans-serif}
+      .pkzs-bd,.pkzs-bd *{box-sizing:border-box}
+      .pkzs-card{width:min(680px,95vw);max-height:min(760px,90vh);display:flex;flex-direction:column;background:#FFFFFF;color:#202631;border:1px solid #D1D5DB;border-radius:12px;overflow:hidden;box-shadow:0 28px 72px -18px rgba(15,23,42,.38)}
+      html[data-theme="dark"] .pkzs-card{background:#0F172A;color:#E2E8F0;border-color:rgba(148,163,184,.28)}
+      .pkzs-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:1px solid #E5E7EB}
+      html[data-theme="dark"] .pkzs-head{background:#111827;border-bottom-color:rgba(148,163,184,.2)}
+      .pkzs-head h3{margin:0;font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px}
+      .pkzs-head h3 i{color:#1E3A8A}html[data-theme="dark"] .pkzs-head h3 i{color:#7DD3FC}
+      .pkzs-sub{font-size:11.5px;color:#5B6472;margin-top:2px}html[data-theme="dark"] .pkzs-sub{color:#94A3B8}
+      .pkzs-x{width:30px;height:30px;border-radius:7px;border:0;background:transparent;color:#64748B;cursor:pointer;font-size:14px}
+      .pkzs-x:hover{background:#FEE2E2;color:#DC2626}
+      .pkzs-bar{padding:10px 16px;background:#F8F9FB;border-bottom:1px solid #E5E7EB;display:flex;flex-direction:column;gap:8px}
+      html[data-theme="dark"] .pkzs-bar{background:#111827;border-bottom-color:rgba(148,163,184,.18)}
+      .pkzs-chips{display:flex;flex-wrap:wrap;gap:6px}
+      .pkzs-chip{border:1px solid #D1D5DB;background:#FFFFFF;color:#374151;border-radius:7px;padding:4px 10px;font-size:11.5px;font-weight:600;cursor:pointer;transition:all .12s}
+      .pkzs-chip:hover{border-color:#1E3A8A;color:#1E3A8A;background:#EFF4FC}
+      .pkzs-chip.on{background:#1E3A8A;border-color:#1E3A8A;color:#FFFFFF}
+      html[data-theme="dark"] .pkzs-chip{background:#1E293B;border-color:rgba(148,163,184,.28);color:#CBD5E1}
+      html[data-theme="dark"] .pkzs-chip.on{background:#2563EB;border-color:#3B82F6;color:#FFFFFF}
+      .pkzs-search{width:100%;height:32px;border:1px solid #D1D5DB;border-radius:7px;padding:0 10px;font-size:12px;background:#FFFFFF;color:#202631;outline:none}
+      .pkzs-search:focus{border-color:#1E3A8A;box-shadow:0 0 0 2.5px rgba(30,58,138,.12)}
+      html[data-theme="dark"] .pkzs-search{background:#0B1120;border-color:rgba(148,163,184,.3);color:#F1F5F9}
+      .pkzs-list{flex:1;min-height:180px;overflow:auto;padding:8px 14px}
+      .pkzs-fgrp{border:1px solid #E5E7EB;border-radius:9px;margin-bottom:8px;overflow:hidden;background:#FFFFFF}
+      html[data-theme="dark"] .pkzs-fgrp{border-color:rgba(148,163,184,.2);background:#0F172A}
+      .pkzs-fhead{display:flex;align-items:center;gap:8px;padding:8px 11px;background:#F8F9FB;border-bottom:1px solid #E5E7EB;cursor:pointer;user-select:none}
+      .pkzs-fhead.col{border-bottom:0}
+      html[data-theme="dark"] .pkzs-fhead{background:#162036;border-bottom-color:rgba(148,163,184,.18)}
+      .pkzs-fhead input,.pkzs-prow input{accent-color:#1E3A8A;width:14px;height:14px;margin:0;cursor:pointer;flex-shrink:0}
+      .pkzs-fnum{font-family:'JetBrains Mono',monospace;font-size:10px;font-weight:700;padding:1.5px 6px;border-radius:5px;background:#EFF4FC;color:#1E3A8A;border:1px solid rgba(30,58,138,.18)}
+      html[data-theme="dark"] .pkzs-fnum{background:rgba(56,189,248,.16);color:#7DD3FC;border-color:rgba(56,189,248,.3)}
+      .pkzs-fname{font-size:12.5px;font-weight:700;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .pkzs-fcnt{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:#6B7280}
+      .pkzs-prow{display:flex;align-items:center;gap:9px;padding:7px 12px 7px 26px;border-top:1px solid #F1F5F9;cursor:pointer;font-size:12.2px}
+      .pkzs-prow:first-child{border-top:0}
+      .pkzs-prow:hover{background:#F5F6F8}
+      html[data-theme="dark"] .pkzs-prow{border-top-color:rgba(148,163,184,.1)}
+      html[data-theme="dark"] .pkzs-prow:hover{background:#162036}
+      .pkzs-code{font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:5px;background:#F1F5F9;color:#334155;border:1px solid #E2E8F0;white-space:nowrap;flex-shrink:0}
+      .pkzs-code.dup{background:#FFF7ED;color:#9A3412;border-color:#FDBA74}
+      html[data-theme="dark"] .pkzs-code{background:#1E293B;color:#CBD5E1;border-color:rgba(148,163,184,.25)}
+      html[data-theme="dark"] .pkzs-code.dup{background:rgba(234,88,12,.18);color:#FDBA74;border-color:rgba(251,146,60,.4)}
+      .pkzs-ptitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}
+      .pkzs-out{padding:10px 16px;border-top:1px solid #E5E7EB;background:#F8F9FB;display:flex;flex-direction:column;gap:5px}
+      html[data-theme="dark"] .pkzs-out{background:#111827;border-top-color:rgba(148,163,184,.2)}
+      .pkzs-out label{font-size:11px;font-weight:600;color:#5B6472;display:flex;align-items:center;justify-content:space-between;gap:8px}
+      html[data-theme="dark"] .pkzs-out label{color:#94A3B8}
+      .pkzs-out input{width:100%;height:32px;border:1px solid #D1D5DB;border-radius:7px;padding:0 10px;font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;color:#1E3A8A;background:#FFFFFF;outline:none}
+      .pkzs-out input:focus{border-color:#1E3A8A}
+      html[data-theme="dark"] .pkzs-out input{background:#0B1120;border-color:rgba(148,163,184,.3);color:#7DD3FC}
+      .pkzs-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 16px;border-top:1px solid #E5E7EB;background:#FFFFFF}
+      html[data-theme="dark"] .pkzs-foot{background:#111827;border-top-color:rgba(148,163,184,.2)}
+      .pkzs-sum{font-size:12px;color:#475569;font-weight:600}
+      html[data-theme="dark"] .pkzs-sum{color:#CBD5E1}
+      .pkzs-btn{padding:7px 14px;border-radius:7px;border:1px solid #D1D5DB;background:#FFFFFF;color:#202631;font-size:12px;font-weight:600;cursor:pointer}
+      .pkzs-btn:hover{background:#F5F6F8}
+      .pkzs-btn.pri{background:#1E3A8A;border-color:#172554;color:#FFFFFF;font-weight:700}
+      .pkzs-btn.pri:hover{background:#172554}
+      .pkzs-btn.pri:disabled{opacity:.45;cursor:not-allowed}
+      html[data-theme="dark"] .pkzs-btn{background:#1E293B;border-color:rgba(148,163,184,.3);color:#E2E8F0}
+      html[data-theme="dark"] .pkzs-btn.pri{background:#2563EB;border-color:#3B82F6;color:#FFFFFF}
+    `;
+    document.head.appendChild(s);
+  }
+
+  function openZipScopePicker() {
+    const bridge = window.__aiStudioBridge;
+    const rawBundle = bridge && typeof bridge.getExportBundle === 'function' ? bridge.getExportBundle() : null;
+    if (!rawBundle || !Array.isArray(rawBundle.folders) || !rawBundle.folders.length) {
+      downloadContestZip({ scope: 'folder', autoToast: true }).catch((err) => {
+        showZipToast('Không tạo được gói .ZIP: ' + (err.message || err), 'err');
+      });
+      return;
+    }
+
+    ensureZipScopeCss();
+    const activeFi = rawBundle.activeFolderIdx || 0;
+    const activePi = rawBundle.activeProblemIdx || 0;
+    const allItems = [];
+    rawBundle.folders.forEach((f, fi) => {
+      (f.problems || []).forEach((pr, pi) => {
+        const meta = (pr && pr.state && pr.state.meta) || {};
+        const norm = pr && pr.state ? normalizeProblemFromState(pr.state, pr.name, allItems.length) : readCurrentProblemFromPage();
+        allItems.push({
+          key: `${fi}:${pi}`,
+          fi,
+          pi,
+          folderName: f.name || `Thư mục ${fi + 1}`,
+          folderMeta: f.examMeta || {},
+          rawProb: pr,
+          prob: norm,
+          rawCode: safeSlug(meta['f-code'] || norm.code, `BAI${pi + 1}`).toUpperCase(),
+          title: meta['f-title'] || norm.title || pr.name || `Bài ${pi + 1}`,
+          checked: fi === activeFi,
+        });
+      });
+    });
+
+    const collapsed = new Set();
+    let q = '';
+    let userEditedPrefix = false;
+
+    const bd = document.createElement('div');
+    bd.className = 'pkzs-bd';
+    bd.innerHTML = `
+      <div class="pkzs-card" role="dialog" aria-modal="true" aria-label="Chọn bài xuất gói ZIP">
+        <div class="pkzs-head">
+          <div>
+            <h3><i class="fa-solid fa-boxes-stacked"></i> Chọn bài xuất gói .ZIP</h3>
+            <div class="pkzs-sub">Chọn từ thư mục hiện tại, thư mục khác hoặc tích chọn lẻ từng bài. Trùng mã giữa các thư mục sẽ tự thêm <code>[STT]_[Mã bài]</code>.</div>
+          </div>
+          <button type="button" class="pkzs-x" data-act="close" aria-label="Đóng">✕</button>
+        </div>
+        <div class="pkzs-bar">
+          <div class="pkzs-chips">
+            <button type="button" class="pkzs-chip on" data-sc="folder">Thư mục hiện tại</button>
+            <button type="button" class="pkzs-chip" data-sc="all">Tất cả thư mục</button>
+            <button type="button" class="pkzs-chip" data-sc="current">Chỉ bài đang mở</button>
+            <button type="button" class="pkzs-chip" data-sc="none">Bỏ chọn hết</button>
+          </div>
+          <input type="search" class="pkzs-search" data-el="q" placeholder="Tìm theo mã bài, tên bài, tên thư mục…">
+        </div>
+        <div class="pkzs-list" data-el="list"></div>
+        <div class="pkzs-out">
+          <label>
+            <span>Tên gói (luôn kèm mã bài — tự đổi sang <code>01_MÃ</code> khi trùng)</span>
+            <span data-el="dupHint" style="color:#B45309"></span>
+          </label>
+          <input type="text" data-el="prefix" spellcheck="false">
+        </div>
+        <div class="pkzs-foot">
+          <span class="pkzs-sum" data-el="sum"></span>
+          <div style="display:flex;gap:8px">
+            <button type="button" class="pkzs-btn" data-act="close">Hủy</button>
+            <button type="button" class="pkzs-btn pri" data-act="go"><i class="fa-solid fa-eye"></i> <span data-el="goTxt">Tạo &amp; Xem trước .ZIP</span></button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const listEl = bd.querySelector('[data-el="list"]');
+    const qInp = bd.querySelector('[data-el="q"]');
+    const pfxInp = bd.querySelector('[data-el="prefix"]');
+    const dupHint = bd.querySelector('[data-el="dupHint"]');
+    const sumEl = bd.querySelector('[data-el="sum"]');
+    const goBtn = bd.querySelector('[data-act="go"]');
+    const goTxt = bd.querySelector('[data-el="goTxt"]');
+
+    const close = () => { document.removeEventListener('keydown', onKey); bd.remove(); };
+    const onKey = (e) => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+
+    const getAssigned = () => assignUniqueExportCodes(allItems.filter((x) => x.checked));
+
+    const refreshSummary = () => {
+      const assigned = getAssigned();
+      const folderSet = new Set(assigned.map((a) => a.fi));
+      const dupCnt = assigned.filter((a) => a.collided).length;
+      sumEl.textContent = `Đã chọn ${assigned.length} bài từ ${folderSet.size} thư mục`;
+      dupHint.textContent = dupCnt ? `Phát hiện ${dupCnt} bài trùng mã — đã tự gắn tiền tố thư mục!` : '';
+      goBtn.disabled = assigned.length === 0;
+      goTxt.textContent = `Tạo & Xem trước .ZIP (${assigned.length} bài)`;
+      if (!userEditedPrefix) {
+        pfxInp.value = assigned.length ? buildPackagePrefix(assigned) : '';
+      }
+      return assigned;
+    };
+
+    let cachedBundles = [];
+    const testBindings = {};
+    const render = () => {
+      const assignedMap = new Map(getAssigned().map((a) => [a.key, a]));
+      const ql = q.trim().toLowerCase();
+      listEl.innerHTML = '';
+      rawBundle.folders.forEach((f, fi) => {
+        const fItems = allItems.filter((x) => x.fi === fi && (!ql || `${x.folderName} ${x.rawCode} ${x.title}`.toLowerCase().includes(ql)));
+        if (!fItems.length) return;
+        const allFItems = allItems.filter((x) => x.fi === fi);
+        const selCnt = allFItems.filter((x) => x.checked).length;
+        const isCol = !ql && collapsed.has(fi);
+        const fNum = String(fi + 1).padStart(2, '0');
+        const grp = document.createElement('div');
+        grp.className = 'pkzs-fgrp';
+        grp.innerHTML = `
+          <div class="pkzs-fhead${isCol ? ' col' : ''}">
+            <span style="width:12px;display:inline-block">${isCol ? '▸' : '▾'}</span>
+            <input type="checkbox" ${selCnt === allFItems.length && selCnt > 0 ? 'checked' : ''} data-fchk="${fi}">
+            <span class="pkzs-fnum">#${fNum}</span>
+            <span class="pkzs-fname">${escHtml(f.name || `Thư mục ${fi + 1}`)}${fi === activeFi ? ' <small style="color:#1E3A8A;font-weight:600">(đang mở)</small>' : ''}</span>
+            <span class="pkzs-fcnt">${selCnt}/${allFItems.length} bài</span>
+          </div>
+          ${isCol ? '' : fItems.map((it) => {
+            const asg = assignedMap.get(it.key);
+            const showCode = asg ? asg.exportCode : it.rawCode;
+            const isDup = !!(asg && asg.collided);
+            let testCtrl = '';
+            if (cachedBundles.length) {
+              if (!Object.prototype.hasOwnProperty.call(testBindings, it.key)) {
+                const hit = (window.PokeTestRelay && typeof window.PokeTestRelay.findBestTestBundle === 'function')
+                  ? window.PokeTestRelay.findBestTestBundle(cachedBundles, {
+                    fi: it.fi, pi: it.pi, folderName: it.folderName, rawCode: it.rawCode, code: showCode, title: it.title,
+                  })
+                  : null;
+                testBindings[it.key] = hit ? hit.bundle.key : '__none__';
+              }
+              const curVal = testBindings[it.key];
+              const isMatched = curVal && curVal !== '__none__';
+              const optsHtml = `<option value="__none__"${!isMatched ? ' selected' : ''}>Không kèm test</option>` +
+                cachedBundles.map((b) => {
+                  const tag = `${b.problemCode}${b.folderName ? ` · ${b.folderName}` : ''} (${b.testCount || 0} test${b.cloudMode === 'supabase' ? ' · Cloud' : ''})`;
+                  return `<option value="${escHtml(b.key)}"${curVal === b.key ? ' selected' : ''}>${escHtml(tag)}</option>`;
+                }).join('');
+              testCtrl = `<select class="pkzs-test-sel${isMatched ? ' on' : ''}" data-tsel="${it.key}" title="Chọn bộ test ghép vào thư mục ${escHtml(showCode)}" style="font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:600;padding:2px 6px;border-radius:6px;max-width:210px;border:1px solid ${isMatched ? '#A7F3D0' : '#D1D5DB'};background:${isMatched ? '#ECFDF5' : '#FFFFFF'};color:${isMatched ? '#047857' : '#64748B'};cursor:pointer;flex-shrink:0">${optsHtml}</select>`;
+            }
+            return `<label class="pkzs-prow">
+              <input type="checkbox" ${it.checked ? 'checked' : ''} data-pchk="${it.key}">
+              <span class="pkzs-code${isDup ? ' dup' : ''}" title="${isDup ? 'Trùng mã với thư mục khác — tự thêm số thứ tự thư mục' : 'Mã bài xuất file'}">${escHtml(showCode)}</span>
+              <span class="pkzs-ptitle">${escHtml(it.title)}</span>
+              ${testCtrl}
+            </label>`;
+          }).join('')}
+        `;
+        const fChk = grp.querySelector(`[data-fchk="${fi}"]`);
+        fChk.indeterminate = selCnt > 0 && selCnt < allFItems.length;
+        fChk.onclick = (e) => {
+          e.stopPropagation();
+          allFItems.forEach((x) => { x.checked = fChk.checked; });
+          render();
+        };
+        grp.querySelector('.pkzs-fhead').onclick = (e) => {
+          if (e.target === fChk) return;
+          if (collapsed.has(fi)) collapsed.delete(fi);
+          else collapsed.add(fi);
+          render();
+        };
+        grp.querySelectorAll('[data-pchk]').forEach((chk) => {
+          chk.onchange = () => {
+            const found = allItems.find((x) => x.key === chk.dataset.pchk);
+            if (found) found.checked = chk.checked;
+            render();
+          };
+        });
+        grp.querySelectorAll('[data-tsel]').forEach((sel) => {
+          sel.onclick = (e) => e.stopPropagation();
+          sel.onchange = (e) => {
+            e.stopPropagation();
+            testBindings[sel.dataset.tsel] = sel.value;
+            render();
+          };
+        });
+        listEl.appendChild(grp);
+      });
+      refreshSummary();
+    };
+
+    bd.addEventListener('click', (e) => { if (e.target === bd) close(); });
+    bd.querySelectorAll('[data-act="close"]').forEach((b) => { b.onclick = close; });
+    bd.querySelectorAll('[data-sc]').forEach((btn) => {
+      btn.onclick = () => {
+        bd.querySelectorAll('[data-sc]').forEach((b) => b.classList.toggle('on', b === btn));
+        const sc = btn.dataset.sc;
+        userEditedPrefix = false;
+        allItems.forEach((x) => {
+          x.checked = sc === 'all' ? true
+            : sc === 'folder' ? x.fi === activeFi
+            : sc === 'current' ? (x.fi === activeFi && x.pi === activePi)
+            : false;
+        });
+        render();
+      };
+    });
+    qInp.addEventListener('input', () => { q = qInp.value; render(); });
+    pfxInp.addEventListener('input', () => { userEditedPrefix = true; });
+    goBtn.onclick = () => {
+      const assigned = getAssigned();
+      if (!assigned.length) return;
+      const defaultPfx = buildPackagePrefix(assigned);
+      let pkgName = safeSlug(pfxInp.value || defaultPfx, defaultPfx).toUpperCase();
+      // Always guarantee at least the primary problem code is present in the ZIP filename!
+      const mustCode = assigned[0].exportCode;
+      if (!pkgName.includes(mustCode) && !assigned.some((a) => pkgName.includes(a.exportCode))) {
+        pkgName = `${pkgName}_${defaultPfx}`;
+      }
+      // Build exact problems array with assigned unique exportCodes
+      const pickedProbs = assigned.map((a) => Object.assign({}, a.prob, { code: a.exportCode }));
+      // Build clean importable JSON preserving exact selected folders & problems
+      const groupedFolders = new Map();
+      assigned.forEach((a) => {
+        if (!groupedFolders.has(a.fi)) {
+          const origF = rawBundle.folders[a.fi];
+          groupedFolders.set(a.fi, {
+            name: origF.name || a.folderName,
+            color: origF.color || '#2563EB',
+            activeProblemIdx: 0,
+            examMeta: origF.examMeta || {},
+            problems: [],
+          });
+        }
+        if (a.rawProb) groupedFolders.get(a.fi).problems.push(a.rawProb);
+      });
+      const firstFMeta = rawBundle.folders[assigned[0].fi]?.examMeta || {};
+      const customBundle = {
+        scope: 'custom',
+        slug: pkgName,
+        title: pickedProbs.length === 1 ? (pickedProbs[0].title || pkgName) : pkgName,
+        examMeta: firstFMeta,
+        problems: pickedProbs,
+        selectedRefs: assigned.map((a) => ({ fi: a.fi, pi: a.pi })),
+        testBindings: Object.assign({}, testBindings),
+        importJson: { version: 2, folders: Array.from(groupedFolders.values()) },
+      };
+      close();
+      showZipToast(`Đang chuẩn bị gói ${pkgName} (${pickedProbs.length} bài)…`, 'run', { pct: 5, reset: true, pkgName });
+      downloadContestZip({
+        customBundle,
+        pkgName,
+        code: pickedProbs.length === 1 ? pickedProbs[0].code : pkgName,
+        examMeta: firstFMeta,
+        autoToast: true,
+      }).catch((err) => {
+        showZipToast('Không tạo được gói .ZIP: ' + (err.message || err), 'err');
+      });
+    };
+
+    document.body.appendChild(bd);
+    render();
+    // Hydrate smart test bundle selector from shared IndexedDB (`pokelab_test_cache`)
+    if (window.PokeTestRelay && typeof window.PokeTestRelay.listLocalTestBundles === 'function') {
+      window.PokeTestRelay.listLocalTestBundles().then((rows) => {
+        cachedBundles = (rows || []).filter((r) => r && Array.isArray(r.tests) && r.tests.length);
+        if (cachedBundles.length && bd.parentElement) render();
+      }).catch(() => {});
+    }
+  }
+
+  // Open multi-folder Scope Picker for ZIP; keep 1-click direct export for DOCX
   function openPackageModal(mode) {
     if (mode === 'docx') {
       const info = readExportScope('folder');
@@ -3437,9 +4849,7 @@ document.addEventListener('DOMContentLoaded', function () {
       });
       return;
     }
-    downloadContestZip({ scope: 'folder', autoToast: true }).catch((err) => {
-      showZipToast('Không tạo được gói .ZIP: ' + (err.message || err), 'err');
-    });
+    openZipScopePicker();
   }
 
   // Pure-JS ZIP reader (supports STORE=0 & DEFLATE=8 via DecompressionStream) so server ZIPs can preview in modal!
@@ -3504,5 +4914,6 @@ document.addEventListener('DOMContentLoaded', function () {
     showZipPreviewModal,
     unpackZipBlobForPreview,
     openPackageModal,
+    openZipScopePicker,
   };
 })();

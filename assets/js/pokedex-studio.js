@@ -210,7 +210,7 @@
     hub.innerHTML = `
       <div class="pk-hub-hero">
         <div class="pk-hub-brand">
-          <img class="pk-hub-sprite" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/479.png" alt="Rotom" loading="lazy" onerror="this.style.display='none'">
+          <span class="pk-hub-ico" aria-hidden="true"><i class="fa-solid fa-sliders"></i></span>
           <div>
             <div class="pk-hub-title">Trung tâm Cài đặt</div>
             <div class="pk-hub-sub">Phân nhóm khoa học · Tìm nhanh · Preset 1 chạm</div>
@@ -562,20 +562,14 @@
     return Boolean(m && m.length % 2 === 1);
   }
 
-  function makeBanner(panelKey, title, sub, icon, color, pokeId, pokeName) {
+  function makeBanner(panelKey, title, sub, icon, color) {
     const el = document.createElement('div');
     el.className = 'pk-tab-banner';
     el.dataset.pkBanner = panelKey;
     el.style.setProperty('--bc', color);
-    const artUrl = pokeId
-      ? `https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/${pokeId}.png`
-      : '';
-    const badgeInner = artUrl
-      ? `<img class="pk-poke-badge-img" src="${artUrl}" alt="${pokeName || panelKey}" loading="lazy" onerror="this.remove();this.parentElement.innerHTML='<i class=&quot;${icon}&quot;></i>'">`
-      : `<i class="${icon}"></i>`;
     el.innerHTML = `
       <div class="pk-tab-banner-l">
-        <span class="pk-tab-banner-ico pk-poke-badge" title="${pokeName || ''} — #${String(pokeId || 0).padStart(3, '0')}">${badgeInner}</span>
+        <span class="pk-tab-banner-ico" aria-hidden="true"><i class="${icon}"></i></span>
         <div style="min-width:0">
           <div class="pk-tab-banner-t">${title}</div>
           <div class="pk-tab-banner-s">${sub}</div>
@@ -591,17 +585,17 @@
     if (!fp) return;
 
     const specs = [
-      ['meta', 'Thông tin chung (Meta)', 'Tiêu đề, mã bài, tên file, giới hạn thời gian & bộ nhớ', 'fa-solid fa-id-card', '#0EA5E9', 25, 'Pikachu'],
-      ['body', 'Nội dung đề bài', 'Hỗ trợ Markdown, LaTeX $...$ và thanh định dạng nhanh', 'fa-solid fa-file-lines', '#6366F1', 448, 'Lucario'],
-      ['io', 'Test mẫu (Input / Output)', 'Mỗi bộ nên có đủ Input, Output và giải thích ngắn gọn', 'fa-solid fa-vial', '#10B981', 376, 'Metagross'],
-      ['sub', 'Ràng buộc & Subtask', 'Phân bổ điểm rõ ràng — tổng nên đúng 100%', 'fa-solid fa-layer-group', '#F59E0B', 149, 'Dragonite'],
-      ['solx', 'Lời giải & Code mẫu', 'Ý tưởng thuật toán, phân tích từng subtask và mã nguồn', 'fa-regular fa-lightbulb', '#EC4899', 151, 'Mew'],
+      ['meta', 'Thông tin bài', 'Tiêu đề, mã bài, tên file, giới hạn thời gian & bộ nhớ', 'fa-solid fa-circle-info', '#1E3A8A'],
+      ['body', 'Đề bài', 'Hỗ trợ Markdown, LaTeX $...$ và thanh định dạng nhanh', 'fa-solid fa-file-lines', '#1E3A8A'],
+      ['io', 'Input / Output mẫu', 'Mỗi bộ nên có đủ Input, Output và giải thích ngắn gọn', 'fa-solid fa-right-left', '#1E3A8A'],
+      ['sub', 'Ràng buộc & Subtask', 'Phân bổ điểm rõ ràng — tổng nên đúng 100%', 'fa-solid fa-list-check', '#1E3A8A'],
+      ['solx', 'Lời giải & Code mẫu', 'Ý tưởng thuật toán, phân tích từng subtask và mã nguồn', 'fa-regular fa-lightbulb', '#1E3A8A'],
     ];
 
-    specs.forEach(([key, title, sub, ico, color, pokeId, pokeName]) => {
+    specs.forEach(([key, title, sub, ico, color]) => {
       const panel = fp.querySelector(`[data-panel="${key}"]`);
       if (!panel || panel.querySelector(`[data-pk-banner="${key}"]`)) return;
-      panel.prepend(makeBanner(key, title, sub, ico, color, pokeId, pokeName));
+      panel.prepend(makeBanner(key, title, sub, ico, color));
     });
 
     // Special Quick-Jump Strip + live char/$ counter for "Nội dung" tab

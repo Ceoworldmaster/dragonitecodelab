@@ -32,16 +32,17 @@
   <link rel="stylesheet" href="assets/css/cosmic-fx.css">
   <link rel="stylesheet" href="assets/css/poke-cursor.css">
   <link rel="stylesheet" href="assets/css/testgen-tour.css">
-  <link rel="stylesheet" href="assets/css/testgen-stress.css">
+  <link rel="stylesheet" href="assets/css/testgen-stress.css?v=111">
   <link rel="stylesheet" href="assets/css/poke-alert.css">
   <link rel="stylesheet" href="assets/css/render-status.css">
   <link rel="stylesheet" href="assets/css/poke-tooltip.css">
   <script defer src="assets/js/poke-cursor.js"></script>
   <script defer src="assets/js/poke-tooltip.js"></script>
   <script defer src="assets/js/poke-alert.js"></script>
-  <script defer src="assets/js/exam-export-kit.js"></script>
+  <script defer src="assets/js/test-relay.js?v=106"></script>
+  <script defer src="assets/js/exam-export-kit.js?v=112"></script>
   <script defer src="assets/js/testgen-tour.js"></script>
-  <script defer src="assets/js/testgen-stress.js"></script>
+  <script defer src="assets/js/testgen-stress.js?v=111"></script>
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#0EA5E9">
   <link rel="apple-touch-icon" href="/assets/img/logomain.png">
@@ -130,6 +131,9 @@
               <i class="fa-solid fa-code"></i><span>Code Gen</span>
             </button>
           </div>
+          <button type="button" class="tg-hbtn" id="tgCloudSaveBtn" style="font-size:11.5px" title="Lưu bộ test đã sinh vào IndexedDB cho trang chính & đẩy lên Supabase Storage (tự xóa khi hết hạn)">
+            <i class="fa-solid fa-cloud-arrow-up"></i><span>Lưu Cloud</span>
+          </button>
           <button type="button" class="tg-hbtn tg-pkg-pri" id="tgPkgBtn" title="Xuất 1 gói bài thi hoàn chỉnh (.zip: PDF/Word, samples, tests, code)">
             <i class="fa-solid fa-box-archive"></i><span>Gói .zip</span>
           </button>

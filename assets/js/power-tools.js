@@ -175,12 +175,17 @@
 
   function closeModal() {
     const bd = document.getElementById('ptBackdrop');
-    if (bd) bd.classList.remove('open');
+    if (bd) {
+      bd.classList.remove('open');
+      const m = bd.querySelector('#ptModal');
+      if (m) m.classList.remove('pt-share-modal');
+    }
   }
 
   function openLinterModal() {
     const bd = ensureBackdrop();
     const modal = bd.querySelector('#ptModal');
+    modal.classList.remove('pt-share-modal');
     const issues = runExamLinter();
     const errs = issues.filter((x) => x.level === 'err').length;
     const warns = issues.filter((x) => x.level === 'warn').length;
@@ -329,14 +334,60 @@
     return out;
   }
 
+  function isSharedNonOwner() {
+    const s = window.__activeShareSession;
+    if (s) return !s.isOwner;
+    try {
+      const qs = new URLSearchParams(window.location.search);
+      if (qs.get('share') && !qs.get('owner')) return true;
+      if (/^#share=/.test(String(window.location.hash || ''))) return true;
+    } catch {}
+    return false;
+  }
+
+  function applyShareLockUI() {
+    const locked = isSharedNonOwner();
+    const lockMsg = 'Đang xem đề được chia sẻ — không thể thực hiện thao tác này.';
+    const targets = [
+      { id: 'ptUtilShare', label: 'Share link tạm (đã khóa)' },
+      { id: 'ptUtilShuffle', label: 'Trộn nhiều mã đề (đã khóa)' },
+      { id: 'ptPrintShareBtn', label: 'Share link tạm (đã khóa)' },
+    ];
+    targets.forEach((t) => {
+      const el = document.getElementById(t.id);
+      if (!el) return;
+      el.classList.toggle('is-locked', locked);
+      el.title = locked ? lockMsg : '';
+      let lockBadge = el.querySelector('.pt-lock-pill');
+      if (locked && !lockBadge) {
+        lockBadge = document.createElement('span');
+        lockBadge.className = 'pt-lock-pill';
+        lockBadge.style.cssText = 'font-size:.63rem;font-weight:800;padding:1px 6px;border-radius:999px;background:rgba(148,163,184,.22);color:#64748B;display:inline-flex;align-items:center;gap:3px;flex-shrink:0';
+        lockBadge.innerHTML = '<i class="fa-solid fa-lock"></i> Khóa';
+        el.appendChild(lockBadge);
+      } else if (!locked && lockBadge) {
+        lockBadge.remove();
+      }
+      if (locked) {
+        el.style.opacity = '.6';
+      } else {
+        el.style.opacity = '';
+      }
+    });
+  }
+
+  window.addEventListener('pokelab:share-session-ready', applyShareLockUI);
+
   function openPaletteModal() {
     const bd = ensureBackdrop();
     const modal = bd.querySelector('#ptModal');
+    modal.classList.remove('pt-share-modal');
+    const shareLocked = isSharedNonOwner();
 
     const actions = [
       { id: 'md', ico: 'fa-brands fa-markdown', label: 'Xuất Markdown chuẩn OJ (VNOJ / DMOJ / CF)', run: () => openMarkdownExportModal() },
-      { id: 'share', ico: 'fa-solid fa-link', label: 'Share đề online (link tạm 1h–6h + QR)', run: () => openShareModal() },
-      { id: 'shuffle', ico: 'fa-solid fa-shuffle', label: 'Trộn nhiều mã đề (101, 102, 103…)', run: () => openVariantShuffler() },
+      { id: 'share', ico: shareLocked ? 'fa-solid fa-lock' : 'fa-solid fa-link', label: shareLocked ? 'Share đề online (Đã khóa ở bản chia sẻ)' : 'Share đề online (link tạm 10p–24h + QR)', run: () => openShareModal() },
+      { id: 'shuffle', ico: shareLocked ? 'fa-solid fa-lock' : 'fa-solid fa-shuffle', label: shareLocked ? 'Trộn nhiều mã đề (Đã khóa ở bản chia sẻ)' : 'Trộn nhiều mã đề (101, 102, 103…)', run: () => { if (shareLocked) { showMiniToast('<i class="fa-solid fa-lock"></i> Đã khóa tính năng trộn mã đề trên bản được chia sẻ.'); return; } openVariantShuffler(); } },
       { id: 'grid', ico: 'fa-solid fa-table-cells-large', label: 'Lưới bài & thư mục (kéo thả giống Canva)', run: () => openSlideOrganizer() },
       { id: 'lint', ico: 'fa-solid fa-stethoscope', label: 'Kiểm tra nhanh lỗi đề thi (Exam Linter)', run: () => openLinterModal() },
       { id: 'multi', ico: 'fa-regular fa-eye', label: 'Xem trước nhiều bài cùng lúc (cả thư mục)', run: () => { closeModal(); toggleMultiPreview(); } },
@@ -586,13 +637,15 @@
 
     const shareBtn = document.createElement('button');
     shareBtn.type = 'button';
+    shareBtn.id = 'ptPrintShareBtn';
     shareBtn.className = 'pt-pm-item';
-    shareBtn.innerHTML = '<span><i class="fa-solid fa-link" style="width:16px"></i> Share link tạm (1h–6h)</span>';
+    shareBtn.innerHTML = '<span><i class="fa-solid fa-link" style="width:16px"></i> Share link tạm (10p–24h)</span>';
     shareBtn.onclick = () => {
       dd.classList.remove('open');
       openShareModal();
     };
     menu.appendChild(shareBtn);
+    applyShareLockUI();
 
     const mdBtn = document.createElement('button');
     mdBtn.type = 'button';
@@ -684,7 +737,11 @@
       });
 
       wrap.querySelector('#ptUtilGrid').onclick = () => { wrap.classList.remove('open'); openSlideOrganizer(); };
-      wrap.querySelector('#ptUtilShuffle').onclick = () => { wrap.classList.remove('open'); openVariantShuffler(); };
+      wrap.querySelector('#ptUtilShuffle').onclick = () => {
+        wrap.classList.remove('open');
+        if (isSharedNonOwner()) { showMiniToast('<i class="fa-solid fa-lock"></i> Đã khóa tính năng trộn mã đề trên bản được chia sẻ.'); return; }
+        openVariantShuffler();
+      };
       wrap.querySelector('#ptUtilShare').onclick = () => { wrap.classList.remove('open'); openShareModal(); };
       wrap.querySelector('#ptUtilMd').onclick = () => { wrap.classList.remove('open'); openMarkdownExportModal(); };
       wrap.querySelector('#ptUtilLint').onclick = () => { wrap.classList.remove('open'); openLinterModal(); };
@@ -701,6 +758,7 @@
         if (t) t.click();
       };
       syncUtilStates();
+      applyShareLockUI();
     }
 
     mountIntoPrintDropdown();
@@ -1297,112 +1355,621 @@
     };
   }
 
+  function matchLocalTestsForFolder(folderData, allBundles) {
+    const relay = window.PokeTestRelay;
+    if (!relay || !Array.isArray(allBundles) || !allBundles.length || !folderData) return [];
+    const probs = Array.isArray(folderData.problems) ? folderData.problems : [];
+    const folderName = folderData.name || '';
+    const normCode = (s) => String(s || '').trim().replace(/^\d+_/, '').replace(/[^A-Za-z0-9_-]/g, '').toUpperCase();
+    const matchedMap = new Map();
+    probs.forEach((p, idx) => {
+      const meta = (p && p.state && p.state.meta) || {};
+      const fileRaw = String(meta['f-file'] || '').trim();
+      const fileBase = fileRaw ? fileRaw.split('.')[0] : '';
+      const rawCode = normCode(meta['f-code'] || fileBase || (p && p.name) || `P${idx + 1}`);
+      const title = String(meta['f-title'] || (p && p.name) || '').trim();
+      const hit = relay.findBestTestBundle(allBundles, { code: rawCode, rawCode, title, folderName });
+      if (hit && hit.bundle && Array.isArray(hit.bundle.tests) && hit.bundle.tests.length) {
+        if (!matchedMap.has(hit.bundle.key)) {
+          matchedMap.set(hit.bundle.key, {
+            bundle: hit.bundle,
+            code: rawCode || normCode(hit.bundle.problemCode) || `P${idx + 1}`,
+            testCount: hit.bundle.tests.length,
+            sizeBytes: Number(hit.bundle.sizeBytes) || 0,
+          });
+        }
+      }
+    });
+    return Array.from(matchedMap.values());
+  }
+
+  function buildTestsZipFromMatched(matched, shareId) {
+    const kit = window.__examExport;
+    const normCode = (s) => String(s || '').trim().replace(/^\d+_/, '').replace(/[^A-Za-z0-9_-]/g, '').toUpperCase();
+    const zipEntries = [];
+    const usedCodes = new Set();
+    let totalTests = 0;
+    matched.forEach((m, mi) => {
+      const b = m.bundle;
+      let code = normCode(m.code || b.problemCode) || `P${mi + 1}`;
+      if (usedCodes.has(code)) code = `${code}_${mi + 1}`;
+      usedCodes.add(code);
+      (b.tests || []).forEach((t, ti) => {
+        const idxStr = String(ti + 1).padStart(3, '0');
+        zipEntries.push({ name: `${code}/tests/TEST${idxStr}/${code}.INP`, data: t.input || '' });
+        if (t.output != null) zipEntries.push({ name: `${code}/tests/TEST${idxStr}/${code}.OUT`, data: t.output });
+        totalTests++;
+      });
+      if (b.solutionCode && String(b.solutionCode).trim()) {
+        const ext = b.solutionLang === 'py' ? 'py' : b.solutionLang === 'js' ? 'js' : 'cpp';
+        zipEntries.push({ name: `${code}/solve.${ext}`, data: b.solutionCode });
+      }
+      if (b.genPy && String(b.genPy).trim()) {
+        zipEntries.push({ name: `${code}/gen.py`, data: b.genPy });
+      }
+      if (Array.isArray(b.extraCodeFiles)) {
+        b.extraCodeFiles.forEach((ef) => {
+          if (ef && ef.path && ef.content) {
+            zipEntries.push({ name: `${code}/${String(ef.path).replace(/^source\//, '')}`, data: ef.content });
+          }
+        });
+      }
+    });
+    const blob = kit.buildZipBlob(zipEntries);
+    const primaryCode = matched.length === 1 ? Array.from(usedCodes)[0] : `EXAM_${shareId}`;
+    return { blob, primaryCode, filename: `${primaryCode}_tests_${totalTests}.zip`, totalTests };
+  }
+
   function openShareModal() {
+    if (isSharedNonOwner()) {
+      showMiniToast('<i class="fa-solid fa-lock"></i> Bản đang mở là đề được chia sẻ — không thể tạo link share mới.');
+      return;
+    }
     if (typeof window.__exportShareFolder !== 'function') {
       showMiniToast('Chưa sẵn sàng dữ liệu đề — thử lại sau 1 giây.');
       return;
     }
     const bd = ensureBackdrop();
     const modal = bd.querySelector('#ptModal');
+    modal.classList.add('pt-share-modal');
     const apiBase = String(window.AI_STUDIO_API_BASE || '').trim().replace(/\/+$/, '');
-    const isDark = document.documentElement.dataset.theme === 'dark';
 
     const curSnap = window.__exportShareFolder('current');
     const folSnap = window.__exportShareFolder('folder');
     let shareMode = 'server'; // 'server' | 'static'
+    let ttlMinutes = 120;
+    let cachedBundles = [];
+    let currentMatched = [];
+    let activeShare = null; // { id, url, ownerUrl, ownerToken, expiresAt, sizeText, hasTests }
+    let staticResult = null; // { url, sizeText }
+    let confirmDelete = false;
+
+    const ttlChoices = [
+      { v: 10, label: '10 phút' },
+      { v: 30, label: '30 phút' },
+      { v: 60, label: '1 giờ' },
+      { v: 120, label: '2 giờ' },
+      { v: 360, label: '6 giờ' },
+      { v: 1440, label: '24 giờ' },
+    ];
 
     modal.innerHTML = `
       <div class="pt-head">
-        <span><i class="fa-solid fa-share-nodes" style="color:#38BDF8"></i> Chia sẻ đề thi &amp; Mã QR PokéLab</span>
+        <div class="pt-sh-title-wrap">
+          <span class="pt-sh-title-ico"><i class="fa-solid fa-share-nodes"></i></span>
+          <div>
+            <div class="pt-sh-title-main">Chia sẻ đề thi &amp; QR</div>
+            <div class="pt-sh-title-sub">Đồng bộ nội dung, LaTeX, ảnh &amp; bộ test Cloud</div>
+          </div>
+        </div>
         <button type="button" class="pt-close" id="ptCloseBtn" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div style="padding:.95rem 1rem;display:flex;flex-direction:column;gap:.78rem;overflow-y:auto">
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.45rem;padding:4px;border-radius:10px;background:${isDark ? 'rgba(15,23,42,.85)' : '#F1F5F9'};border:1px solid ${isDark ? 'rgba(148,163,184,.2)' : '#E2E8F0'}">
-          <button type="button" id="ptShTabSrv" class="pt-top-btn on" style="justify-content:center;border-radius:7px"><i class="fa-solid fa-cloud"></i> Link tạm Online</button>
-          <button type="button" id="ptShTabStatic" class="pt-top-btn" style="justify-content:center;border-radius:7px"><i class="fa-solid fa-infinity"></i> Link tĩnh nén URL</button>
-        </div>
 
-        <div id="ptShHint" style="font-size:.75rem;color:${isDark ? '#BAE6FD' : '#1E40AF'};line-height:1.45;background:${isDark ? 'rgba(14,165,233,.12)' : '#EFF6FF'};border:1px solid ${isDark ? 'rgba(56,189,248,.35)' : '#BFDBFE'};border-radius:10px;padding:.58rem .78rem">
-          <i class="fa-solid fa-circle-info"></i> Link ngắn gọn, lưu tạm trên máy chủ (30p–24h). Người nhận mở <b>đúng web gốc</b> với 100% nội dung, LaTeX, ảnh, watermark &amp; QR.
-        </div>
+      <div class="pt-sh-grid">
+        <div class="pt-sh-left">
+          <div class="pt-sh-seg" role="tablist" aria-label="Chế độ chia sẻ">
+            <button type="button" role="tab" id="ptShTabSrv" class="pt-sh-seg-btn on" aria-selected="true"><i class="fa-solid fa-cloud"></i> Link tạm Online</button>
+            <button type="button" role="tab" id="ptShTabStatic" class="pt-sh-seg-btn" aria-selected="false"><i class="fa-solid fa-infinity"></i> Link tĩnh URL</button>
+          </div>
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:.6rem">
-          <label style="font-size:.74rem;font-weight:700;display:flex;flex-direction:column;gap:.25rem">
-            <span>Phạm vi chia sẻ</span>
-            <select id="ptShScope" class="pt-search" style="padding:.44rem .55rem;font-size:.78rem">
-              <option value="current" selected>Chỉ bài đang mở (${esc(curSnap.title)})</option>
-              <option value="folder">Cả thư mục: ${esc(folSnap.folderData.name)} (${folSnap.count} bài)</option>
+          <div class="pt-sh-field">
+            <label class="pt-sh-label" for="ptShScope"><span>Phạm vi chia sẻ</span></label>
+            <select id="ptShScope" class="pt-sh-select">
+              <option value="current" selected>Chỉ bài đang mở — ${esc(curSnap.title)}</option>
+              <option value="folder">Cả thư mục — ${esc(folSnap.folderData.name)} (${folSnap.count} bài)</option>
             </select>
-          </label>
-          <label id="ptShTtlWrap" style="font-size:.74rem;font-weight:700;display:flex;flex-direction:column;gap:.25rem">
-            <span>Thời hạn link</span>
-            <select id="ptShTtl" class="pt-search" style="padding:.44rem .55rem;font-size:.78rem">
-              <option value="30">30 phút</option>
-              <option value="60">1 giờ</option>
-              <option value="120" selected>2 giờ</option>
-              <option value="360">6 giờ</option>
-              <option value="1440">24 giờ</option>
-            </select>
-          </label>
+          </div>
+
+          <div class="pt-sh-field" id="ptShTtlWrap">
+            <div class="pt-sh-label"><span>Thời hạn tự xóa</span><span id="ptShTtlHint" style="font-weight:600;opacity:.85">Hết hạn xóa cả test Cloud</span></div>
+            <div class="pt-sh-ttl-row" id="ptShTtlRow">
+              ${ttlChoices.map((c) => `<button type="button" class="pt-sh-ttl-chip${c.v === ttlMinutes ? ' on' : ''}" data-ttl="${c.v}">${c.label}</button>`).join('')}
+            </div>
+          </div>
+
+          <div id="ptShOnlineOpts" style="display:flex;flex-direction:column;gap:.75rem">
+            <div class="pt-sh-div"></div>
+            <label class="pt-sh-switch-row">
+              <span class="pt-sh-switch-txt">
+                <span class="pt-sh-switch-title">Cho phép chỉnh sửa &amp; ghi đè test</span>
+                <span class="pt-sh-switch-desc">Người mở link có thể lưu ngược đề và ghi đè file test cũ mà không tạo link mới.</span>
+              </span>
+              <span class="pt-sh-switch">
+                <input type="checkbox" id="ptShAllowEdit" checked>
+                <span class="pt-sh-switch-track"></span>
+              </span>
+            </label>
+
+            <label class="pt-sh-switch-row">
+              <span class="pt-sh-switch-txt">
+                <span class="pt-sh-switch-title">Đính kèm bộ test Cloud</span>
+                <span class="pt-sh-switch-desc">Tự đóng gói test đã sinh lên Supabase (dự phòng Google Drive / P2P).</span>
+                <span class="pt-sh-test-meta" id="ptShTestMeta"><span class="pt-sh-chip-muted"><i class="fa-solid fa-spinner fa-spin"></i> Đang quét bộ test trên máy…</span></span>
+              </span>
+              <span class="pt-sh-switch">
+                <input type="checkbox" id="ptShAttachTests" checked>
+                <span class="pt-sh-switch-track"></span>
+              </span>
+            </label>
+          </div>
+
+          <div class="pt-sh-hint" id="ptShHint">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>Link ngắn gọn, mở đúng giao diện gốc kèm 100% LaTeX, ảnh, watermark và QR.</span>
+          </div>
         </div>
 
-        <label id="ptShEditWrap" style="display:inline-flex;align-items:center;gap:.45rem;font-size:.76rem;font-weight:700;cursor:pointer">
-          <input type="checkbox" id="ptShAllowEdit" checked>
-          <span>Cho phép người nhận lưu chỉnh sửa ngược lên link tạm</span>
-        </label>
-
-        <div id="ptShResult"></div>
+        <div class="pt-sh-right" id="ptShResult"></div>
       </div>
+
       <div class="pt-foot">
-        <span style="font-size:.7rem;opacity:.7">QR có logo PokéLab · Không bị Google index</span>
-        <button type="button" class="pt-top-btn on" id="ptShCreateBtn" style="background:#0EA5E9;border-color:#0EA5E9;color:#FFFFFF"><i class="fa-solid fa-link"></i> Tạo link &amp; QR</button>
+        <span style="font-size:.71rem;color:#526071" id="ptShFootNote"><i class="fa-solid fa-shield-halved"></i> Không bị Google index · Tự xóa khi hết hạn</span>
+        <div class="pt-sh-foot-actions">
+          <button type="button" class="pt-sh-btn" id="ptShNewBtn" style="display:none"><i class="fa-solid fa-plus"></i> Link mới</button>
+          <button type="button" class="pt-sh-btn primary" id="ptShCreateBtn"><i class="fa-solid fa-link"></i> Tạo link &amp; QR</button>
+        </div>
       </div>
     `;
 
     modal.querySelector('#ptCloseBtn').onclick = closeModal;
     const resBox = modal.querySelector('#ptShResult');
     const createBtn = modal.querySelector('#ptShCreateBtn');
+    const newBtn = modal.querySelector('#ptShNewBtn');
     const tabSrv = modal.querySelector('#ptShTabSrv');
     const tabStatic = modal.querySelector('#ptShTabStatic');
     const ttlWrap = modal.querySelector('#ptShTtlWrap');
-    const editWrap = modal.querySelector('#ptShEditWrap');
-    const hint = modal.querySelector('#ptShHint');
+    const onlineOpts = modal.querySelector('#ptShOnlineOpts');
+    const scopeSel = modal.querySelector('#ptShScope');
+    const allowEditChk = modal.querySelector('#ptShAllowEdit');
+    const attachChk = modal.querySelector('#ptShAttachTests');
+    const testMetaEl = modal.querySelector('#ptShTestMeta');
+    const hintEl = modal.querySelector('#ptShHint');
+    const footNote = modal.querySelector('#ptShFootNote');
+
+    if (document.documentElement.dataset.theme === 'dark') {
+      footNote.style.color = '#94A3B8';
+    }
+
+    const doCopyBtn = async (btn, txt, defaultHtml, doneLabel) => {
+      try {
+        await navigator.clipboard.writeText(txt);
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = txt;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch {}
+        ta.remove();
+      }
+      btn.innerHTML = `<i class="fa-solid fa-check"></i> ${doneLabel || 'Đã copy'}`;
+      setTimeout(() => { if (btn && btn.isConnected) btn.innerHTML = defaultHtml; }, 1600);
+    };
+
+    const getSnap = () => (scopeSel.value === 'folder' ? folSnap : curSnap);
+
+    function refreshFooterBtns() {
+      if (shareMode === 'static') {
+        newBtn.style.display = 'none';
+        createBtn.innerHTML = staticResult
+          ? '<i class="fa-solid fa-rotate"></i> Cập nhật URL'
+          : '<i class="fa-solid fa-infinity"></i> Tạo link tĩnh';
+      } else {
+        newBtn.style.display = activeShare ? '' : 'none';
+        createBtn.innerHTML = activeShare
+          ? '<i class="fa-solid fa-rotate"></i> Cập nhật link'
+          : '<i class="fa-solid fa-link"></i> Tạo link &amp; QR';
+      }
+    }
+
+    function renderEmptyPanel() {
+      const snap = getSnap();
+      const willAttach = shareMode === 'server' && attachChk.checked && currentMatched.length > 0;
+      const totalTests = currentMatched.reduce((s, m) => s + m.testCount, 0);
+      const totalBytes = currentMatched.reduce((s, m) => s + m.sizeBytes, 0);
+      const ttlLabel = (ttlChoices.find((c) => c.v === ttlMinutes) || ttlChoices[3]).label;
+      const canEdit = shareMode === 'server' && allowEditChk.checked;
+      const probs = (snap.folderData && Array.isArray(snap.folderData.problems)) ? snap.folderData.problems : [];
+      const firstMeta = (probs[0] && probs[0].state && probs[0].state.meta) || {};
+      const firstCode = String(firstMeta['f-code'] || '').trim().toUpperCase();
+      resBox.innerHTML = `
+        <div class="pt-sh-card-preview">
+          <div class="pt-sh-pv-top">
+            <span class="pt-sh-pv-brand"><span class="pt-sh-pv-brand-dot"></span>PokéLab Share</span>
+            <span class="pt-sh-pv-perm${canEdit ? '' : ' ro'}">${shareMode === 'static' ? 'Chỉ xem · URL tĩnh' : (canEdit ? 'Cho phép sửa' : 'Chỉ xem')}</span>
+          </div>
+          <div class="pt-sh-pv-title">${esc(snap.title || 'Đề thi PokéLab')}</div>
+          <div class="pt-sh-pv-pills">
+            ${snap.count === 1 && firstCode ? `<span class="pt-sh-pv-pill"><i class="fa-solid fa-code"></i> ${esc(firstCode)}</span>` : `<span class="pt-sh-pv-pill"><i class="fa-regular fa-file-lines"></i> ${snap.count} bài</span>`}
+            ${shareMode === 'server'
+              ? `<span class="pt-sh-pv-pill" style="white-space:nowrap"><i class="fa-regular fa-clock"></i> ${esc(ttlLabel)}</span>`
+              : `<span class="pt-sh-pv-pill" style="white-space:nowrap"><i class="fa-solid fa-infinity"></i> Vĩnh viễn</span>`}
+            ${willAttach ? `<span class="pt-sh-pv-pill ok" style="white-space:nowrap"><i class="fa-solid fa-cloud"></i> ${totalTests} test${totalBytes ? ` · ${formatBytes(totalBytes)}` : ''}</span>` : ''}
+          </div>
+          <div class="pt-sh-qr-placeholder" aria-hidden="true">
+            <i class="fa-solid fa-qrcode"></i>
+            <span>Mã QR sẽ hiện ở đây</span>
+          </div>
+          <div class="pt-sh-pv-foot">
+            ${shareMode === 'server'
+              ? 'Nhấn <b>Tạo link &amp; QR</b> để xuất link ngắn gọn kèm tự động dọn Cloud khi hết hạn.'
+              : 'Nhấn <b>Tạo link tĩnh</b> để nén đề trực tiếp vào URL không cần máy chủ.'}
+          </div>
+        </div>
+      `;
+    }
+
+    function setCloudRow(cls, html) {
+      const el = resBox.querySelector('#ptShCloudSlot');
+      if (!el) return;
+      el.className = `pt-sh-cloud-row ${cls || ''}`;
+      el.innerHTML = html;
+    }
+
+    function renderResultPanel(info) {
+      const qrHtml = (window.PokeQR && typeof window.PokeQR.renderHtml === 'function')
+        ? window.PokeQR.renderHtml(info.url, { size: 138, variant: 'print', alt: 'QR Share PokéLab' })
+        : `<img src="https://api.qrserver.com/v1/create-qr-code/?size=280x280&ecc=H&margin=2&color=0F172A&bgcolor=FFFFFF&data=${encodeURIComponent(info.url)}" alt="QR Share" width="138" height="138" style="border-radius:10px;background:#fff;padding:4px">`;
+
+      resBox.innerHTML = `
+        <div class="pt-sh-card-preview pt-sh-ready">
+          <div class="pt-sh-status-line">
+            <span><span class="pt-sh-dot-live"></span>${esc(info.statusText)}</span>
+            ${info.sizeText ? `<span class="pt-sh-size-pill">${esc(info.sizeText)}</span>` : ''}
+          </div>
+
+          <div class="pt-sh-qr-stage">
+            ${qrHtml}
+            <div class="pt-sh-qr-actions">
+              <button type="button" class="pt-sh-btn" id="ptShDlQrBtn"><i class="fa-solid fa-download"></i> Tải QR PNG</button>
+              <a class="pt-sh-btn" href="${esc(info.url)}" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-arrow-up-right-from-square"></i> Mở xem</a>
+            </div>
+          </div>
+
+          <div class="pt-sh-url-row">
+            <input type="text" readonly value="${esc(info.url)}" class="pt-sh-url-inp" id="ptShUrlOut" aria-label="Đường dẫn chia sẻ">
+            <button type="button" class="pt-sh-url-copy" id="ptShCopyBtn"><i class="fa-regular fa-copy"></i> Copy</button>
+          </div>
+
+          <div class="pt-sh-act-bar">
+            <button type="button" class="pt-sh-btn" id="ptShMsgBtn"><i class="fa-regular fa-comment-dots"></i> Copy lời nhắn</button>
+            ${info.ownerUrl
+              ? `<button type="button" class="pt-sh-btn" id="ptShCopyOwnerBtn" title="Link có quyền quản trị &amp; xóa — chỉ giữ riêng cho bạn"><i class="fa-solid fa-key" style="color:#D97706"></i> Copy link chủ</button>`
+              : `<span class="pt-sh-btn" style="opacity:.7;cursor:default"><i class="fa-solid fa-infinity"></i> Không hết hạn</span>`}
+          </div>
+
+          ${!info.isStatic ? `<div class="pt-sh-cloud-row" id="ptShCloudSlot"><i class="fa-solid fa-cloud"></i> <span>Sẵn sàng xử lý bộ test Cloud…</span></div>` : ''}
+
+          ${info.ownerUrl ? `
+            <div class="pt-sh-owner-bar">
+              <span><i class="fa-solid fa-crown" style="color:#D97706"></i> Link chủ giữ quyền xóa/sửa</span>
+              <div style="display:flex;gap:.35rem;align-items:center">
+                <a href="${esc(info.ownerUrl)}" target="_blank" rel="noopener noreferrer" class="pt-sh-btn" style="padding:.24rem .5rem;font-size:.69rem">Mở quyền chủ</a>
+                <button type="button" class="pt-sh-btn danger" id="ptShDelBtn" style="padding:.24rem .5rem;font-size:.69rem"><i class="fa-solid fa-trash-can"></i> Xóa ngay</button>
+              </div>
+            </div>` : ''}
+        </div>
+      `;
+
+      const copyBtn = resBox.querySelector('#ptShCopyBtn');
+      const urlOut = resBox.querySelector('#ptShUrlOut');
+      urlOut.onclick = () => urlOut.select();
+      copyBtn.onclick = () => doCopyBtn(copyBtn, info.url, '<i class="fa-regular fa-copy"></i> Copy', 'Đã copy');
+
+      const msgBtn = resBox.querySelector('#ptShMsgBtn');
+      msgBtn.onclick = () => {
+        const msg = `Đề thi PokéLab Studio: ${info.title || 'Bài thi'}\nMở trực tiếp & in PDF:\n${info.url}`;
+        doCopyBtn(msgBtn, msg, '<i class="fa-regular fa-comment-dots"></i> Copy lời nhắn', 'Đã copy');
+      };
+
+      const ownerCopyBtn = resBox.querySelector('#ptShCopyOwnerBtn');
+      if (ownerCopyBtn) {
+        ownerCopyBtn.onclick = () => doCopyBtn(ownerCopyBtn, info.ownerUrl, '<i class="fa-solid fa-key" style="color:#D97706"></i> Copy link chủ', 'Đã copy');
+      }
+
+      const dlQrBtn = resBox.querySelector('#ptShDlQrBtn');
+      dlQrBtn.onclick = async () => {
+        const orig = dlQrBtn.innerHTML;
+        dlQrBtn.disabled = true;
+        dlQrBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tạo…';
+        try {
+          if (window.PokeQR && typeof window.PokeQR.downloadPng === 'function') {
+            await window.PokeQR.downloadPng(info.url, `QR_${String(info.title || 'pokelab').replace(/[^\w-]+/g, '_').slice(0, 32)}.png`, { pixelSize: 560, accent: false });
+          }
+        } catch (err) {
+          showMiniToast('Không tải được ảnh QR: ' + (err && err.message ? err.message : err));
+        } finally {
+          dlQrBtn.disabled = false;
+          dlQrBtn.innerHTML = orig;
+        }
+      };
+
+      const delBtn = resBox.querySelector('#ptShDelBtn');
+      if (delBtn && activeShare) {
+        confirmDelete = false;
+        delBtn.onclick = async () => {
+          if (!confirmDelete) {
+            confirmDelete = true;
+            delBtn.innerHTML = '<i class="fa-solid fa-check"></i> Xác nhận xóa?';
+            setTimeout(() => {
+              if (confirmDelete && delBtn.isConnected) {
+                confirmDelete = false;
+                delBtn.innerHTML = '<i class="fa-solid fa-trash-can"></i> Xóa ngay';
+              }
+            }, 3500);
+            return;
+          }
+          delBtn.disabled = true;
+          delBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+          try {
+            const qs = activeShare.ownerToken ? `?owner=${encodeURIComponent(activeShare.ownerToken)}` : '';
+            await fetch(`${apiBase}/api/share/${encodeURIComponent(activeShare.id)}${qs}`, { method: 'DELETE' });
+          } catch {}
+          activeShare = null;
+          confirmDelete = false;
+          refreshFooterBtns();
+          renderEmptyPanel();
+          showMiniToast('<i class="fa-solid fa-trash-can"></i> Đã xóa link tạm &amp; bộ test trên Cloud.');
+        };
+      }
+    }
+
+    function updateMatchedMeta() {
+      const snap = getSnap();
+      currentMatched = matchLocalTestsForFolder(snap.folderData, cachedBundles);
+      if (!currentMatched.length) {
+        testMetaEl.innerHTML = '<span class="pt-sh-chip-muted">Chưa có bộ test khớp mã bài trên máy</span>';
+        return;
+      }
+      const totalTests = currentMatched.reduce((s, m) => s + m.testCount, 0);
+      const totalBytes = currentMatched.reduce((s, m) => s + m.sizeBytes, 0);
+      const codes = currentMatched.slice(0, 3).map((m) => `${m.code} (${m.testCount})`).join(' · ');
+      const extra = currentMatched.length > 3 ? ` +${currentMatched.length - 3}` : '';
+      testMetaEl.innerHTML = `<span class="pt-sh-chip-ok"><i class="fa-solid fa-circle-check"></i> ${currentMatched.length}/${snap.count} bài · ${totalTests} test${totalBytes ? ` · ${formatBytes(totalBytes)}` : ''}</span><span>${esc(codes + extra)}</span>`;
+    }
 
     const switchMode = (m) => {
       shareMode = m;
       tabSrv.classList.toggle('on', m === 'server');
+      tabSrv.setAttribute('aria-selected', String(m === 'server'));
       tabStatic.classList.toggle('on', m === 'static');
+      tabStatic.setAttribute('aria-selected', String(m === 'static'));
       ttlWrap.style.display = m === 'server' ? '' : 'none';
-      editWrap.style.display = m === 'server' ? 'inline-flex' : 'none';
-      hint.innerHTML = m === 'server'
-        ? '<i class="fa-solid fa-circle-info"></i> Link ngắn gọn, lưu tạm trên máy chủ (30p–24h). Người nhận mở <b>đúng web gốc</b> với 100% nội dung, LaTeX, ảnh, watermark &amp; QR.'
-        : '<i class="fa-solid fa-infinity"></i> Nén trực tiếp toàn bộ đề vào URL (<code>#share=...</code>) — <b>không cần server, không bao giờ hết hạn</b>! Khuyên dùng cho đề gọn nhẹ (không chứa nhiều ảnh lớn).';
-      resBox.innerHTML = '';
+      onlineOpts.style.display = m === 'server' ? 'flex' : 'none';
+      hintEl.innerHTML = m === 'server'
+        ? '<i class="fa-solid fa-circle-info"></i><span>Link ngắn gọn, mở đúng giao diện gốc kèm 100% LaTeX, ảnh, watermark và QR.</span>'
+        : '<i class="fa-solid fa-infinity"></i><span>Nén toàn bộ đề vào URL (<code>#share=...</code>) — không cần server, không bao giờ hết hạn.</span>';
+      refreshFooterBtns();
+      if (m === 'static' && staticResult) {
+        renderResultPanel({
+          url: staticResult.url,
+          ownerUrl: '',
+          statusText: 'Link tĩnh vĩnh viễn',
+          title: getSnap().title,
+          sizeText: staticResult.sizeText,
+          isStatic: true,
+        });
+      } else if (m === 'server' && activeShare) {
+        const expTime = new Date(activeShare.expiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        renderResultPanel({
+          url: activeShare.url,
+          ownerUrl: activeShare.ownerUrl,
+          statusText: `Đang hoạt động · hết hạn ${expTime}`,
+          title: activeShare.title,
+          sizeText: activeShare.sizeText,
+          isStatic: false,
+        });
+        if (activeShare.cloudStatus) setCloudRow(activeShare.cloudStatus.cls, activeShare.cloudStatus.html);
+      } else {
+        renderEmptyPanel();
+      }
     };
+
     tabSrv.onclick = () => switchMode('server');
     tabStatic.onclick = () => switchMode('static');
 
-    createBtn.onclick = async () => {
+    modal.querySelectorAll('.pt-sh-ttl-chip').forEach((chip) => {
+      chip.onclick = () => {
+        ttlMinutes = Number(chip.dataset.ttl) || 120;
+        modal.querySelectorAll('.pt-sh-ttl-chip').forEach((c) => c.classList.toggle('on', c === chip));
+        if (!activeShare && shareMode === 'server') renderEmptyPanel();
+      };
+    });
+
+    scopeSel.onchange = () => {
+      updateMatchedMeta();
+      if (!activeShare && shareMode === 'server') renderEmptyPanel();
+      if (!staticResult && shareMode === 'static') renderEmptyPanel();
+    };
+    attachChk.onchange = () => {
+      if (!activeShare && shareMode === 'server') renderEmptyPanel();
+    };
+    allowEditChk.onchange = () => {
+      if (!activeShare && shareMode === 'server') renderEmptyPanel();
+    };
+
+    async function syncTestsForShare(shareObj, exported) {
+      if (!attachChk.checked) {
+        if (shareObj.hasTests) {
+          setCloudRow('sync', '<i class="fa-solid fa-spinner fa-spin"></i> <span>Đang gỡ bộ test khỏi Cloud…</span>');
+          try {
+            const qs = shareObj.ownerToken ? `?owner=${encodeURIComponent(shareObj.ownerToken)}` : '';
+            await fetch(`${apiBase}/api/share/${encodeURIComponent(shareObj.id)}/tests${qs}`, { method: 'DELETE' });
+          } catch {}
+          shareObj.hasTests = false;
+        }
+        shareObj.cloudStatus = { cls: '', html: '<i class="fa-regular fa-circle"></i> <span>Không đính kèm bộ test Cloud.</span>' };
+        setCloudRow(shareObj.cloudStatus.cls, shareObj.cloudStatus.html);
+        return;
+      }
+
+      const relay = window.PokeTestRelay;
+      const kit = window.__examExport;
+      if (!relay || !kit || typeof kit.buildZipBlob !== 'function') return;
+      const matched = matchLocalTestsForFolder(exported.folderData, cachedBundles);
+      if (!matched.length) {
+        shareObj.cloudStatus = { cls: '', html: '<i class="fa-solid fa-cloud"></i> <span>Chưa có bộ test khớp mã bài trên máy.</span>' };
+        setCloudRow(shareObj.cloudStatus.cls, shareObj.cloudStatus.html);
+        return;
+      }
+
+      setCloudRow('sync', `<i class="fa-solid fa-spinner fa-spin"></i> <span>Đang kiểm tra ${matched.length} bộ test…</span>`);
+      const packed = buildTestsZipFromMatched(matched, shareObj.id);
+
+      // Compute / reuse ONE canonical Cloud bundleId so all Share links of this problem share 1 Supabase file!
+      let sharedBundleId = '';
+      if (matched.length === 1) {
+        const b0 = matched[0].bundle;
+        sharedBundleId = b0.cloudBundleId || (typeof relay.getOrCreateBundleId === 'function' ? relay.getOrCreateBundleId(packed.primaryCode) : '');
+      } else {
+        const sig = matched.map((m) => `${m.bundle.key}:${m.testCount}:${m.sizeBytes}`).sort().join('|');
+        let h = 5381;
+        for (let i = 0; i < sig.length; i++) h = ((h << 5) + h) ^ sig.charCodeAt(i);
+        const hex = (h >>> 0).toString(36);
+        const storeKey = `pokelab_exam_bundle_${hex}`;
+        try { sharedBundleId = localStorage.getItem(storeKey) || ''; } catch {}
+        if (!sharedBundleId) {
+          sharedBundleId = typeof relay.getOrCreateBundleId === 'function' ? relay.getOrCreateBundleId(`EXAM_${hex}`) : `EXAM_${hex}`;
+          try { localStorage.setItem(storeKey, sharedBundleId); } catch {}
+        }
+      }
+
+      const cloudRes = await relay.sendTestBundle({
+        shareId: shareObj.id,
+        ownerToken: shareObj.ownerToken,
+        problemCode: packed.primaryCode,
+        bundleId: sharedBundleId,
+        blob: packed.blob,
+        filename: packed.filename,
+        expiresAt: shareObj.expiresAt,
+        onProgress: (msg, pct) => {
+          const pTxt = typeof pct === 'number' ? ` (${pct}%)` : '';
+          setCloudRow('sync', `<i class="fa-solid fa-cloud-arrow-up"></i> <span>${esc(msg)}${esc(pTxt)}</span>`);
+        },
+      });
+
+      // Persist canonical cloudBundleId back into IndexedDB so next Share link reuses it (0 KB re-upload!)
+      const finalBundleId = (cloudRes && cloudRes.bundleId) || sharedBundleId;
+      if (finalBundleId && cloudRes && cloudRes.mode === 'supabase' && matched.length === 1 && typeof relay.saveLocalTestBundle === 'function') {
+        const b0 = matched[0].bundle;
+        if (b0.cloudBundleId !== finalBundleId) {
+          b0.cloudBundleId = finalBundleId;
+          relay.saveLocalTestBundle(b0).catch(() => {});
+        }
+      }
+
+      const sizeLabel = formatBytes(packed.blob.size);
+      const expTime = new Date(shareObj.expiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      shareObj.hasTests = true;
+      if (cloudRes && cloudRes.mode === 'supabase') {
+        const reusedBadge = cloudRes.reused ? ' · <b>dùng chung, 0 KB tải lại</b>' : '';
+        shareObj.cloudStatus = {
+          cls: 'ok',
+          html: `<i class="fa-solid fa-cloud"></i> <span><b>Supabase</b> (${esc(finalBundleId)}) · ${packed.totalTests} test (${esc(sizeLabel)})${reusedBadge} · tự xóa lúc ${expTime}</span>`,
+        };
+      } else if (cloudRes && cloudRes.mode === 'gdrive') {
+        shareObj.cloudStatus = {
+          cls: 'ok',
+          html: `<i class="fa-solid fa-cloud"></i> <span><b>Google Drive</b> · ${packed.totalTests} test (${esc(sizeLabel)}) · tự xóa lúc ${expTime}</span>`,
+        };
+      } else {
+        shareObj.cloudStatus = {
+          cls: 'warn',
+          html: `<i class="fa-solid fa-tower-broadcast"></i> <span>Đang phát trực tiếp <b>${packed.totalTests} test</b> (${esc(sizeLabel)}) qua P2P</span>`,
+        };
+      }
+      setCloudRow(shareObj.cloudStatus.cls, shareObj.cloudStatus.html);
+    }
+
+    async function runCreateOrUpdate(forceNew) {
       createBtn.disabled = true;
-      createBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Đang tạo…';
-      resBox.innerHTML = '';
+      newBtn.disabled = true;
+      createBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${activeShare && !forceNew ? 'Đang cập nhật…' : 'Đang tạo…'}`;
       try {
-        const exported = window.__exportShareFolder(modal.querySelector('#ptShScope').value);
+        const exported = window.__exportShareFolder(scopeSel.value);
         if (shareMode === 'static') {
           const url = await compressToHashUrl({ v: 1, title: exported.title, folderData: exported.folderData });
           const approxKb = formatBytes(url.length);
           if (url.length > 28000) {
-            throw new Error(`Link tĩnh quá dài (${approxKb} — do đề có ảnh lớn). Hãy chuyển sang "Link tạm Online" để tạo link ngắn gọn & QR dễ quét!`);
+            throw new Error(`Link tĩnh quá dài (${approxKb} — do đề có ảnh lớn). Hãy chuyển sang "Link tạm Online".`);
           }
-          renderShareResultBox(resBox, {
+          staticResult = { url, sizeText: `URL ${approxKb}` };
+          renderResultPanel({
             url,
             ownerUrl: '',
-            badgeText: 'Đã tạo link tĩnh vĩnh viễn!',
+            statusText: 'Link tĩnh vĩnh viễn',
             title: exported.title,
-            sizeText: `URL ${approxKb}`,
+            sizeText: staticResult.sizeText,
             isStatic: true,
           });
           return;
+        }
+
+        // Cleanly delete previous share if user explicitly asked for a brand-new link
+        if (forceNew && activeShare) {
+          try {
+            const qs = activeShare.ownerToken ? `?owner=${encodeURIComponent(activeShare.ownerToken)}` : '';
+            await fetch(`${apiBase}/api/share/${encodeURIComponent(activeShare.id)}${qs}`, { method: 'DELETE' });
+          } catch {}
+          activeShare = null;
+        }
+
+        // Reuse existing shareId in place when updating (no orphan cloud files!)
+        if (activeShare && !forceNew) {
+          const ur = await fetch(`${apiBase}/api/share/${encodeURIComponent(activeShare.id)}/update`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              ownerToken: activeShare.ownerToken,
+              title: exported.title,
+              folderData: exported.folderData,
+              allowEdit: allowEditChk.checked,
+              ttlMinutes,
+            }),
+          });
+          const udata = await ur.json().catch(() => null);
+          if (!ur.ok || !udata || !udata.ok) {
+            // Link expired on server — seamlessly fall through to creating a new one
+            activeShare = null;
+          } else {
+            activeShare.title = exported.title;
+            if (udata.expiresAt) activeShare.expiresAt = Number(udata.expiresAt);
+            const expTime = new Date(activeShare.expiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+            renderResultPanel({
+              url: activeShare.url,
+              ownerUrl: activeShare.ownerUrl,
+              statusText: `Đã cập nhật · hết hạn ${expTime}`,
+              title: activeShare.title,
+              sizeText: activeShare.sizeText,
+              isStatic: false,
+            });
+            await syncTestsForShare(activeShare, exported).catch((e) => {
+              activeShare.cloudStatus = { cls: 'err', html: `<i class="fa-solid fa-triangle-exclamation"></i> <span>Lỗi bộ test: ${esc(e && e.message ? e.message : String(e))}</span>` };
+              setCloudRow(activeShare.cloudStatus.cls, activeShare.cloudStatus.html);
+            });
+            return;
+          }
         }
 
         const frontendOrigin = window.location.origin + window.location.pathname;
@@ -1410,8 +1977,8 @@
           title: exported.title,
           folderData: exported.folderData,
           frontendOrigin,
-          ttlMinutes: Number(modal.querySelector('#ptShTtl').value) || 120,
-          allowEdit: modal.querySelector('#ptShAllowEdit').checked,
+          ttlMinutes,
+          allowEdit: allowEditChk.checked,
         };
         const r = await fetch(`${apiBase}/api/share`, {
           method: 'POST',
@@ -1422,27 +1989,65 @@
         let data = null;
         try { data = rawText ? JSON.parse(rawText) : null; } catch { data = null; }
         if (!r.ok || !data || !data.ok) {
-          throw new Error((data && data.error) || `Không kết nối được /api/share (HTTP ${r.status}). Thử chuyển sang tab "Link tĩnh nén URL" để tạo ngay không cần server!`);
+          throw new Error((data && data.error) || `Không kết nối được /api/share (HTTP ${r.status}). Thử tab "Link tĩnh URL".`);
         }
-        const expTime = new Date(data.expiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-        renderShareResultBox(resBox, {
+
+        let ownerToken = '';
+        try { ownerToken = new URL(data.ownerUrl).searchParams.get('owner') || ''; } catch {}
+        activeShare = {
+          id: data.id,
           url: data.url,
           ownerUrl: data.ownerUrl,
-          badgeText: `Đã tạo link tạm (hết hạn lúc ${expTime})`,
+          ownerToken,
+          expiresAt: data.expiresAt,
           title: exported.title,
           sizeText: data.byteSize ? formatBytes(data.byteSize) : '',
+          hasTests: false,
+          cloudStatus: null,
+        };
+
+        const expTime = new Date(data.expiresAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        renderResultPanel({
+          url: activeShare.url,
+          ownerUrl: activeShare.ownerUrl,
+          statusText: `Đang hoạt động · hết hạn ${expTime}`,
+          title: activeShare.title,
+          sizeText: activeShare.sizeText,
           isStatic: false,
         });
+        await syncTestsForShare(activeShare, exported).catch((e) => {
+          activeShare.cloudStatus = { cls: 'err', html: `<i class="fa-solid fa-triangle-exclamation"></i> <span>Chưa đính kèm được test: ${esc(e && e.message ? e.message : String(e))}</span>` };
+          setCloudRow(activeShare.cloudStatus.cls, activeShare.cloudStatus.html);
+        });
       } catch (err) {
-        const bgErr = isDark ? 'rgba(239,68,68,.12)' : '#FEF2F2';
-        const bdErr = isDark ? 'rgba(248,113,113,.45)' : '#FECACA';
-        const fgErr = isDark ? '#FECACA' : '#991B1B';
-        resBox.innerHTML = `<div style="border:1px solid ${bdErr};background:${bgErr};color:${fgErr};border-radius:10px;padding:.65rem .8rem;font-size:.76rem;font-weight:600"><i class="fa-solid fa-triangle-exclamation"></i> ${esc(err instanceof Error ? err.message : 'Không thể tạo link chia sẻ.')}</div>`;
+        resBox.innerHTML = `<div class="pt-sh-err-box"><i class="fa-solid fa-triangle-exclamation"></i> ${esc(err instanceof Error ? err.message : 'Không thể tạo link chia sẻ.')}</div>`;
       } finally {
         createBtn.disabled = false;
-        createBtn.innerHTML = '<i class="fa-solid fa-link"></i> Tạo lại link &amp; QR';
+        newBtn.disabled = false;
+        refreshFooterBtns();
       }
-    };
+    }
+
+    createBtn.onclick = () => runCreateOrUpdate(false);
+    newBtn.onclick = () => runCreateOrUpdate(true);
+
+    // Initial empty render + async live IndexedDB scan so users see matched tests BEFORE clicking Create!
+    renderEmptyPanel();
+    refreshFooterBtns();
+    if (window.PokeTestRelay && typeof window.PokeTestRelay.listLocalTestBundles === 'function') {
+      window.PokeTestRelay.listLocalTestBundles()
+        .then((list) => {
+          cachedBundles = Array.isArray(list) ? list : [];
+          updateMatchedMeta();
+          if (!activeShare && shareMode === 'server') renderEmptyPanel();
+        })
+        .catch(() => {
+          cachedBundles = [];
+          updateMatchedMeta();
+        });
+    } else {
+      updateMatchedMeta();
+    }
 
     bd.classList.add('open');
   }
@@ -1799,6 +2404,7 @@
   function openMarkdownExportModal() {
     const bd = ensureBackdrop();
     const modal = bd.querySelector('#ptModal');
+    modal.classList.remove('pt-share-modal');
     const built = buildProblemMarkdown();
 
     modal.innerHTML = `

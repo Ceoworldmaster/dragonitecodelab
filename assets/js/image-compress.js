@@ -26,46 +26,51 @@
   let toastTimer = null;
   function showCompressToast(beforeBytes, afterBytes, width, height) {
     if (typeof document === 'undefined' || !document.body) return;
+    const pct = Math.max(1, Math.round((1 - afterBytes / beforeBytes) * 100));
+    const msg = `${width}×${height} · ${fmtSize(beforeBytes)} → ${fmtSize(afterBytes)} (−${pct}%)`;
+    if (typeof window.showPokeToast === 'function') {
+      window.showPokeToast(msg, {
+        tone: 'ok',
+        title: 'Đã nén ảnh WebP',
+        duration: 3400,
+      });
+      return;
+    }
+    // Minimal fallback matching the web Light/Dark toast style when poke-toast isn't ready yet
     let el = document.getElementById('imgCompToast');
     if (!el) {
       el = document.createElement('div');
       el.id = 'imgCompToast';
       el.className = 'no-print';
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
       el.style.cssText = [
         'position:fixed',
-        'right:20px',
-        'top:72px',
+        'right:18px',
+        'bottom:18px',
         'z-index:9600',
         'display:inline-flex',
         'align-items:center',
-        'gap:.48rem',
-        'padding:.48rem .78rem',
+        'gap:8px',
+        'padding:9px 13px',
         'border-radius:10px',
-        'background:#0F172A',
-        'color:#F8FAFC',
-        'border:1px solid rgba(52,211,153,.55)',
-        'box-shadow:0 14px 32px -12px rgba(2,6,23,.68)',
-        'font-size:.74rem',
-        'font-weight:700',
+        isDark ? 'background:#0F172A;color:#F1F5F9;border:1px solid rgba(148,163,184,.28)' : 'background:#FFFFFF;color:#202631;border:1px solid #E5E7EB',
+        'box-shadow:0 12px 30px -12px rgba(15,23,42,.24)',
+        'font-family:"Be Vietnam Pro",system-ui,sans-serif',
+        'font-size:12px',
+        'font-weight:600',
         'pointer-events:none',
-        'transition:opacity .22s ease,transform .22s ease',
+        'transition:opacity .2s ease,transform .2s ease',
       ].join(';');
       document.body.appendChild(el);
     }
-    const pct = Math.max(1, Math.round((1 - afterBytes / beforeBytes) * 100));
-    el.innerHTML =
-      `<i class="fa-solid fa-compress" style="color:#34D399"></i>` +
-      `<span>Đã nén WebP (${width}×${height}): ` +
-      `<span style="color:#94A3B8">${fmtSize(beforeBytes)}</span> → ` +
-      `<span style="color:#34D399">${fmtSize(afterBytes)}</span> ` +
-      `<span style="color:#FBBF24">(-${pct}%)</span></span>`;
+    el.innerHTML = `<i class="fa-solid fa-circle-check" style="color:#059669"></i><span>Đã nén WebP: ${msg}</span>`;
     el.style.opacity = '1';
     el.style.transform = 'translateY(0)';
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       if (!el) return;
       el.style.opacity = '0';
-      el.style.transform = 'translateY(-6px)';
+      el.style.transform = 'translateY(6px)';
     }, 3200);
   }
 

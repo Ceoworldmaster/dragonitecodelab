@@ -173,78 +173,84 @@
     return card;
   }
 
+  let presetsOpen = false;
+
   function renderEditorCard() {
     const card = ensureEditorCard();
     if (!card) return;
     const total = current.tags.length + (current.difficulty ? 1 : 0) + (current.algo ? 1 : 0);
     const hasTag = (lbl) => current.tags.some((t) => t.toLowerCase() === lbl.toLowerCase());
+    const diffInfo = getDiffInfo(current.difficulty);
+    const summaryText = total
+      ? `${current.tags.length}/12 tag${diffInfo ? ` · ${diffInfo.label}` : ''}`
+      : 'Chưa gắn';
 
     card.innerHTML = `
       <div class="ptg-head">
-        <div class="ptg-head-title">
-          <span class="ptg-head-ico pk-poke-badge" style="--bc:#F59E0B" title="Eevee — #133"><img class="pk-poke-badge-img" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png" alt="Eevee" loading="lazy" onerror="this.remove();this.parentElement.innerHTML='<i class=&quot;fa-solid fa-tags&quot;></i>'"></span>
-          <span>Tag, Độ khó &amp; Thuật toán</span>
+        <div class="ptg-head-left">
+          <span class="ptg-head-ico" aria-hidden="true"><i class="fa-solid fa-tags"></i></span>
+          <div>
+            <div class="ptg-head-title">Tag, Độ khó &amp; Thuật toán</div>
+            <div class="ptg-head-sub">Phân loại bài để lọc nhanh và đính kèm khi in lời giải</div>
+          </div>
         </div>
-        <span class="ptg-count-badge">${total} mục</span>
+        <span class="ptg-count-badge">${esc(summaryText)}</span>
       </div>
       <div class="ptg-body">
-        <div>
-          <div class="ptg-label"><span><i class="fa-solid fa-gauge-high"></i> Độ khó bài toán</span></div>
+        <div class="ptg-sec">
+          <div class="ptg-label"><span>Độ khó</span></div>
           <div class="ptg-diff-row">
             ${DIFFICULTIES.map((d) => `
               <button type="button" class="ptg-diff-btn ${current.difficulty === d.id ? 'on' : ''}" data-diff="${esc(d.id)}" style="--dc:${d.color}">
-                <i class="${d.icon}"></i><span>${esc(d.label)}</span>
+                ${d.id ? `<span class="ptg-dot" style="background:${d.color}"></span>` : ''}<span>${esc(d.label)}</span>
               </button>
             `).join('')}
           </div>
         </div>
 
-        <div>
+        <div class="ptg-sec">
           <div class="ptg-label">
-            <span><i class="fa-solid fa-hashtag"></i> Tag đã chọn (${current.tags.length}/12)</span>
+            <span>Tag bài toán <span class="ptg-muted">(${current.tags.length}/12)</span></span>
             ${current.tags.length ? '<button type="button" class="ptg-clear-btn" id="ptgClearAll">Xoá hết</button>' : ''}
           </div>
-          <div class="ptg-selected">
-            ${current.tags.length
-              ? current.tags
-                  .map((t) => `
-                    <span class="ptg-chip" style="--tc:${getTagColor(t)}">
-                      <span>${esc(t)}</span>
-                      <button type="button" class="ptg-chip-x" data-rm="${esc(t)}" title="Gỡ tag"><i class="fa-solid fa-xmark"></i></button>
-                    </span>
-                  `)
-                  .join('')
-              : '<span class="ptg-empty">Chọn tag mẫu bên dưới hoặc tự nhập tag mới…</span>'}
+          <div class="ptg-tokenbox" id="ptgTokenBox">
+            ${current.tags
+              .map((t) => `
+                <span class="ptg-chip" style="--tc:${getTagColor(t)}">
+                  <span>${esc(t)}</span>
+                  <button type="button" class="ptg-chip-x" data-rm="${esc(t)}" title="Gỡ tag" aria-label="Gỡ tag ${esc(t)}"><i class="fa-solid fa-xmark"></i></button>
+                </span>
+              `)
+              .join('')}
+            <input type="text" id="ptgCustomInp" class="ptg-token-inp" placeholder="${current.tags.length ? 'Thêm tag…' : 'Nhập tag rồi nhấn Enter (ngăn cách dấu phẩy)…'}">
+            <button type="button" id="ptgAddBtn" class="ptg-add-btn">Thêm</button>
           </div>
+          <details class="ptg-presets-fold" id="ptgPresetsFold" ${presetsOpen ? 'open' : ''}>
+            <summary>
+              <span>Gợi ý nhanh</span>
+              <span class="ptg-muted">${PRESET_TAGS.length} dạng bài phổ biến</span>
+            </summary>
+            <div class="ptg-bank">
+              ${PRESET_TAGS.map((t) => `
+                <button type="button" class="ptg-preset ${hasTag(t.label) ? 'on' : ''}" data-tag="${esc(t.label)}" style="--tc:${t.color}">
+                  ${hasTag(t.label) ? '<i class="fa-solid fa-check"></i>' : ''}${esc(t.label)}
+                </button>
+              `).join('')}
+            </div>
+          </details>
         </div>
 
-        <div class="ptg-add-row">
-          <input type="text" id="ptgCustomInp" class="ptg-add-input" placeholder="Thêm tag riêng (Enter, ngăn cách dấu phẩy)…">
-          <button type="button" id="ptgAddBtn" class="ptg-add-btn"><i class="fa-solid fa-plus"></i> Thêm</button>
+        <div class="ptg-sec">
+          <div class="ptg-label"><span>Ý tưởng / thuật toán <span class="ptg-muted">(tuỳ chọn)</span></span></div>
+          <input type="text" id="ptgAlgoInp" class="ptg-add-input" value="${esc(current.algo)}" placeholder="VD: Cửa sổ trượt (Sliding Window) — O(n)">
         </div>
 
-        <div>
-          <div class="ptg-label"><span><i class="fa-solid fa-wand-magic-sparkles"></i> Gợi ý dạng bài phổ biến</span></div>
-          <div class="ptg-bank">
-            ${PRESET_TAGS.map((t) => `
-              <button type="button" class="ptg-preset ${hasTag(t.label) ? 'on' : ''}" data-tag="${esc(t.label)}" style="--tc:${t.color}">
-                ${hasTag(t.label) ? '<i class="fa-solid fa-check"></i>' : ''}${esc(t.label)}
-              </button>
-            `).join('')}
-          </div>
-        </div>
-
-        <div>
-          <div class="ptg-label"><span><i class="fa-solid fa-microchip"></i> Thuật toán / Ý tưởng ngắn (tuỳ chọn)</span></div>
-          <input type="text" id="ptgAlgoInp" class="ptg-add-input" style="width:100%" value="${esc(current.algo)}" placeholder="VD: Cửa sổ trượt (Sliding Window) — O(n)">
-        </div>
-
-        <div>
-          <div class="ptg-label"><span><i class="fa-solid fa-eye"></i> Tuỳ chọn hiển thị khi xem trước &amp; in</span></div>
+        <div class="ptg-sec ptg-sec-inline">
+          <div class="ptg-label" style="margin:0"><span>Hiển thị khi in</span></div>
           <div class="ptg-toggles">
             <label class="ptg-tog" title="Bật nếu muốn in tag/thuật toán ngay trên bản đề màu">
               <input type="checkbox" id="ptgShowColor" ${current.showInColor ? 'checked' : ''}>
-              <span>Bản đề màu</span>
+              <span>Bản màu</span>
             </label>
             <label class="ptg-tog" title="Bật nếu muốn in dòng chủ đề/thuật toán trên bản thuần văn bản">
               <input type="checkbox" id="ptgShowPlain" ${current.showInPlain ? 'checked' : ''}>
@@ -258,6 +264,22 @@
         </div>
       </div>
     `;
+
+    const foldEl = card.querySelector('#ptgPresetsFold');
+    if (foldEl) {
+      foldEl.addEventListener('toggle', () => {
+        presetsOpen = foldEl.open;
+      });
+    }
+    const tokenBox = card.querySelector('#ptgTokenBox');
+    if (tokenBox) {
+      tokenBox.addEventListener('click', (e) => {
+        if (e.target === tokenBox) {
+          const iEl = card.querySelector('#ptgCustomInp');
+          if (iEl) iEl.focus();
+        }
+      });
+    }
 
     card.querySelectorAll('[data-diff]').forEach((btn) => {
       btn.onclick = () => {
@@ -282,8 +304,11 @@
     const addBtn = card.querySelector('#ptgAddBtn');
     const submitCustom = () => {
       if (!inp) return;
-      addCustomTag(inp.value);
-      inp.value = '';
+      const val = inp.value;
+      if (!val.trim()) return;
+      addCustomTag(val);
+      const nextInp = card.querySelector('#ptgCustomInp');
+      if (nextInp) { nextInp.value = ''; nextInp.focus(); }
     };
     if (addBtn) addBtn.onclick = submitCustom;
     if (inp) {

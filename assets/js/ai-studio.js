@@ -870,7 +870,7 @@
         <div class="ais-pv-cards">
           <div class="ais-pv-card">
             <div class="ais-pv-card-head">
-              <span class="ais-pv-badge b-blue pk-poke-badge" style="--bc:#0EA5E9" title="Rotom — #479"><img class="pk-poke-badge-img" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/479.png" alt="Rotom" loading="lazy" onerror="this.remove();this.parentElement.innerHTML='<i class=&quot;fa-solid fa-circle-info&quot;></i>'"></span>
+              <span class="ais-pv-badge b-blue" aria-hidden="true"><i class="fa-solid fa-circle-info"></i></span>
               <div><b>Thông tin chung</b><small>Tiêu đề, định danh, chuyên mục &amp; nhãn</small></div>
             </div>
             <div class="ais-pv-grid">
@@ -899,7 +899,7 @@
 
           <div class="ais-pv-card">
             <div class="ais-pv-card-head">
-              <span class="ais-pv-badge b-gold pk-poke-badge" style="--bc:#F59E0B" title="Metagross — #376"><img class="pk-poke-badge-img" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/376.png" alt="Metagross" loading="lazy" onerror="this.remove();this.parentElement.innerHTML='<i class=&quot;fa-solid fa-gauge-high&quot;></i>'"></span>
+              <span class="ais-pv-badge b-gold" aria-hidden="true"><i class="fa-solid fa-gauge-high"></i></span>
               <div><b>Cấu hình bài thi</b><small>Tên file, mã bài, giới hạn thời gian &amp; bộ nhớ</small></div>
             </div>
             <div class="ais-pv-grid">
@@ -924,7 +924,7 @@
 
           <div class="ais-pv-card">
             <div class="ais-pv-card-head">
-              <span class="ais-pv-badge b-green pk-poke-badge" style="--bc:#10B981" title="Dragonite — #149"><img class="pk-poke-badge-img" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/149.png" alt="Dragonite" loading="lazy" onerror="this.remove();this.parentElement.innerHTML='<i class=&quot;fa-solid fa-scroll&quot;></i>'"></span>
+              <span class="ais-pv-badge b-green" aria-hidden="true"><i class="fa-solid fa-scroll"></i></span>
               <div><b>Nội dung đề bài</b><small>Mô tả, yêu cầu, Input/Output, ràng buộc &amp; ghi chú</small></div>
             </div>
             <div class="ais-pv-grid">

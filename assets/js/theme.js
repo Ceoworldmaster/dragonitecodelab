@@ -157,7 +157,9 @@
         }
       });
       mkMenuItem('v2ExportPkgZip', 'fa-solid fa-box-archive', 'Gói bài thi (.zip)', () => {
-        if (window.__examExport && window.__examExport.downloadContestZip) {
+        if (window.__examExport && window.__examExport.openPackageModal) {
+          window.__examExport.openPackageModal('zip');
+        } else if (window.__examExport && window.__examExport.downloadContestZip) {
           window.__examExport.downloadContestZip({ scope: 'folder', autoToast: true });
         }
       });
@@ -247,7 +249,7 @@
     bar.innerHTML =
       '<div class="sol-expand-brand">' +
         '<span class="sol-exp-mascot"><img id="solExpMascotImg" src="https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/151.png" alt="Pokémon" onerror="this.src=\'assets/img/logomain.png\'"></span>' +
-        '<span class="sol-expand-title"><span>SOẠN LỜI GIẢI &amp; CODE MẪU</span><small id="solExpMeta">// POKÉLAB EDITORIAL STUDIO</small></span>' +
+        '<span class="sol-expand-title"><span>Không gian soạn lời giải</span><small id="solExpMeta">Chế độ tập trung</small></span>' +
       '</div>' +
       '<div class="sol-exp-actions">' +
         '<button type="button" id="btnSolSplitToggle" class="sol-split-btn" title="Bật/tắt xem trước song song"><i class="fa-solid fa-table-columns"></i><span>Chia đôi</span></button>' +
@@ -295,6 +297,8 @@
     let pendingSelectLast = false;
 
     const splitBtn = bar.querySelector('#btnSolSplitToggle');
+    const wbMain = document.createElement('div');
+    wbMain.className = 'sol-wb-main';
     const livePrev = document.createElement('div');
     livePrev.id = 'solExpLivePrev';
     livePrev.className = 'sol-exp-live-prev hidden';
@@ -309,6 +313,7 @@
       const body = document.getElementById('solxBody');
       if (!body) return;
       const kids = Array.from(body.children);
+      const hasSubs = body.querySelectorAll(':scope > .sol-sub').length > 0;
       if (!expanded || activeKey === 'all') {
         body.classList.remove('sol-tree-filtered');
         kids.forEach((el) => el.removeAttribute('data-sol-vis'));
@@ -316,13 +321,16 @@
       }
       body.classList.add('sol-tree-filtered');
       kids.forEach((el) => {
+        const isCtrl = el.classList.contains('sol-ctrl-card') || el.classList.contains('sol-intro');
+        const isQi = el.classList.contains('sol-qi-card');
+        const isEmpty = el.classList.contains('sol-empty-clean') || el.classList.contains('sol-empty');
         let show = false;
         if (activeKey === 'intro') {
-          show = el.classList.contains('sol-intro') || el.classList.contains('sol-cheat');
+          show = isCtrl || el.classList.contains('sol-cheat') || (!hasSubs && isEmpty);
         } else if (activeKey === 'qi') {
-          show = el.classList.contains('sol-qi-card');
+          show = isCtrl || isQi;
         } else if (activeKey === 'empty') {
-          show = el.classList.contains('sol-empty') || el.classList.contains('sol-add');
+          show = isCtrl || isEmpty || el.classList.contains('sol-add') || el.classList.contains('sol-cheat');
         } else if (activeKey.startsWith('sub:')) {
           const wantId = activeKey.slice(4);
           if (el.classList.contains('sol-sub')) {
@@ -383,23 +391,21 @@
 
       const headLbl = document.createElement('div');
       headLbl.className = 'sol-t-grp';
-      headLbl.style.setProperty('--gc', '#F59E0B');
-      headLbl.innerHTML = '<i class="fa-solid fa-sliders"></i><span>THIẾT LẬP</span>';
+      headLbl.innerHTML = '<span>Thiết lập</span>';
       frag.appendChild(headLbl);
 
       const introInput = body.querySelector('input[data-id="head"]');
       const introTitle = (introInput && introInput.value.trim()) || 'Tổng quan & Tiêu đề';
-      frag.appendChild(makeItem('', '#F59E0B', 'fa-regular fa-lightbulb', introTitle, 'intro'));
-      frag.appendChild(makeItem('', '#0EA5E9', 'fa-solid fa-bolt', 'Nhập nhanh (###)', 'qi'));
+      frag.appendChild(makeItem('', '#1E3A8A', 'fa-regular fa-lightbulb', introTitle, 'intro'));
+      frag.appendChild(makeItem('', '#0F766E', 'fa-solid fa-bolt', 'Nhập nhanh (###)', 'qi'));
 
       const subGrp = document.createElement('div');
       subGrp.className = 'sol-t-grp';
-      subGrp.style.setProperty('--gc', '#10B981');
-      subGrp.innerHTML = `<i class="fa-solid fa-folder-tree"></i><span>CÁC MỤC LỜI GIẢI</span><em class="sol-t-cnt">${subs.length}</em>`;
+      subGrp.innerHTML = `<span>Các mục lời giải</span><em class="sol-t-cnt">${subs.length}</em>`;
       frag.appendChild(subGrp);
 
       if (!subs.length) {
-        frag.appendChild(makeItem('empty-hint', '#EC4899', 'fa-solid fa-wand-magic-sparkles', 'Chưa có subtask — bấm tạo', 'empty'));
+        frag.appendChild(makeItem('empty-hint', '#64748B', 'fa-solid fa-plus', 'Tạo subtask đầu tiên', 'empty'));
       } else {
         subs.forEach((subEl, ui) => {
           const sid = subIdOf(subEl, ui);
@@ -525,7 +531,7 @@
       if (meta) {
         meta.textContent = expanded
           ? `${tVal ? tVal.trim() + ' · ' : ''}${n > 0 ? `${n} mục lời giải` : 'Chưa có lời giải'}`
-          : '// POKÉLAB EDITORIAL STUDIO';
+          : 'Chế độ tập trung';
       }
       if (cnt) cnt.textContent = n > 0 ? `${n} mục` : 'Trống';
       const stat = document.getElementById('pkStat_solx');
@@ -553,7 +559,7 @@
       livePrev.classList.toggle('hidden', !(expanded && splitOn));
       if (splitBtn) splitBtn.classList.toggle('on', splitOn);
       if (expanded && splitOn) {
-        if (livePrev.parentNode !== panel) panel.appendChild(livePrev);
+        if (livePrev.parentNode !== wbMain) wbMain.appendChild(livePrev);
         syncLivePreview();
       }
     }
@@ -578,32 +584,27 @@
       if (expanded) {
         const pk = pickSolPoke();
         const mi = bar.querySelector('#solExpMascotImg');
-        const mWrap = bar.querySelector('.sol-exp-mascot');
         if (mi) {
           mi.dataset.pkRandDone = '1';
-          if (window.PokeDexRand && mWrap) {
-            window.PokeDexRand.bindImageWithColor(mi, panel, pk, {
-              vars: ['--sol-accent'],
-              onPalette: (pal) => {
-                mWrap.style.borderColor = pal.hex;
-                mWrap.style.background = `radial-gradient(circle, ${pal.soft}, rgba(15,23,42,.26))`;
-                mWrap.style.boxShadow = `0 0 18px -4px ${pal.glow}`;
-                bar.style.borderBottomColor = pal.border;
-                bar.style.background = `linear-gradient(90deg, ${pal.soft}, rgba(124,58,237,.08) 55%, rgba(14,165,233,.06))`;
-                panel.style.boxShadow = `0 34px 92px -20px rgba(0,0,0,.78), 0 0 44px -12px ${pal.glow}`;
-              },
-            });
-          } else {
-            mi.src = pk.url; mi.alt = pk.name; mi.title = pk.label || pk.name;
-          }
+          mi.src = pk.url;
+          mi.alt = pk.name;
+          mi.title = pk.label || pk.name;
         }
+        // Keep header & panel strictly clean (no inline neon gradient overrides)
+        bar.style.background = '';
+        bar.style.borderBottomColor = '';
+        panel.style.boxShadow = '';
 
         panel.parentNode.insertBefore(placeholder, panel);
         backdrop.appendChild(panel);
         backdrop.classList.add('open');
         document.body.style.overflow = 'hidden';
 
-        if (treePane.parentNode !== panel) panel.insertBefore(treePane, solxHost || null);
+        // Strict 2-row Flex Shell: [#solExpandBar] + [.sol-wb-main (treePane | solxHost | livePrev)]
+        if (wbMain.parentNode !== panel) panel.appendChild(wbMain);
+        if (treePane.parentNode !== wbMain) wbMain.appendChild(treePane);
+        if (solxHost && solxHost.parentNode !== wbMain) wbMain.appendChild(solxHost);
+        if (livePrev.parentNode !== wbMain) wbMain.appendChild(livePrev);
         treePane.classList.remove('hidden');
 
         // Default selection: first subtask if exists, else intro
@@ -633,6 +634,8 @@
         treePane.classList.add('hidden');
         livePrev.classList.add('hidden');
         if (bodyObserver) { bodyObserver.disconnect(); bodyObserver = null; }
+        if (solxHost && solxHost.parentNode === wbMain) panel.appendChild(solxHost);
+        if (wbMain.parentNode === panel) wbMain.remove();
         applyTreeVisibility();
         if (placeholder.parentNode) {
           placeholder.parentNode.insertBefore(panel, placeholder);
@@ -737,7 +740,29 @@
       const validSamples = (st && Array.isArray(st.io))
         ? st.io.filter((t) => (t.input || '').trim() || (t.output || '').trim())
         : [];
+      const bundle = window.__aiStudioBridge && typeof window.__aiStudioBridge.getExportBundle === 'function'
+        ? window.__aiStudioBridge.getExportBundle()
+        : null;
+      const fi = bundle ? (bundle.activeFolderIdx || 0) : 0;
+      const pi = bundle ? (bundle.activeProblemIdx || 0) : 0;
+      const folderName = (bundle && Array.isArray(bundle.folders) && bundle.folders[fi] && bundle.folders[fi].name) || '';
+      const rawCode = String(meta['f-code'] || code.trim() || 'PROB').trim().replace(/[^A-Za-z0-9_-]/g, '').toUpperCase() || 'PROB';
+      const exportKey = `F${fi}:P${pi}:${rawCode}`;
+      qs.set('fi', String(fi));
+      qs.set('pi', String(pi));
+      qs.set('fkey', exportKey);
+      // Forward active Share session so collaborators (allowEdit=true) overwrite the SAME cloud test bundle!
+      const shSes = window.__activeShareSession || null;
+      const curQs = new URLSearchParams(window.location.search);
+      const actShare = (shSes && shSes.shareId) || curQs.get('share') || '';
+      const actOwner = (shSes && shSes.ownerToken) || curQs.get('owner') || '';
+      if (actShare) qs.set('share', actShare);
+      if (actOwner) qs.set('owner', actOwner);
       const ctx = {
+        folderIdx: fi,
+        problemIdx: pi,
+        folderName,
+        exportKey,
         org: meta['f-org'] || val('f-org'),
         orgSub: meta['f-org-sub'] || val('f-org-sub'),
         code: meta['f-code'] || code.trim(),

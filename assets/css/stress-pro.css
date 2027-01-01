@@ -1,0 +1,315 @@
+/* =========================================================================
+ * PokéLab Stress Arena — Minimal Precision IDE (stress-pro.css)
+ * Harmonized with the calm desktop publishing palette:
+ *   Canvas  : #F5F6F8
+ *   Surface : #FFFFFF
+ *   Ink     : #202631
+ *   Brand   : #1E3A8A (deep navy blue)
+ *   Accent  : #EA580C (Pokémon accent — Run CTA & Brute indicator)
+ * Strictly @media screen — preserves locked 4-column resizable IDE layout!
+ * ========================================================================= */
+
+@media screen {
+  :root {
+    --sp-bg: #F5F6F8;
+    --sp-surface: #FFFFFF;
+    --sp-subbar: #F8F9FB;
+    --sp-line: #E5E7EB;
+    --sp-line-strong: #D1D5DB;
+    --sp-ink: #202631;
+    --sp-muted: #5B6472;
+    --sp-brand: #1E3A8A;
+    --sp-brand-hover: #172554;
+    --sp-brand-soft: #EEF2F9;
+    --sp-poke: #EA580C;
+    --sp-poke-hover: #C2410C;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 1. Calm Flat Canvas (Remove competing cosmic clutter in Light Mode)
+   * ----------------------------------------------------------------------- */
+  html:not([data-theme="dark"]) body.st-body {
+    background: var(--sp-bg) !important;
+    background-image: none !important;
+    color: var(--sp-ink) !important;
+  }
+  html:not([data-theme="dark"]) body.st-body .tg-amb,
+  html:not([data-theme="dark"]) body.st-body .cfx-layer,
+  html:not([data-theme="dark"]) #plfxCanvas,
+  html:not([data-theme="dark"]) .plfx-top-rail {
+    display: none !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 2. Minimal Topbar (.st-nav) — Flat White, 1px Hairline, Clear Hierarchy
+   * ----------------------------------------------------------------------- */
+  html:not([data-theme="dark"]) .st-nav {
+    background: var(--sp-surface) !important;
+    border: 1px solid var(--sp-line) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04) !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+  .st-nav::after {
+    display: none !important;
+  }
+  html:not([data-theme="dark"]) .st-brand h1 {
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif !important;
+    font-size: 1.05rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.015em !important;
+    color: var(--sp-ink) !important;
+    background: none !important;
+  }
+  html[data-theme="dark"] .st-brand h1 {
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif !important;
+    font-size: 1.05rem !important;
+    font-weight: 700 !important;
+    color: #F8FAFC !important;
+    background: none !important;
+  }
+  html:not([data-theme="dark"]) .st-brand small {
+    color: var(--sp-muted) !important;
+  }
+  /* Restraint: calm subtle Pokémon Arena pill */
+  .st-arena-badge {
+    background: #FFF7ED !important;
+    border: 1px solid #FED7AA !important;
+    color: #C2410C !important;
+    font-family: 'JetBrains Mono', monospace !important;
+    font-size: 0.61rem !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.04em !important;
+    padding: 2px 7px !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="dark"] .st-arena-badge {
+    background: rgba(234, 88, 12, 0.16) !important;
+    border: 1px solid rgba(251, 146, 60, 0.35) !important;
+    color: #FDBA74 !important;
+  }
+  html:not([data-theme="dark"]) .st-back,
+  html:not([data-theme="dark"]) .st-nbtn {
+    height: 31px !important;
+    border-radius: 8px !important;
+    background: var(--sp-surface) !important;
+    border: 1px solid var(--sp-line) !important;
+    color: var(--sp-ink) !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+    transition: background 120ms ease, border-color 120ms ease, color 120ms ease !important;
+  }
+  html:not([data-theme="dark"]) .st-back:hover,
+  html:not([data-theme="dark"]) .st-nbtn:hover {
+    background: var(--sp-subbar) !important;
+    border-color: var(--sp-line-strong) !important;
+    color: var(--sp-brand) !important;
+    transform: none !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 3. Flat Config Strip (.st-toolbar) & Solid Brand Run Button
+   * ----------------------------------------------------------------------- */
+  html:not([data-theme="dark"]) .st-toolbar {
+    background: var(--sp-surface) !important;
+    border: 1px solid var(--sp-line) !important;
+    border-radius: 10px !important;
+    padding: 8px 12px !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03) !important;
+    backdrop-filter: none !important;
+  }
+  html:not([data-theme="dark"]) .st-fld > span {
+    color: var(--sp-muted) !important;
+    font-weight: 600 !important;
+  }
+  html:not([data-theme="dark"]) .st-fld input,
+  html:not([data-theme="dark"]) .st-fld select,
+  html:not([data-theme="dark"]) .st-icon-sq,
+  html:not([data-theme="dark"]) .st-toggle-pill {
+    background: var(--sp-surface) !important;
+    border: 1px solid #D8DCE3 !important;
+    border-radius: 8px !important;
+    color: var(--sp-ink) !important;
+    box-shadow: none !important;
+  }
+  html:not([data-theme="dark"]) .st-fld input:focus,
+  html:not([data-theme="dark"]) .st-fld select:focus {
+    border-color: var(--sp-brand) !important;
+    box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1) !important;
+  }
+  .st-toggle-pill input {
+    accent-color: var(--sp-brand) !important;
+  }
+
+  /* Solid primary CTA — Pokémon accent orange (WCAG AA contrast with #FFFFFF) */
+  .st-run-btn {
+    height: 36px !important;
+    padding: 0 18px !important;
+    border-radius: 8px !important;
+    border: 1px solid #C2410C !important;
+    background: #C2410C !important;
+    color: #FFFFFF !important;
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif !important;
+    font-size: 0.82rem !important;
+    font-weight: 700 !important;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08) !important;
+    transition: background 120ms ease, border-color 120ms ease !important;
+  }
+  .st-run-btn::after { display: none !important; }
+  .st-run-btn:hover:not(:disabled) {
+    background: #9A3412 !important;
+    border-color: #9A3412 !important;
+    filter: none !important;
+    transform: none !important;
+  }
+  .st-stop-btn {
+    height: 36px !important;
+    border-radius: 8px !important;
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif !important;
+    font-size: 0.82rem !important;
+    font-weight: 700 !important;
+    box-shadow: none !important;
+  }
+
+  /* -----------------------------------------------------------------------
+   * 4. Calm Flat 4-Column IDE (Subtle 2px Top Accent per Column!)
+   * ----------------------------------------------------------------------- */
+  html:not([data-theme="dark"]) .st-col {
+    background: var(--sp-surface) !important;
+    border: 1px solid var(--sp-line) !important;
+    border-radius: 10px !important;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+  }
+  .st-col:focus-within {
+    border-color: rgba(30, 58, 138, 0.45) !important;
+    box-shadow: 0 0 0 2px rgba(30, 58, 138, 0.08) !important;
+  }
+  html[data-theme="dark"] .st-col:focus-within {
+    border-color: rgba(56, 189, 248, 0.55) !important;
+  }
+
+  /* Replace loud full-gradient column headers with crisp minimal white headers */
+  html:not([data-theme="dark"]) .st-chead {
+    background: var(--sp-surface) !important;
+    color: var(--sp-ink) !important;
+    border-bottom: 1px solid var(--sp-line) !important;
+    border-top: 2.5px solid var(--sp-brand) !important;
+    padding: 8px 10px !important;
+    box-shadow: none !important;
+  }
+  html:not([data-theme="dark"]) .st-chead.gen { border-top-color: #1E3A8A !important; }
+  html:not([data-theme="dark"]) .st-chead.bru { border-top-color: #EA580C !important; }
+  html:not([data-theme="dark"]) .st-chead.sol { border-top-color: #047857 !important; }
+  html:not([data-theme="dark"]) .st-chead.res { border-top-color: #334155 !important; }
+
+  html:not([data-theme="dark"]) .st-ctitle b {
+    font-family: 'Be Vietnam Pro', system-ui, sans-serif !important;
+    font-size: 0.84rem !important;
+    font-weight: 700 !important;
+    color: var(--sp-ink) !important;
+  }
+  html:not([data-theme="dark"]) .st-ctitle small {
+    color: var(--sp-muted) !important;
+    opacity: 1 !important;
+  }
+  html:not([data-theme="dark"]) .st-cnum {
+    background: var(--sp-bg) !important;
+    border: 1px solid var(--sp-line) !important;
+    color: var(--sp-ink) !important;
+    border-radius: 6px !important;
+  }
+  html:not([data-theme="dark"]) .st-cbtn {
+    background: transparent !important;
+    border: 1px solid transparent !important;
+    color: var(--sp-muted) !important;
+    border-radius: 6px !important;
+  }
+  html:not([data-theme="dark"]) .st-cbtn:hover:not(:disabled) {
+    background: var(--sp-subbar) !important;
+    border-color: var(--sp-line) !important;
+    color: var(--sp-brand) !important;
+  }
+  html:not([data-theme="dark"]) .st-cbtn.on {
+    background: var(--sp-brand-soft) !important;
+    border-color: rgba(30, 58, 138, 0.25) !important;
+    color: var(--sp-brand) !important;
+  }
+
+  /* Language tabs & template chips — unified brand navy */
+  html:not([data-theme="dark"]) .st-subbar {
+    background: var(--sp-subbar) !important;
+    border-bottom: 1px solid var(--sp-line) !important;
+    padding: 5px 8px !important;
+  }
+  html:not([data-theme="dark"]) .st-lang,
+  html:not([data-theme="dark"]) .st-chip {
+    background: var(--sp-surface) !important;
+    border: 1px solid var(--sp-line) !important;
+    border-radius: 6px !important;
+    color: var(--sp-ink) !important;
+    font-weight: 600 !important;
+    box-shadow: none !important;
+  }
+  html:not([data-theme="dark"]) .st-lang:hover,
+  html:not([data-theme="dark"]) .st-chip:hover {
+    border-color: var(--sp-brand) !important;
+    color: var(--sp-brand) !important;
+  }
+  html:not([data-theme="dark"]) .st-lang.on {
+    background: var(--sp-brand) !important;
+    border-color: var(--sp-brand) !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+  }
+
+  /* Clean progress bar & micro footer */
+  html:not([data-theme="dark"]) .st-pbar {
+    background: #E5E7EB !important;
+    height: 6px !important;
+  }
+  html:not([data-theme="dark"]) .st-pbar > div {
+    background: var(--sp-brand) !important;
+  }
+  html:not([data-theme="dark"]) .st-status {
+    background: var(--sp-surface) !important;
+    border: 1px solid var(--sp-line) !important;
+    border-radius: 8px !important;
+    color: var(--sp-muted) !important;
+  }
+  html:not([data-theme="dark"]) .st-status kbd {
+    background: var(--sp-subbar) !important;
+    border: 1px solid var(--sp-line-strong) !important;
+    color: var(--sp-ink) !important;
+  }
+  html:not([data-theme="dark"]) .st-cfoot code {
+    color: var(--sp-brand) !important;
+    background: var(--sp-brand-soft) !important;
+  }
+  html:not([data-theme="dark"]) #pkFooterBar {
+    background: var(--sp-surface) !important;
+    border-top: 1px solid var(--sp-line) !important;
+    box-shadow: none !important;
+  }
+  html:not([data-theme="dark"]) #pkFooterBar::before {
+    display: none !important;
+  }
+
+  /* Dark Mode column headers keep crisp solid high-contrast surfaces */
+  html[data-theme="dark"] .st-chead {
+    background: #0F172A !important;
+    border-bottom: 1px solid rgba(148, 163, 184, 0.2) !important;
+    border-top: 2.5px solid #38BDF8 !important;
+    box-shadow: none !important;
+  }
+  html[data-theme="dark"] .st-chead.gen { border-top-color: #3B82F6 !important; }
+  html[data-theme="dark"] .st-chead.bru { border-top-color: #F97316 !important; }
+  html[data-theme="dark"] .st-chead.sol { border-top-color: #10B981 !important; }
+  html[data-theme="dark"] .st-chead.res { border-top-color: #94A3B8 !important; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .st-nav, .st-run-btn, .st-col {
+      transition: none !important;
+    }
+  }
+}

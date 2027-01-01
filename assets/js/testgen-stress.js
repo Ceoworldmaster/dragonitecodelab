@@ -483,6 +483,388 @@
     bd.classList.remove('hidden');
   }
 
+  // Read exact problem identity (folderIdx + problemIdx + exportKey) passed from `/`
+  function getSourceProblemIdentity(rawCode) {
+    const qs = new URLSearchParams(window.location.search);
+    let ctx = null;
+    try { ctx = JSON.parse(localStorage.getItem('pokelab_testgen_context_v1') || 'null'); } catch {}
+    const cleanCode = String(rawCode || (ctx && ctx.code) || 'PROB').trim().replace(/[^A-Za-z0-9_-]/g, '').toUpperCase() || 'PROB';
+    const hasQs = qs.has('fi') || qs.has('pi');
+    const fi = hasQs ? Number(qs.get('fi')) : (ctx && typeof ctx.folderIdx === 'number' ? ctx.folderIdx : null);
+    const pi = hasQs ? Number(qs.get('pi')) : (ctx && typeof ctx.problemIdx === 'number' ? ctx.problemIdx : null);
+    const folderName = (ctx && ctx.folderName) ? String(ctx.folderName) : '';
+    const title = (ctx && ctx.title) ? String(ctx.title) : '';
+    const sameCtxCode = !ctx || !ctx.code || String(ctx.code).replace(/[^A-Za-z0-9_-]/g, '').toUpperCase() === cleanCode;
+    const exportKey = (fi !== null && pi !== null && sameCtxCode)
+      ? `F${fi}:P${pi}:${cleanCode}`
+      : cleanCode;
+    return {
+      problemCode: cleanCode,
+      folderIdx: (fi !== null && sameCtxCode) ? fi : null,
+      problemIdx: (pi !== null && sameCtxCode) ? pi : null,
+      folderName: sameCtxCode ? folderName : '',
+      title: sameCtxCode ? title : '',
+      exportKey,
+    };
+  }
+
+  // Save generated tests into shared IndexedDB (`pokelab_test_cache`) keyed smartly by folder+problem+code!
+  async function cacheGeneratedTestsLocally(st, tests, extraCodeFiles, extraMeta) {
+    if (!window.PokeTestRelay || typeof window.PokeTestRelay.saveLocalTestBundle !== 'function') return null;
+    const idn = getSourceProblemIdentity(st.code);
+    let sizeBytes = 0;
+    tests.forEach((t) => { sizeBytes += (t.input ? t.input.length : 0) + (t.output ? t.output.length : 0); });
+    return window.PokeTestRelay.saveLocalTestBundle(Object.assign({
+      key: idn.exportKey,
+      exportKey: idn.exportKey,
+      problemCode: idn.problemCode,
+      folderIdx: idn.folderIdx,
+      problemIdx: idn.problemIdx,
+      folderName: idn.folderName,
+      title: idn.title,
+      testCount: tests.length,
+      sizeBytes,
+      tests,
+      solutionCode: st.solCode || '',
+      solutionLang: st.solMode || 'cpp',
+      genPy: st.genPy || '',
+      extraCodeFiles: Array.isArray(extraCodeFiles) ? extraCodeFiles : [],
+    }, extraMeta || {})).catch(() => null);
+  }
+
+  function formatQuotaBytes(n) {
+    if (!Number.isFinite(n) || n <= 0) return '0 KB';
+    if (n >= 1024 * 1024 * 1024) return `${(n / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+    if (n >= 1024 * 1024) return `${(n / (1024 * 1024)).toFixed(1)} MB`;
+    return `${Math.max(1, Math.round(n / 1024))} KB`;
+  }
+
+  // Sleek TTL & Cloud Quota picker modal before uploading generated tests
+  function handleSaveTestsToCloud() {
+    const b = getBridge();
+    const kit = window.__examExport;
+    const relay = window.PokeTestRelay;
+    if (!b || !kit || !relay) { alert('Chưa nạp xong mô-đun đồng bộ Cloud/IndexedDB.'); return; }
+
+    const st = b.getState();
+    const rawCode = String(st.code || 'PROB').trim().replace(/[^A-Za-z0-9_-]/g, '').toUpperCase() || 'PROB';
+    const count = Math.max(1, Math.min(200, st.count || 20));
+    const apiBase = String(window.AI_STUDIO_API_BASE || window.__API_BASE__ || '').trim().replace(/\/+$/, '');
+    const qs = new URLSearchParams(window.location.search);
+    const shSes = window.__activeShareSession || null;
+    const shareId = (qs.get('share') || (shSes && shSes.shareId) || '').trim();
+    const ownerToken = (qs.get('owner') || (shSes && shSes.ownerToken) || '').trim();
+    const isReadOnlyCollab = Boolean(shareId && !ownerToken && shSes && !shSes.isOwner && !shSes.allowEdit);
+    const canSetTtl = !shareId || Boolean(ownerToken);
+
+    let bd = document.getElementById('tgsCloudModalBd');
+    if (bd) bd.remove();
+    bd = document.createElement('div');
+    bd.id = 'tgsCloudModalBd';
+    bd.className = 'tgs-cloud-bd';
+
+    let chosenTtl = 30; // Smart resource-saving default
+    const ttlOptions = [
+      { v: 10, label: '10 phút' },
+      { v: 30, label: '30 phút' },
+      { v: 60, label: '1 giờ' },
+      { v: 120, label: '2 giờ' },
+      { v: 360, label: '6 giờ' },
+      { v: 1440, label: '24 giờ' },
+    ];
+
+    const filesList = [];
+    if (st.solCode && st.solCode.trim()) filesList.push(`solve.${st.solMode === 'py' ? 'py' : st.solMode === 'js' ? 'js' : 'cpp'}`);
+    if (st.genPy && st.genPy.trim()) filesList.push('gen.py');
+
+    bd.innerHTML = `
+      <div class="tgs-cloud-card" role="dialog" aria-modal="true" aria-label="Lưu bộ test lên Cloud">
+        <div class="tgs-cloud-head">
+          <div class="tgs-cloud-title">
+            <span class="tgs-cloud-title-ico"><i class="fa-solid fa-cloud-arrow-up"></i></span>
+            <span>${shareId ? 'Ghi đè bộ test trên Cloud' : 'Lưu bộ test lên Cloud'}</span>
+          </div>
+          <button type="button" class="tgs-cloud-x" id="tgsCloudClose" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="tgs-cloud-body">
+          <div class="tgs-cloud-meta">
+            <div style="display:flex;align-items:center;gap:.45rem;min-width:0">
+              <span class="tgs-cloud-badge">${esc(rawCode)}</span>
+              <b>${count} test</b>
+              ${filesList.length ? `<span style="opacity:.78">${esc(filesList.join(' · '))}</span>` : ''}
+            </div>
+            ${shareId ? `<span style="font-family:'JetBrains Mono',monospace;font-size:.69rem;opacity:.85">Link: ${esc(shareId)}</span>` : ''}
+          </div>
+
+          <div class="tgs-cloud-quota" id="tgsCloudQuota">
+            <div style="display:flex;justify-content:space-between;gap:.4rem">
+              <span><i class="fa-solid fa-database"></i> Đang kiểm tra dung lượng Supabase…</span>
+              <span id="tgsCloudQuotaVal">—</span>
+            </div>
+            <div class="tgs-cloud-qbar"><div class="tgs-cloud-qfill" id="tgsCloudQuotaFill" style="width:0%"></div></div>
+          </div>
+
+          <div>
+            <div class="tgs-cloud-label">
+              <span>Thời gian tự động xóa trên Cloud</span>
+              <span id="tgsCloudTtlHint" style="font-weight:600;opacity:.8">${canSetTtl ? 'Khuyên dùng 10–30 phút' : 'Theo thời hạn của chủ đề'}</span>
+            </div>
+            <div class="tgs-cloud-ttls">
+              ${ttlOptions.map((o) => `<button type="button" class="tgs-cloud-ttl${o.v === chosenTtl ? ' on' : ''}" data-ttl="${o.v}"${canSetTtl ? '' : ' disabled'}>${o.label}</button>`).join('')}
+            </div>
+          </div>
+
+          <div class="tgs-cloud-note">
+            <i class="fa-solid fa-shield-halved"></i>
+            <span>${isReadOnlyCollab
+              ? 'Liên kết này chỉ cho phép xem — bộ test sẽ chỉ lưu cục bộ trên máy của bạn.'
+              : 'Hết thời gian đã chọn, server tự động xóa sạch file test trên Supabase (kể cả khi server khởi động lại) để tiết kiệm dung lượng.'}</span>
+          </div>
+        </div>
+        <div class="tgs-cloud-foot">
+          <button type="button" class="tgs-cloud-btn" id="tgsCloudCancel">Hủy</button>
+          <button type="button" class="tgs-cloud-btn primary" id="tgsCloudConfirm">
+            <i class="fa-solid ${isReadOnlyCollab ? 'fa-hard-drive' : 'fa-cloud-arrow-up'}"></i>
+            ${isReadOnlyCollab ? 'Lưu vào máy' : (shareId ? 'Ghi đè lên Cloud' : 'Lưu lên Cloud')}
+          </button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(bd);
+
+    const close = () => bd.remove();
+    bd.querySelector('#tgsCloudClose').onclick = close;
+    bd.querySelector('#tgsCloudCancel').onclick = close;
+    bd.addEventListener('click', (e) => { if (e.target === bd) close(); });
+
+    bd.querySelectorAll('.tgs-cloud-ttl').forEach((chip) => {
+      chip.onclick = () => {
+        if (chip.disabled) return;
+        chosenTtl = Number(chip.dataset.ttl) || 30;
+        bd.querySelectorAll('.tgs-cloud-ttl').forEach((c) => c.classList.toggle('on', c === chip));
+        const hint = bd.querySelector('#tgsCloudTtlHint');
+        if (hint) {
+          const delAt = new Date(Date.now() + chosenTtl * 60_000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+          hint.textContent = `Tự xóa lúc ${delAt}`;
+        }
+      };
+    });
+
+    const delInit = new Date(Date.now() + chosenTtl * 60_000).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+    if (canSetTtl) {
+      const hEl = bd.querySelector('#tgsCloudTtlHint');
+      if (hEl) hEl.textContent = `Tự xóa lúc ${delInit}`;
+    }
+
+    // Load live Supabase quota bar cleanly
+    fetch(`${apiBase}/api/storage/status`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((q) => {
+        const qBox = bd.querySelector('#tgsCloudQuota');
+        const qVal = bd.querySelector('#tgsCloudQuotaVal');
+        const qFill = bd.querySelector('#tgsCloudQuotaFill');
+        if (!qBox || !qVal || !qFill) return;
+        const lbl = qBox.querySelector('span');
+        if (!q || !q.configured) {
+          if (lbl) lbl.innerHTML = '<i class="fa-solid fa-tower-broadcast"></i> Cloud chưa cấu hình — sẽ dùng P2P / máy cục bộ';
+          qVal.textContent = 'P2P';
+          return;
+        }
+        const used = Number(q.usedBytes) || 0;
+        const max = Math.max(1, Number(q.maxBytes) || 900_000_000);
+        const pct = Math.min(100, Math.max(used > 0 ? 2 : 0, Math.round((used / max) * 100)));
+        if (lbl) lbl.innerHTML = `<i class="fa-solid fa-database"></i> Supabase Storage (${esc(q.bucket || 'pokelab-temp')})`;
+        qVal.textContent = `${formatQuotaBytes(used)} / ${formatQuotaBytes(max)} (${pct}%)`;
+        qFill.style.width = `${pct}%`;
+        if (pct >= 85) qFill.style.background = '#EF4444';
+        else if (pct >= 65) qFill.style.background = '#F59E0B';
+      })
+      .catch(() => {
+        const qBox = bd.querySelector('#tgsCloudQuota');
+        if (qBox) qBox.style.display = 'none';
+      });
+
+    bd.querySelector('#tgsCloudConfirm').onclick = () => {
+      close();
+      executeSaveTestsToCloud(chosenTtl);
+    };
+  }
+
+  // Generate tests -> cache in IndexedDB -> upload to Supabase (auto fallback Google Drive -> P2P!)
+  async function executeSaveTestsToCloud(ttlMinutes) {
+    const b = getBridge();
+    const kit = window.__examExport;
+    const relay = window.PokeTestRelay;
+    if (!b || !kit || !relay) { alert('Chưa nạp xong mô-đun đồng bộ Cloud/IndexedDB.'); return; }
+    const btn = document.getElementById('tgCloudSaveBtn');
+    const oldHtml = btn ? btn.innerHTML : '';
+    const safeTtl = [10, 30, 60, 120, 360, 1440].includes(Number(ttlMinutes)) ? Number(ttlMinutes) : 30;
+    const notify = (msg, tone) => {
+      if (typeof window.showPokeToast === 'function') window.showPokeToast(msg, { tone: tone || 'info', duration: 5000 });
+      else if (typeof b.showToast === 'function') b.showToast(msg);
+    };
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Đang sinh…</span>'; }
+    try {
+      const st = b.getState();
+      const rawCode = String(st.code || 'PROB').trim().replace(/[^A-Za-z0-9_-]/g, '').toUpperCase() || 'PROB';
+      const count = Math.max(1, Math.min(200, st.count || 20));
+      const inputs = [];
+      for (let i = 1; i <= count; i++) {
+        inputs.push(b.generateInput(i));
+        // Yield a frame periodically so large test sets never freeze the tab
+        if (i % 5 === 0) {
+          if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i><span>Sinh ${i}/${count}</span>`;
+          await new Promise((r) => setTimeout(r, 0));
+        }
+      }
+      if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Chạy mẫu…</span>';
+      await new Promise((r) => setTimeout(r, 0));
+      let outputs = null;
+      if (st.solMode === 'js' && st.solCode.trim()) {
+        outputs = await b.runJs(st.solCode, inputs, st.timeLimit || 10);
+      } else if ((st.solMode === 'cpp' || st.solMode === 'py') && st.serverOnline && st.solCode.trim()) {
+        outputs = await runCodeOnInputs(st.solMode, st.solCode, inputs, st.timeLimit || 10);
+      }
+      const tests = inputs.map((inp, i) => ({ input: inp, output: outputs ? outputs[i] : null }));
+      let extraCodeFiles = [];
+      if (typeof window.__tgCollectSourceFiles === 'function') {
+        try { extraCodeFiles = await window.__tgCollectSourceFiles(); } catch {}
+      }
+
+      const idn = getSourceProblemIdentity(rawCode);
+      const whereTxt = idn.folderName ? `[${idn.folderName}] ${rawCode}` : rawCode;
+
+      // 1. Pack tests into a single .zip Blob (yield first so UI updates cleanly)
+      if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Nén ZIP…</span>';
+      await new Promise((r) => setTimeout(r, 0));
+      const zipEntries = [];
+      tests.forEach((t, i) => {
+        const idxStr = String(i + 1).padStart(3, '0');
+        zipEntries.push({ name: `${rawCode}/tests/TEST${idxStr}/${rawCode}.INP`, data: t.input || '' });
+        if (t.output != null) zipEntries.push({ name: `${rawCode}/tests/TEST${idxStr}/${rawCode}.OUT`, data: t.output });
+      });
+      if (st.solCode && st.solCode.trim()) {
+        const ext = st.solMode === 'py' ? 'py' : st.solMode === 'js' ? 'js' : 'cpp';
+        zipEntries.push({ name: `${rawCode}/solve.${ext}`, data: st.solCode });
+      }
+      if (st.genPy && st.genPy.trim()) zipEntries.push({ name: `${rawCode}/gen.py`, data: st.genPy });
+      extraCodeFiles.forEach((ef) => {
+        if (ef && ef.path && ef.content) zipEntries.push({ name: `${rawCode}/${String(ef.path).replace(/^source\//, '')}`, data: ef.content });
+      });
+      const blob = kit.buildZipBlob(zipEntries);
+      const filename = `${rawCode}_tests_${tests.length}.zip`;
+
+      // 2. Create or reuse a temporary Share Link with the user's chosen TTL so Supabase auto-deletes accurately!
+      const apiBase = String(window.AI_STUDIO_API_BASE || window.__API_BASE__ || '').trim().replace(/\/+$/, '');
+      const qs = new URLSearchParams(window.location.search);
+      const shSes = window.__activeShareSession || null;
+      let shareId = (qs.get('share') || (shSes && shSes.shareId) || '').trim();
+      let ownerToken = (qs.get('owner') || (shSes && shSes.ownerToken) || '').trim();
+      let expiresAt = (shSes && shSes.expiresAt) || (Date.now() + safeTtl * 60_000);
+      const reusedShare = Boolean(shareId);
+
+      // Update TTL on existing share if owner explicitly picked a new duration
+      if (shareId && ownerToken) {
+        try {
+          const ur = await fetch(`${apiBase}/api/share/${encodeURIComponent(shareId)}/update`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ownerToken, ttlMinutes: safeTtl }),
+          });
+          const ud = await ur.json().catch(() => null);
+          if (ur.ok && ud && ud.expiresAt) expiresAt = Number(ud.expiresAt);
+        } catch {}
+      }
+
+      // Only create a brand-new Share Link when NOT already editing an existing shared exam (allowEdit overwrites in place!)
+      if (!shareId) {
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Tạo link…</span>';
+        const shRes = await fetch(`${apiBase}/api/share`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            title: `Test ${rawCode} (${tests.length} test)`,
+            ttlMinutes: safeTtl,
+            allowEdit: false,
+            frontendOrigin: window.location.origin + '/',
+            folderData: { version: 2, testOnly: true, problemCode: rawCode, testCount: tests.length, folders: [] },
+          }),
+        });
+        const sh = await shRes.json().catch(() => null);
+        if (shRes.ok && sh && sh.ok) {
+          shareId = sh.id;
+          expiresAt = sh.expiresAt || expiresAt;
+          try { ownerToken = new URL(sh.ownerUrl).searchParams.get('owner') || ''; } catch {}
+        }
+      }
+
+      // Lock cloud overwrite when user is viewing a read-only shared link
+      if (shareId && !ownerToken && shSes && !shSes.isOwner && !shSes.allowEdit) {
+        notify('Link chia sẻ này chỉ cho phép xem — đã lưu bộ test vào máy của bạn (không ghi đè Cloud).', 'warn');
+        await cacheGeneratedTestsLocally(st, tests, extraCodeFiles, {
+          shareId: '',
+          cloudMode: 'local',
+          expiresAt: Date.now() + 24 * 3600_000,
+          sizeBytes: blob.size,
+        });
+        if (btn) btn.innerHTML = '<i class="fa-solid fa-lock"></i><span>Chỉ xem</span>';
+        setTimeout(() => { if (btn) { btn.innerHTML = oldHtml; btn.disabled = false; } }, 2000);
+        return;
+      }
+
+      // 3. Upload via hybrid relay reusing the shared canonical bundleId (in-place overwrite, 0 duplicate copies!)
+      const existingLocal = await relay.loadLocalTestBundle(idn.exportKey).catch(() => null);
+      const sharedBundleId = (shSes && shSes.testBundle && shSes.testBundle.bundleId)
+        || (existingLocal && existingLocal.cloudBundleId)
+        || (typeof relay.getOrCreateBundleId === 'function' ? relay.getOrCreateBundleId(rawCode) : '');
+      let cloudRes = null;
+      if (shareId) {
+        cloudRes = await relay.sendTestBundle({
+          shareId,
+          ownerToken,
+          problemCode: rawCode,
+          bundleId: sharedBundleId,
+          forceUpload: true,
+          blob,
+          filename,
+          expiresAt,
+          onProgress: (_msg, pct) => {
+            if (btn) btn.innerHTML = `<i class="fa-solid fa-cloud-arrow-up"></i><span>${typeof pct === 'number' ? `Tải ${pct}%` : 'Đang tải…'}</span>`;
+          },
+        });
+      }
+
+      // 4. Save ONCE into shared IndexedDB (keeping cloudBundleId so future Share links reuse it!)
+      await cacheGeneratedTestsLocally(st, tests, extraCodeFiles, {
+        shareId: shareId || '',
+        cloudBundleId: (cloudRes && cloudRes.bundleId) || sharedBundleId || '',
+        cloudMode: cloudRes ? cloudRes.mode : 'local',
+        expiresAt: (cloudRes && cloudRes.expiresAt) || expiresAt,
+        sizeBytes: blob.size,
+      });
+
+      // Single crisp completion toast
+      const kbTxt = blob.size >= 1024 * 1024 ? `${(blob.size / (1024 * 1024)).toFixed(2)} MB` : `${Math.max(1, Math.round(blob.size / 1024))} KB`;
+      const finalExp = (cloudRes && cloudRes.expiresAt) || expiresAt;
+      const expTxt = new Date(finalExp).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+      if (cloudRes && cloudRes.mode === 'supabase') {
+        notify(`${reusedShare ? 'Đã ghi đè' : 'Đã lưu'} ${tests.length} test (${kbTxt}) lên Supabase · Link: ${shareId} (tự xóa lúc ${expTxt}).`, 'ok');
+      } else if (cloudRes && cloudRes.mode === 'gdrive') {
+        notify(`${reusedShare ? 'Đã ghi đè' : 'Đã lưu'} ${tests.length} test (${kbTxt}) lên Google Drive · Link: ${shareId} (tự xóa lúc ${expTxt}).`, 'ok');
+      } else if (cloudRes && cloudRes.mode === 'p2p') {
+        notify(`Đã lưu ${tests.length} test vào máy & mở P2P trực tiếp · Peer: ${cloudRes.peerId}`, 'warn');
+      } else {
+        notify(`Đã lưu ${tests.length} test (${kbTxt}) cho ${whereTxt} vào bộ nhớ máy — trang chính sẽ tự ghép khi xuất .ZIP.`, 'ok');
+      }
+
+      if (btn) btn.innerHTML = '<i class="fa-solid fa-check"></i><span>Đã lưu!</span>';
+      setTimeout(() => { if (btn) { btn.innerHTML = oldHtml; btn.disabled = false; } }, 1800);
+    } catch (err) {
+      notify(`Lưu Cloud tạm chưa thành công (${err.message || err}) — đã lưu sẵn vào máy cho trang chính.`, 'warn');
+      if (btn) { btn.innerHTML = oldHtml; btn.disabled = false; }
+    }
+  }
+
   // ---------- Action 3: Full Contest Package (.zip) ----------
   async function handleExportContestPkg() {
     const b = getBridge();
@@ -507,6 +889,8 @@
       if (typeof window.__tgCollectSourceFiles === 'function') {
         try { extraCodeFiles = await window.__tgCollectSourceFiles(); } catch {}
       }
+      // Also cache locally in shared IndexedDB so main page `/` can reuse these tests offline
+      cacheGeneratedTestsLocally(st, tests, extraCodeFiles);
       const res = await kit.downloadContestZip({
         code: st.code,
         timeLimit: st.timeLimit,
@@ -1244,6 +1628,7 @@
     const sBtn = document.getElementById('tgStressBtn');
     const vBtn = document.getElementById('tgVerifyBtn');
     const pBtn = document.getElementById('tgPkgBtn');
+    const cBtn = document.getElementById('tgCloudSaveBtn');
     if (sBtn) {
       sBtn.addEventListener('click', () => {
         if (window.__tgStressShowPane) window.__tgStressShowPane('stress');
@@ -1252,6 +1637,7 @@
     }
     if (vBtn) vBtn.addEventListener('click', openVerify);
     if (pBtn) pBtn.addEventListener('click', handleExportContestPkg);
+    if (cBtn) cBtn.addEventListener('click', handleSaveTestsToCloud);
 
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {

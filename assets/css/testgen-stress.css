@@ -1303,3 +1303,240 @@ html[data-theme="dark"] .tg-pv-dl.bad { background: rgba(239, 68, 68, .28); colo
 }
 .tg-pv-tag.ok { background: #D1FAE5; color: #047857; }
 .tg-pv-tag.diff { background: #FEE2E2; color: #B91C1C; }
+
+/* ---------- Cloud Save TTL Picker Modal (.tgs-cloud-bd) ---------- */
+.tgs-cloud-bd {
+  position: fixed;
+  inset: 0;
+  z-index: 9700;
+  background: rgba(15, 23, 42, .54);
+  backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 16px;
+}
+.tgs-cloud-bd.hidden { display: none; }
+.tgs-cloud-card {
+  width: min(460px, 95vw);
+  background: #FFFFFF;
+  color: #0F172A;
+  border: 1px solid #CBD5E1;
+  border-top: 3px solid #1E3A8A;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 28px 68px -18px rgba(15, 23, 42, .42);
+  font-family: 'Be Vietnam Pro', 'Fira Sans', system-ui, sans-serif;
+}
+html[data-theme="dark"] .tgs-cloud-card {
+  background: #0F172A;
+  color: #F1F5F9;
+  border-color: rgba(148, 163, 184, .26);
+  border-top-color: #3B82F6;
+  box-shadow: 0 32px 76px -18px rgba(0, 0, 0, .82);
+}
+.tgs-cloud-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  padding: .9rem 1.15rem;
+  border-bottom: 1px solid #E2E8F0;
+}
+html[data-theme="dark"] .tgs-cloud-head { border-bottom-color: rgba(148, 163, 184, .18); }
+.tgs-cloud-title {
+  display: flex;
+  align-items: center;
+  gap: .55rem;
+  font-size: .92rem;
+  font-weight: 800;
+}
+.tgs-cloud-title-ico {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #EFF6FF;
+  color: #1E3A8A;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .85rem;
+}
+html[data-theme="dark"] .tgs-cloud-title-ico {
+  background: rgba(59, 130, 246, .2);
+  color: #93C5FD;
+}
+.tgs-cloud-x {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 0;
+  background: transparent;
+  color: #64748B;
+  cursor: pointer;
+  font-size: .9rem;
+}
+.tgs-cloud-x:hover { background: #F1F5F9; color: #0F172A; }
+html[data-theme="dark"] .tgs-cloud-x:hover { background: rgba(148, 163, 184, .18); color: #F8FAFC; }
+.tgs-cloud-body {
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: .9rem;
+}
+.tgs-cloud-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  flex-wrap: wrap;
+  padding: .62rem .8rem;
+  border-radius: 10px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  font-size: .76rem;
+  color: #334155;
+}
+html[data-theme="dark"] .tgs-cloud-meta {
+  background: #0B1224;
+  border-color: rgba(148, 163, 184, .2);
+  color: #E2E8F0;
+}
+.tgs-cloud-badge {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: .68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #EFF6FF;
+  color: #1E3A8A;
+}
+html[data-theme="dark"] .tgs-cloud-badge {
+  background: rgba(59, 130, 246, .2);
+  color: #93C5FD;
+}
+.tgs-cloud-quota {
+  display: flex;
+  flex-direction: column;
+  gap: .32rem;
+  font-size: .72rem;
+  color: #475569;
+}
+html[data-theme="dark"] .tgs-cloud-quota { color: #CBD5E1; }
+.tgs-cloud-qbar {
+  height: 6px;
+  border-radius: 999px;
+  background: #E2E8F0;
+  overflow: hidden;
+}
+html[data-theme="dark"] .tgs-cloud-qbar { background: rgba(148, 163, 184, .2); }
+.tgs-cloud-qfill {
+  height: 100%;
+  border-radius: 999px;
+  background: #1E3A8A;
+  transition: width .22s ease;
+}
+html[data-theme="dark"] .tgs-cloud-qfill { background: #3B82F6; }
+.tgs-cloud-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: .73rem;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: .35rem;
+}
+html[data-theme="dark"] .tgs-cloud-label { color: #CBD5E1; }
+.tgs-cloud-ttls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.tgs-cloud-ttl {
+  padding: .46rem .35rem;
+  border-radius: 9px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #1E293B;
+  font-size: .76rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  transition: border-color .13s ease, background .13s ease, color .13s ease;
+}
+.tgs-cloud-ttl:hover:not(:disabled) { border-color: #1E3A8A; color: #1E3A8A; }
+.tgs-cloud-ttl.on {
+  background: #1E3A8A;
+  border-color: #1E3A8A;
+  color: #FFFFFF;
+}
+.tgs-cloud-ttl:disabled { opacity: .5; cursor: not-allowed; }
+html[data-theme="dark"] .tgs-cloud-ttl {
+  background: #1E293B;
+  border-color: rgba(148, 163, 184, .26);
+  color: #CBD5E1;
+}
+html[data-theme="dark"] .tgs-cloud-ttl:hover:not(:disabled) { border-color: #60A5FA; color: #93C5FD; }
+html[data-theme="dark"] .tgs-cloud-ttl.on {
+  background: #2563EB;
+  border-color: #3B82F6;
+  color: #FFFFFF;
+}
+.tgs-cloud-note {
+  font-size: .72rem;
+  color: #526071;
+  line-height: 1.44;
+  display: flex;
+  align-items: flex-start;
+  gap: .4rem;
+}
+.tgs-cloud-note i { margin-top: 2px; color: #059669; flex-shrink: 0; }
+html[data-theme="dark"] .tgs-cloud-note { color: #94A3B8; }
+html[data-theme="dark"] .tgs-cloud-note i { color: #34D399; }
+.tgs-cloud-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: .5rem;
+  padding: .78rem 1.15rem;
+  border-top: 1px solid #E2E8F0;
+  background: #F8FAFC;
+}
+html[data-theme="dark"] .tgs-cloud-foot {
+  background: #0B1224;
+  border-top-color: rgba(148, 163, 184, .18);
+}
+.tgs-cloud-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .36rem;
+  padding: .48rem .92rem;
+  border-radius: 9px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #1E293B;
+  font-size: .78rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.tgs-cloud-btn:hover { background: #F1F5F9; }
+.tgs-cloud-btn.primary {
+  background: #1E3A8A;
+  border-color: #1E3A8A;
+  color: #FFFFFF;
+}
+.tgs-cloud-btn.primary:hover { background: #1E40AF; border-color: #1E40AF; }
+html[data-theme="dark"] .tgs-cloud-btn {
+  background: #1E293B;
+  border-color: rgba(148, 163, 184, .26);
+  color: #E2E8F0;
+}
+html[data-theme="dark"] .tgs-cloud-btn.primary {
+  background: #2563EB;
+  border-color: #3B82F6;
+  color: #FFFFFF;
+}
+html[data-theme="dark"] .tgs-cloud-btn.primary:hover { background: #3B82F6; }

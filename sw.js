@@ -1,5 +1,5 @@
 /* PokéLab Studio Service Worker — Offline-ready static shell & CDN cache */
-const SW_VERSION = 'pokelab-v59';
+const SW_VERSION = 'pokelab-v112';
 const SHELL_CACHE = `pokelab-shell-${SW_VERSION}`;
 const RUNTIME_CACHE = `pokelab-runtime-${SW_VERSION}`;
 
@@ -30,10 +30,13 @@ const CORE_SHELL = [
   '/assets/img/logo.png',
   '/assets/img/daumoc.png',
   '/assets/js/theme-boot.js',
+  '/assets/js/theme.js',
   '/assets/js/poke-random.js',
   '/assets/js/poke-graphics.js',
   '/assets/css/poke-graphics.css',
   '/assets/js/pwa-offline.js',
+  '/assets/js/share-loader.js',
+  '/assets/js/test-relay.js',
   '/assets/js/poke-qr.js',
   '/assets/js/exam-translate.js',
   '/assets/js/ui-i18n.js',
@@ -55,6 +58,11 @@ const CORE_SHELL = [
   '/assets/css/poke-footer-bar.css',
   '/assets/js/poke-footer-bar.js',
   '/assets/css/dark-mode-pro.css',
+  '/assets/css/home-pro.css',
+  '/assets/js/home-ux.js',
+  '/assets/css/pdf-lightbox.css',
+  '/assets/js/pdf-lightbox.js',
+  '/assets/css/stress-pro.css',
   // Full offline cache for Sinh test JS & Stress test JS engines
   '/assets/js/testgen-browser.js',
   '/assets/js/testgen-stress.js',
@@ -231,7 +239,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin static assets (CSS/JS/img/fonts) -> Stale-While-Revalidate
+  // Same-origin JS & CSS -> Network-first (2.5s timeout, offline cache fallback) so updates apply immediately on reload!
+  if (sameOrigin && /\.(?:js|css)$/i.test(url.pathname)) {
+    event.respondWith(networkFirst(req, url.pathname, { timeoutMs: 2500 }));
+    return;
+  }
+
+  // Same-origin images/fonts/other static assets -> Stale-While-Revalidate
   if (sameOrigin) {
     event.respondWith(staleWhileRevalidate(req));
     return;
